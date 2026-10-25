@@ -1,4 +1,4 @@
-# Descargador universal 0.7.8 — ZEUVE 0.20.8.4
+# Descargador universal 0.7.8 — ZEUVE 0.22.0.0
 
 ## Identidad
 
@@ -6,6 +6,10 @@
 - Identificador heredado reconocido: `com.zeuve.youtube-downloader`.
 - Tecnología: Swift 6 con motores locales incluidos u opcionales.
 - Versión mínima declarada en el manifest: ZEUVE 0.10.4.
+
+## Acceso desde la barra de menús
+
+El icono de ZEUVE permite analizar la pestaña activa de un navegador compatible y seleccionar/configurar la descarga desde una ventana rápida ampliable. Comparte el catálogo, las opciones y la operación con la ventana principal. No instala una extensión ni amplía la detección de vídeos respecto a los motores actuales. [Uso, navegadores, permisos y límites](DOWNLOADER_QUICK_ACCESS.md).
 
 ## Organización interna 0.7.8
 

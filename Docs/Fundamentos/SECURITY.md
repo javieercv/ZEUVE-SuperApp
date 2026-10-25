@@ -1,4 +1,4 @@
-# Seguridad y privacidad — ZEUVE 0.21.0.0
+# Seguridad y privacidad — ZEUVE 0.22.0.0
 
 ## Principio general
 
@@ -70,11 +70,15 @@ Las importaciones deben impedir path traversal, rutas absolutas, colisiones norm
 
 ## Plataforma
 
-La app usa Hardened Runtime. No está dentro de App Sandbox en 0.21.0.0; por ello las protecciones de alcance, validación, permisos internos y UI no pueden delegarse al sandbox.
+La app usa Hardened Runtime. No está dentro de App Sandbox en 0.22.0.0; por ello las protecciones de alcance, validación, permisos internos y UI no pueden delegarse al sandbox.
 
 ## Estado de permisos tras la retirada
 
 Desde el 23/10/2026 no se incluyen los proveedores de Servicios ni la declaración de captura de audio o el entitlement Audio Input exclusivos de las microutilidades. No hay taps de audio/eventos, atajos globales ni backend AX de esa familia. Se conservan Hardened Runtime y las protecciones de los módulos. No se modifican permisos TCC, registros de inicio de sesión o preferencias personales ya existentes en macOS.
+
+## Automatización explícita del navegador
+
+ZEUVE 0.22.0.0 incluye `com.apple.security.automation.apple-events` y `NSAppleEventsUsageDescription` para leer únicamente la URL activa cuando el usuario pulsa el icono de ZEUVE. No se conceden permisos de macOS por código: denegación, revocación y timeout producen mensajes saneados. La solicitud se dirige al PID capturado y utiliza un `get` de URL sobre la pestaña activa de la primera ventana, sin scripts, DOM, capturas, portapapeles, otras pestañas ni cookies. La respuesta se valida y las lecturas canceladas se descartan. El análisis posterior conserva las políticas de red y sesiones del Descargador. No hay persistencia nueva de URLs ni ampliación de logs/historial. El inicio con macOS solo se registra mediante una acción expresa en Ajustes. [Contrato](../Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md).
 
 ## Utilidades rápidas residentes — registro retirado
 

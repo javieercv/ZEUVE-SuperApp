@@ -1,4 +1,4 @@
-# Alcance funcional vigente — ZEUVE 0.21.0.0
+# Alcance funcional vigente — ZEUVE 0.22.0.0
 
 Este documento resume qué ofrece hoy la aplicación. Los detalles y límites de cada módulo viven en `Docs/Modulos/Funcionales/`.
 
@@ -24,7 +24,7 @@ Comportamiento, compatibilidad, restauración y aceptación: [Utilidades rápida
 
 ## Estado tras la retirada
 
-Desde el 23/10/2026, ZEUVE conserva los siete módulos, Inicio, Historial y Ajustes. Las microutilidades descritas arriba ya no están disponibles. No se registra inicio de sesión ni se ofrecen Servicios o controles residentes.
+ZEUVE conserva los siete módulos, Inicio, Historial y Ajustes. Las microutilidades descritas arriba siguen retiradas. Desde 0.22.0.0 hay un acceso rápido específico al Descargador, autorizado el 25/10/2026, con icono de ZEUVE en la barra de menús y ventana ampliable. Lee la URL activa de navegadores compatibles solo al pulsar, comparte catálogo/opciones/operación y permite selección antes de descargar. Inicio con macOS opcional; sin extensión, Servicios ni monitorización continua. [Uso y límites](../Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md).
 
 ## Organizador de archivos 0.1.5
 

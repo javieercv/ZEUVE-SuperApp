@@ -52,6 +52,10 @@ entitlements = subprocess.run(["/usr/bin/codesign", "-d", "--entitlements", ":-"
 authorizations = plistlib.loads(entitlements.stdout) if entitlements.stdout.strip() else {}
 if authorizations.get("com.apple.security.app-sandbox"):
     raise SystemExit("No está aprobado activar App Sandbox.")
+if authorizations.get("com.apple.security.automation.apple-events") is not True:
+    raise SystemExit("Falta el entitlement Apple Events necesario para leer la pestaña autorizada.")
+if not info.get("NSAppleEventsUsageDescription"):
+    raise SystemExit("Falta la explicación de privacidad de Automatización.")
 if sys.argv[2] == "Debug":
     executable = Path(sys.argv[1]) / "Contents/MacOS" / info["CFBundleExecutable"]
     dependencies = subprocess.run(["/usr/bin/otool", "-L", str(executable)], capture_output=True, text=True, check=True).stdout

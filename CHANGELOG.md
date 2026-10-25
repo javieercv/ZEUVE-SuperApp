@@ -1,5 +1,14 @@
 # Historial de cambios de ZEUVE
 
+## 0.22.0.0 — 2026-10-25
+
+- Icono de ZEUVE en la barra de menús para analizar la pestaña activa de Safari o Chromium compatibles, con lectura nativa Apple Events bajo permiso de macOS y ventana rápida ampliable.
+- Reutilización del catálogo, selección, opciones simples/avanzadas, valores predeterminados, perfiles, presets, progreso, cancelación y publicación del Descargador. Sustitución expresa de un catálogo existente y descarte de lecturas canceladas/tardías.
+- Ajustes centralizados para icono e inicio con macOS opcional; consulta de estado efectivo, cierre de ventanas sin terminar la app y Salir con cancelación de operaciones. Sin extensión, vigilancia continua, cookies automáticas, motores, endpoints o dependencias nuevas.
+- Hardened Runtime conservado; entitlement exclusivo Apple Events y explicación de Automatización comprobados en build. Familia antigua de microutilidades retirada. Metadata Apple 0.22.0, revisión 0/build 80; siete módulos y motores con sus versiones anteriores.
+- En validación: el clic automatizado desde Brave devuelve timeout; el mismo lector aislado obtiene la URL. QA manual completa aplazada expresamente por el usuario, sin declarar aceptada la descarga desde el icono.
+- [Contrato y límites](Docs/Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md), [pruebas](Docs/Historico/Pruebas/TEST_RESULTS_0.22.0.0.md).
+
 ## Retirada de microutilidades — 2026-10-23 — sobre 0.21.0.0
 
 - Decisión y plan aprobados por el usuario: eliminación completa del código, UI, target y pruebas exclusivas de utilidades rápidas, incluida la protección de audio durante llamadas.

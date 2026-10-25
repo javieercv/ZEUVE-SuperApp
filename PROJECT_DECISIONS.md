@@ -4,6 +4,14 @@ Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.2
 
 > **Cómo leer este documento:** las secciones con número de versión conservan la decisión aprobada en el momento en que se tomó. Cuando una decisión histórica fue sustituida, manda la decisión posterior y la documentación viva de `Docs/Fundamentos/`, `Docs/Modulos/` o `Docs/Motores/`. Este archivo no debe usarse como descripción cronológica del estado actual sin contrastar esas fuentes.
 
+## Acceso rápido al Descargador — 25/10/2026 — ZEUVE 0.22.0.0
+
+El usuario aprueba «haz lo que has dicho» tras la propuesta de un icono de ZEUVE en la barra de menús, lectura expresa de la pestaña activa y panel ampliable con todas las opciones actuales. Se implementa la vía recomendada sin extensión ni vigilancia continua; una misma operación, catálogo, presets, perfiles, valores predeterminados, carpeta, progreso y cancelación. Si existe otro catálogo/entrada se exige una acción para sustituirlo. Cerrar ventanas mantiene disponible la app y Salir termina sus operaciones. Inicio con macOS opcional/desactivado de fábrica, con estado efectivo de `SMAppService`.
+
+La integración usa Apple Events nativos para Safari/Chromium, permiso de Automatización por navegador y errores saneados. No lee otras pestañas, DOM, tráfico, portapapeles o cookies automáticamente. Sin dependencias, motores o endpoints nuevos; las limitaciones de detección de páginas dinámicas, DRM y acceso conservan el contrato vigente. La familia antigua de microutilidades sigue retirada y la QA aplazada de Instagram/Reddit no se amplía. Nueva función de aplicación: versión 0.22.0.0, metadata Apple 0.22.0, revisión 0/build 80 según la política de versionado; módulos y motores conservan versión. [Contrato vigente](Docs/Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md).
+
+El usuario confirma el permiso de Automatización y después indica «Prefiero terminar las pruebas después» ante la comprobación del clic real. La entrega queda implementada/compilada con QA manual aplazada: el clic automatizado desde Brave devolvió timeout aunque el mismo lector aislado obtuvo la URL. No se transforma esta evidencia parcial en una aceptación del flujo completo.
+
 ## Retirada de las microutilidades — 23/10/2026
 
 El usuario decide descartar toda la familia de utilidades rápidas y aprueba su retirada completa del código, incluida la infraestructura residente exclusiva. Se eliminan target, UI, servicios, pruebas exclusivas, barra de menús, inicio con macOS y declaraciones/permisos exclusivos. Se recupera la composición de ventanas y Ajustes anterior; los siete módulos, las mejoras independientes de firma/compilación y las protecciones de cancelación se conservan. El Descargador continúa aplazado.
@@ -62,7 +70,7 @@ La entrega implementada es 0.20.8.0, marketing 0.20.8/build 74, Descargador 0.7.
 
 La checklist conservó 613 OK, nueve fallidas, ocho parciales y nueve pendientes durante la implementación. Después el usuario autoriza «puedes empezar a probar» y «sigue»: se ejecuta la [QA real](Docs/Historico/Pruebas/DOWNLOADER_QA_0.20.8.0_20261011.md) en Release, incluyendo la sesión previamente autorizada de Brave limitada a Instagram y al objetivo privado original; el perfil público adicional se mantiene anónimo. Estado posterior: 621 OK, 7 fallidas, 6 parciales y 5 pendientes; 634 pruebas ejecutadas de 639. Se documentan fallos pendientes y regresiones de SoundCloud y recuperación del Llavero; no se cambian producto ni alcance por esta ronda. Las evidencias anteriores conservan su alcance histórico.
 
-## Estado vigente de referencia — ZEUVE 0.21.0.0
+## Estado de referencia histórico — ZEUVE 0.21.0.0
 
 Este bloque resume las decisiones actualmente efectivas que más fácilmente pueden confundirse con registros antiguos. No sustituye los detalles de cada sección ni las fuentes vivas.
 

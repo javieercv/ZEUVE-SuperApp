@@ -1,4 +1,4 @@
-# Contexto operativo para agentes — ZEUVE 0.21.0.0
+# Contexto operativo para agentes — ZEUVE 0.22.0.0
 
 Este documento es un mapa rápido. No sustituye a `SUPERAPP_PROJECT_RULES.md`, `PROJECT_DECISIONS.md` ni a la documentación funcional concreta.
 
@@ -24,9 +24,9 @@ No existe una dependencia de contexto en `../../.agents/skills/` ni debe suponer
 
 ## Estado de producto
 
-- ZEUVE: `0.21.0.0`.
-- Versión visible de desarrollo y marketing: `0.21.0.0`; metadata Apple: `0.21.0`.
-- Build: `79`.
+- ZEUVE: `0.22.0.0`.
+- Versión visible de desarrollo y marketing: `0.22.0.0`; metadata Apple: `0.22.0`.
+- Build: `80`.
 - Plataforma: macOS 14+ Apple Silicon.
 - Swift 6; SwiftUI + AppKit; Hardened Runtime; sin App Sandbox en esta fase.
 
@@ -62,4 +62,10 @@ Una frase de un `IMPLEMENTATION_REPORT_*`, `DELIVERY_*` o `TEST_RESULTS_*` descr
 
 El usuario descarta las microutilidades el 23/10/2026. Se retiran su código, target, pruebas exclusivas, infraestructura residente, barra de menús, inicio con macOS, Servicios y permisos exclusivos de audio. La app recupera `WindowGroup` y `Settings`, con almacenamiento/coordinador propios en `AppModel`. Las mejoras independientes de firma/compilación y cancelación se conservan. Las claves de preferencias antiguas quedan sin consumidores; no se borran datos personales.
 
-[Utilidades rápidas](../Utilidades/QUICK_UTILITIES.md) conserva el diseño intentado y sus límites, incluidas las pruebas de audio que no llegaron a aceptarse. No reactivar ese trabajo ni interpretar sus pendientes como alcance vigente. [Registro de retirada](../Historico/Implementacion/QUICK_UTILITIES_RETIREMENT_20261023.md). El Descargador conserva el cierre de su ronda de QA y no se reabre aquí.
+[Utilidades rápidas](../Utilidades/QUICK_UTILITIES.md) conserva el diseño intentado y sus límites, incluidas las pruebas de audio que no llegaron a aceptarse. No reactivar ese trabajo ni interpretar sus pendientes como alcance vigente. [Registro de retirada](../Historico/Implementacion/QUICK_UTILITIES_RETIREMENT_20261023.md). La antigua ronda de QA del Descargador conserva sus límites.
+
+## Entrada rápida vigente
+
+El usuario autoriza el 25/10/2026 un acceso rápido al Descargador mediante icono de ZEUVE en la barra de menús. `Sources/ZEUVEApp/DownloaderQuickAccess` contiene lectura explícita por Apple Events, panel ampliable, ajustes y ciclo de vida. Comparte la vista/ViewModel/operación actuales; ninguna segunda cola ni monitor de navegación. Inicio con macOS opcional, nunca registrado al arrancar. Único entitlement nuevo: Automatización, concedida por el usuario en macOS. No reintroducir la familia retirada, una extensión ni motores/endpoints nuevos. [Contrato](../Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md).
+
+La entrega 0.22.0.0 queda en validación manual: el clic automatizado desde Brave agotó la espera, aunque el lector aislado obtuvo la URL. El usuario ha aplazado expresamente la prueba real del clic y la descarga; no interpretar builds/tests automáticos como aceptación de ese recorrido.

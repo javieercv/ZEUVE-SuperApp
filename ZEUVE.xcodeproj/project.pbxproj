@@ -34,6 +34,12 @@
 		E1D4F9302C61218333CB66BC /* InteractiveChartSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F9FAA3C7C9FFA6F72C86681 /* InteractiveChartSupport.swift */; };
 		9544114008C6536D01540018 /* ShortcutRecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C570DC6FD3FD3F444E2692B5 /* ShortcutRecorderView.swift */; };
 		3EC5D4A16577BD045420CA86 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2704D126067FC864A34CC860 /* DashboardView.swift */; };
+		123BD7470DBF19E247F8E506 /* ActiveBrowserPageReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC96D9B3B6106225B918523 /* ActiveBrowserPageReader.swift */; };
+		9B5B931D2AB0E5242EBA8A59 /* DownloaderQuickAccessController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F166D978F3AA6AE35DEBD211 /* DownloaderQuickAccessController.swift */; };
+		EE17D2123539A14983EF48C9 /* DownloaderQuickAccessPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC4FDDEE2B38FF492120A4FB /* DownloaderQuickAccessPreferences.swift */; };
+		777680CC4EB4C1448739D1B0 /* DownloaderQuickAccessSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 255987FD12EB7401058B6EDA /* DownloaderQuickAccessSettingsView.swift */; };
+		B6BEBE1AD93435EDFF87BD60 /* DownloaderQuickAccessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54B2A4B34FCF3BABC9EDA696 /* DownloaderQuickAccessView.swift */; };
+		690582CD4A37DA29F5A8A1AE /* QuickAccessBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = D592E61D285262EAD88B3295 /* QuickAccessBrowser.swift */; };
 		E17FEC892F8850BFC7B3D53E /* GeneralHelp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 594D8A5A5E189AEE2DCBF3E8 /* GeneralHelp.swift */; };
 		1F13D3D5FA919070D2975D62 /* GlobalHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D09184D51179CDE91ED83F3 /* GlobalHistoryView.swift */; };
 		85254E302AA455B23FDAB4BF /* InstagramFollowersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E57FA9AE85771B26485CFBD7 /* InstagramFollowersView.swift */; };
@@ -128,6 +134,12 @@
 		1F9FAA3C7C9FFA6F72C86681 /* InteractiveChartSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components/InteractiveChartSupport.swift"; sourceTree = "<group>"; };
 		C570DC6FD3FD3F444E2692B5 /* ShortcutRecorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components/ShortcutRecorderView.swift"; sourceTree = "<group>"; };
 		2704D126067FC864A34CC860 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardView.swift"; sourceTree = "<group>"; };
+		7FC96D9B3B6106225B918523 /* ActiveBrowserPageReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloaderQuickAccess/ActiveBrowserPageReader.swift"; sourceTree = "<group>"; };
+		F166D978F3AA6AE35DEBD211 /* DownloaderQuickAccessController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloaderQuickAccess/DownloaderQuickAccessController.swift"; sourceTree = "<group>"; };
+		DC4FDDEE2B38FF492120A4FB /* DownloaderQuickAccessPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloaderQuickAccess/DownloaderQuickAccessPreferences.swift"; sourceTree = "<group>"; };
+		255987FD12EB7401058B6EDA /* DownloaderQuickAccessSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloaderQuickAccess/DownloaderQuickAccessSettingsView.swift"; sourceTree = "<group>"; };
+		54B2A4B34FCF3BABC9EDA696 /* DownloaderQuickAccessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloaderQuickAccess/DownloaderQuickAccessView.swift"; sourceTree = "<group>"; };
+		D592E61D285262EAD88B3295 /* QuickAccessBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloaderQuickAccess/QuickAccessBrowser.swift"; sourceTree = "<group>"; };
 		594D8A5A5E189AEE2DCBF3E8 /* GeneralHelp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GeneralHelp.swift"; sourceTree = "<group>"; };
 		7D09184D51179CDE91ED83F3 /* GlobalHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "History/GlobalHistoryView.swift"; sourceTree = "<group>"; };
 		E57FA9AE85771B26485CFBD7 /* InstagramFollowersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InstagramFollowers/InstagramFollowersView.swift"; sourceTree = "<group>"; };
@@ -246,6 +258,12 @@
 				1F9FAA3C7C9FFA6F72C86681 /* InteractiveChartSupport.swift */,
 				C570DC6FD3FD3F444E2692B5 /* ShortcutRecorderView.swift */,
 				2704D126067FC864A34CC860 /* DashboardView.swift */,
+				7FC96D9B3B6106225B918523 /* ActiveBrowserPageReader.swift */,
+				F166D978F3AA6AE35DEBD211 /* DownloaderQuickAccessController.swift */,
+				DC4FDDEE2B38FF492120A4FB /* DownloaderQuickAccessPreferences.swift */,
+				255987FD12EB7401058B6EDA /* DownloaderQuickAccessSettingsView.swift */,
+				54B2A4B34FCF3BABC9EDA696 /* DownloaderQuickAccessView.swift */,
+				D592E61D285262EAD88B3295 /* QuickAccessBrowser.swift */,
 				594D8A5A5E189AEE2DCBF3E8 /* GeneralHelp.swift */,
 				7D09184D51179CDE91ED83F3 /* GlobalHistoryView.swift */,
 				E57FA9AE85771B26485CFBD7 /* InstagramFollowersView.swift */,
@@ -444,6 +462,12 @@
 				E1D4F9302C61218333CB66BC /* InteractiveChartSupport.swift in Sources */,
 				9544114008C6536D01540018 /* ShortcutRecorderView.swift in Sources */,
 				3EC5D4A16577BD045420CA86 /* DashboardView.swift in Sources */,
+				123BD7470DBF19E247F8E506 /* ActiveBrowserPageReader.swift in Sources */,
+				9B5B931D2AB0E5242EBA8A59 /* DownloaderQuickAccessController.swift in Sources */,
+				EE17D2123539A14983EF48C9 /* DownloaderQuickAccessPreferences.swift in Sources */,
+				777680CC4EB4C1448739D1B0 /* DownloaderQuickAccessSettingsView.swift in Sources */,
+				B6BEBE1AD93435EDFF87BD60 /* DownloaderQuickAccessView.swift in Sources */,
+				690582CD4A37DA29F5A8A1AE /* QuickAccessBrowser.swift in Sources */,
 				E17FEC892F8850BFC7B3D53E /* GeneralHelp.swift in Sources */,
 				1F13D3D5FA919070D2975D62 /* GlobalHistoryView.swift in Sources */,
 				85254E302AA455B23FDAB4BF /* InstagramFollowersView.swift in Sources */,
@@ -530,8 +554,9 @@
 			buildSettings = {
 				ARCHS = arm64;
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = Resources/ZEUVE.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 79;
+				CURRENT_PROJECT_VERSION = 80;
 				ENABLE_HARDENED_RUNTIME = YES;
 				OTHER_CODE_SIGN_FLAGS = "--options runtime";
 				ENABLE_DEBUG_DYLIB = NO;
@@ -542,7 +567,7 @@
 				INFOPLIST_KEY_ZEUVEReleaseRevision = 0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.21.0;
+				MARKETING_VERSION = 0.22.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zeuve.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -557,8 +582,9 @@
 			buildSettings = {
 				ARCHS = arm64;
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = Resources/ZEUVE.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 79;
+				CURRENT_PROJECT_VERSION = 80;
 				ENABLE_HARDENED_RUNTIME = YES;
 				OTHER_CODE_SIGN_FLAGS = "--options runtime";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -568,7 +594,7 @@
 				INFOPLIST_KEY_ZEUVEReleaseRevision = 0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.21.0;
+				MARKETING_VERSION = 0.22.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zeuve.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";

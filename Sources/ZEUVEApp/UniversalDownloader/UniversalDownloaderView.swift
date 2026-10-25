@@ -3,19 +3,32 @@ import AppKit
 import UniformTypeIdentifiers
 import UniversalDownloaderModule
 
+enum DownloaderPresentation {
+    case main, quickAccess
+}
+
 struct UniversalDownloaderView: View {
     @EnvironmentObject private var model: UniversalDownloaderViewModel
     @State private var confirmReplacement = false
+    var presentation: DownloaderPresentation = .main
+
+    private var ownsFeedback: Bool {
+        presentation == .quickAccess ? model.quickAccessPresented : !model.quickAccessPresented
+    }
 
     var body: some View {
         ZStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    header
+                    if presentation == .main { header }
                     if let unavailable = model.unavailableMessage {
                         ContentUnavailableView("Descargador no disponible", systemImage: "wrench.and.screwdriver", description: Text(unavailable))
                     }
-                    urlCard
+                    if presentation == .main {
+                        urlCard
+                    } else {
+                        quickPageCard
+                    }
                     validationSummary
                     analysisFailureSummary
                     if !model.analyses.isEmpty {
@@ -31,9 +44,12 @@ struct UniversalDownloaderView: View {
             }
             if model.state.isBusy { progressOverlay }
         }
-        .navigationTitle("Descargador universal")
-        .sheet(item: $model.completion) { result in UniversalDownloaderCompletionView(result: result).environmentObject(model) }
-        .alert("No se ha podido completar la operación", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.errorMessage = nil } })) {
+        .navigationTitle(presentation == .main ? "Descargador universal" : "ZEUVE · Descarga rápida")
+        .sheet(item: Binding(
+            get: { ownsFeedback ? model.completion : nil },
+            set: { if ownsFeedback { model.completion = $0 } }
+        )) { result in UniversalDownloaderCompletionView(result: result).environmentObject(model) }
+        .alert("No se ha podido completar la operación", isPresented: Binding(get: { ownsFeedback && model.errorMessage != nil }, set: { if !$0 && ownsFeedback { model.errorMessage = nil } })) {
             if model.errorMessage?.contains("Permitir contenido para adultos") == true {
                 Button("Abrir Ajustes") {
                     NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
@@ -43,8 +59,8 @@ struct UniversalDownloaderView: View {
             Button("Aceptar", role: .cancel) { model.errorMessage = nil }
         } message: { Text(model.errorMessage ?? "Error desconocido") }
         .alert("Aviso", isPresented: Binding(
-            get: { model.warningMessage != nil },
-            set: { if !$0 { model.warningMessage = nil } }
+            get: { ownsFeedback && model.warningMessage != nil },
+            set: { if !$0 && ownsFeedback { model.warningMessage = nil } }
         )) {
             Button("Aceptar", role: .cancel) { model.warningMessage = nil }
         } message: { Text(model.warningMessage ?? "") }
@@ -60,6 +76,24 @@ struct UniversalDownloaderView: View {
                 }
             }
             return true
+        }
+    }
+
+    @ViewBuilder private var quickPageCard: some View {
+        if model.inputText.isEmpty {
+            ContentUnavailableView(
+                "Descarga desde tu navegador",
+                systemImage: "safari",
+                description: Text("Abre una página y pulsa el icono de ZEUVE en la barra de menús. Aquí podrás seleccionar los contenidos, personalizar la descarga y cancelarla.")
+            )
+        } else {
+            GroupBox("Página o enlaces del catálogo actual") {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(model.inputText).font(.caption).lineLimit(3).textSelection(.enabled)
+                    Text("El análisis usa Internet. Se conserva la compatibilidad y las protecciones del Descargador; no se garantiza detectar todos los vídeos de cualquier página.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(8)
+            }
         }
     }
 

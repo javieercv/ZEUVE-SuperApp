@@ -27,6 +27,7 @@ enum UniversalDownloaderUIState: Equatable {
 @MainActor
 final class UniversalDownloaderViewModel: ObservableObject {
     @Published var inputText = ""
+    @Published var quickAccessPresented = false
     @Published var acceptedURLs: [ValidatedDownloadURL] = []
     @Published var duplicates: [String] = []
     @Published var rejected: [String: String] = [:]
@@ -565,6 +566,21 @@ final class UniversalDownloaderViewModel: ObservableObject {
         clearTemporaryInstagramSessionFiles()
         instagramSessionText = ""
         instagramSessionStatus = nil
+    }
+
+    var canAcceptBrowserPage: Bool {
+        !state.isBusy && operationTask == nil && !importingInstagramSession
+    }
+
+    /// Shares validation, defaults, coordination and engines with manual input.
+    /// The caller must obtain approval before replacing an existing draft/catalog.
+    @discardableResult
+    func analyseBrowserPage(_ url: URL) -> Bool {
+        guard canAcceptBrowserPage else { return false }
+        selectedPlatform = .automatic
+        inputText = url.absoluteString
+        analyse()
+        return true
     }
 
     func analyse() {

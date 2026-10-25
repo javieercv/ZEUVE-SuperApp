@@ -1,4 +1,4 @@
-# Arquitectura de ZEUVE 0.21.0.0
+# Arquitectura de ZEUVE 0.22.0.0
 
 Este documento describe la arquitectura vigente. La evolución por versiones se conserva en `CHANGELOG.md` y `Docs/Historico/`.
 
@@ -53,7 +53,9 @@ Contrato, recursos, permisos y límites reales: [Utilidades rápidas](../Utilida
 
 ## Composición actual de la aplicación
 
-Tras la retirada del 23/10/2026, `ZEUVEApp` usa `WindowGroup` y `Settings` con un `AppModel` compartido que inicializa Storage, logger, registro y `OperationCoordinator`. Los atajos de navegación se resuelven desde ese modelo. Al salir se cancelan las operaciones y terminan los procesos externos propios. No existe runtime de microutilidades, barra de menús, registro de inicio con macOS ni proveedor de Servicios.
+`ZEUVEApp` usa `WindowGroup` y `Settings` con un `AppModel` compartido que inicializa Storage, logger, registro y `OperationCoordinator`. Los atajos de navegación se resuelven desde ese modelo. `AppLifecycleDelegate` posee el arranque para que cerrar una ventana no lo cancele; al salir se cancelan las operaciones y terminan los procesos externos propios.
+
+`Sources/ZEUVEApp/DownloaderQuickAccess` añade un `NSStatusItem` y un `NSPanel` ampliable como entrada al Descargador. Reutiliza su ViewModel/vista y mantiene un único presentador de avisos/resultados. La lectura nativa de la URL activa se realiza en un actor mediante Apple Events acotados dirigidos al PID capturado al pulsar; una lectura cancelada no puede iniciar un análisis tardío. Ajustes/`SettingsRepository` controlan el icono y la solicitud de inicio; `SMAppService` comunica el estado efectivo. No hay extensión, inspección continua, runtime de microutilidades ni proveedor de Servicios. [Contrato](../Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md).
 
 ## Módulos built-in
 

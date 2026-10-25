@@ -1,12 +1,12 @@
-# Compilación y entrega — ZEUVE 0.21.0.0
+# Compilación y entrega — ZEUVE 0.22.0.0
 
 ## Estado de versión
 
-- ZEUVE: `0.21.0.0` (`VERSION`).
-- Versión visible de desarrollo y marketing: `0.21.0.0`.
-- `MARKETING_VERSION`/`CFBundleShortVersionString` internos Apple: `0.21.0`.
+- ZEUVE: `0.22.0.0` (`VERSION`).
+- Versión visible de desarrollo y marketing: `0.22.0.0`.
+- `MARKETING_VERSION`/`CFBundleShortVersionString` internos Apple: `0.22.0`.
 - Revisión bundle: `0`.
-- Build: `79`.
+- Build: `80`.
 - Plataforma objetivo: macOS 14+ Apple Silicon.
 - Swift 6, SwiftUI/AppKit, Hardened Runtime, sin App Sandbox en esta fase.
 
@@ -83,7 +83,7 @@ La limpieza del proyecto no debe borrar `Resources/Engines`, manifests, licencia
 
 ## Composición tras la retirada
 
-Desde el 23/10/2026 SwiftPM y el proyecto Xcode generado enlazan once bibliotecas: cuatro capas compartidas y siete módulos. No se incluye `ZEUVEQuickUtilities`, su UI ni sus tests; se retiran las declaraciones de Servicios/captura de audio y el fichero de entitlements exclusivo de la app. La firma sigue usando Hardened Runtime; el script admite una firma sin entitlements y continúa rechazando App Sandbox. Se conservan `ENABLE_DEBUG_DYLIB = NO` y el directorio de verificación separado.
+SwiftPM y el proyecto Xcode generado enlazan once bibliotecas: cuatro capas compartidas y siete módulos. No se incluye `ZEUVEQuickUtilities`, su UI ni sus tests, ni declaraciones de Servicios/captura de audio. El acceso rápido vive únicamente en el target de app y usa AppKit/Carbon/ServiceManagement del sistema, sin nuevas dependencias. `Resources/ZEUVE.entitlements` declara exclusivamente Apple Events y `ZEUVE-Info.plist` explica la lectura explícita de la URL activa. `build_macos.sh` comprueba ambos valores en la firma/bundle finales, mantiene Hardened Runtime y rechaza App Sandbox. Se conservan `ENABLE_DEBUG_DYLIB = NO` y el directorio de verificación separado.
 
 ## Empaquetado de utilidades residentes — registro retirado
 

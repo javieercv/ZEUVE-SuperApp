@@ -1,5 +1,9 @@
 # Privacidad y red del Descargador universal 0.7.8
 
+## Entrada rápida desde el navegador
+
+Desde ZEUVE 0.22.0.0, pulsar su icono en la barra de menús autoriza leer la URL de la pestaña activa y comenzar el análisis habitual. La lectura usa Apple Events nativos dirigidos al navegador que estaba delante: no consulta otras pestañas ni portapapeles, DOM, tráfico o cookies. La URL permanece en memoria y no se registra ni persiste por esta integración. Errores de lectura saneados, HTTP/HTTPS sin credenciales, timeout de 15 s y descarte de lecturas canceladas. Automatización puede requerir permiso de macOS. [Contrato completo](DOWNLOADER_QUICK_ACCESS.md).
+
 ## Reglas personalizadas por dominio
 
 Al crear una plataforma personalizada, ZEUVE acepta un enlace como ayuda de entrada pero guarda solo el dominio normalizado. Se eliminan usuario, contraseña, puerto, ruta, parámetros y fragmento antes de persistir. La resolución posterior utiliza el origen estable de la página, no referencias multimedia firmadas ni hosts de CDN encontrados durante el análisis.

@@ -77,11 +77,13 @@ final class AppModel: ObservableObject {
     @Published var startupError: String?
     @Published var settingsError: String?
     @Published var activeOperation: OperationSnapshot?
+    @Published private(set) var didFinishStarting = false
 
     let coordinator: OperationCoordinator
     let registry: ModuleRegistry
     let organizer: OrganizerViewModel
     let universalDownloader: UniversalDownloaderViewModel
+    let downloaderQuickAccess: DownloaderQuickAccessPreferences
     let chatAnalyzer: ChatAnalyzerViewModel
     let universalConverter: UniversalConverterViewModel
     let instagramFollowers: InstagramFollowersViewModel
@@ -157,6 +159,7 @@ final class AppModel: ObservableObject {
         registry = localRegistry
         logger = localLogger
         storage = initialState.storage
+        downloaderQuickAccess = DownloaderQuickAccessPreferences(settings: initialState.storage?.settings)
         organizer = initialState.organizer
         theme = initialState.theme
         navigationPreferences = initialState.navigationPreferences
@@ -233,6 +236,7 @@ final class AppModel: ObservableObject {
                 self?.activeOperation = snapshot
             }
         }
+        didFinishStarting = true
     }
 
 
@@ -356,6 +360,7 @@ final class AppModel: ObservableObject {
         }
 
         restoreNavigationDefaults()
+        failures.append(contentsOf: downloaderQuickAccess.restoreDefaults())
 
         organizer.errorMessage = nil
         organizer.restoreDefaultOptions()

@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>ZEUVE necesita leer el enlace de la pestaña activa cuando pulsas su icono para analizar y descargar el contenido de esa página.</string>
 	<key>ZEUVEReleaseRevision</key>
 	<string>$(INFOPLIST_KEY_ZEUVEReleaseRevision)</string>
 </dict>

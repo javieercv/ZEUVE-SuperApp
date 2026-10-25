@@ -1,4 +1,4 @@
-# ZEUVE 0.21.0.0 — instrucciones para agentes
+# ZEUVE 0.22.0.0 — instrucciones para agentes
 
 ## Rol
 
@@ -80,7 +80,7 @@ Git forma parte del flujo operativo normal de ZEUVE: sincroniza antes de empezar
 
 ## Forma técnica actual
 
-ZEUVE 0.21.0.0 (única versión visible de desarrollo y marketing; metadata Apple 0.21.0, build 79) es una app nativa para macOS 14+ Apple Silicon, Swift 6, SwiftUI/AppKit cuando procede, Hardened Runtime y sin App Sandbox en esta fase.
+ZEUVE 0.22.0.0 (única versión visible de desarrollo y marketing; metadata Apple 0.22.0, build 80) es una app nativa para macOS 14+ Apple Silicon, Swift 6, SwiftUI/AppKit cuando procede, Hardened Runtime y sin App Sandbox en esta fase.
 
 Capas principales:
 
@@ -95,7 +95,7 @@ Capas principales:
 
 `BuiltInModuleCatalog` es la fuente de integración de los siete módulos. El orden de navegación y los atajos efectivos se personalizan mediante `NavigationPreferences`; los defaults son ⌘1…⌘7 y ⌘8 para Historial. El orden de secciones de Ajustes es independiente.
 
-Las microutilidades y su infraestructura residente fueron descartadas por el usuario y retiradas del código el 23/10/2026. `Docs/Utilidades/QUICK_UTILITIES.md` y las evidencias históricas conservan el intento; no son una especificación para reintroducirlas. La protección de audio durante llamadas también está descartada. La app vuelve a `WindowGroup`/`Settings` con `AppModel` propio, sin barra de menús, inicio con macOS ni proveedor de Servicios. No reabrir el Descargador dentro de este trabajo.
+Las microutilidades y su infraestructura residente fueron descartadas por el usuario y retiradas del código el 23/10/2026. `Docs/Utilidades/QUICK_UTILITIES.md` y las evidencias históricas conservan el intento; no son una especificación para reintroducirlas. La protección de audio durante llamadas también está descartada. Desde el 25/10/2026 se autoriza únicamente un acceso rápido al Descargador: icono de ZEUVE, lectura explícita de la pestaña mediante Apple Events, panel con la misma operación y ajustes, e inicio con macOS opcional/desactivado de fábrica. No se recupera la antigua infraestructura ni el proveedor de Servicios. Contrato: `Docs/Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md`. La captura desde Brave devuelve timeout en el clic automatizado; el lector aislado obtiene la URL. El usuario aplaza expresamente la aceptación manual completa del acceso rápido el 25/10/2026. No darla por validada. La QA antigua de Instagram/Reddit conserva sus límites y no se reabre por esta función.
 
 Calibre, Ghostscript y LibreOffice están retirados. No reintroduzcas soporte de ebook/EPS ni esos motores sin una nueva aprobación de alcance.
 

@@ -8,7 +8,7 @@ Herramientas distintas, una sola aplicación, con especial cuidado por la privac
 
 <br>
 
-![Versión](https://img.shields.io/badge/ZEUVE-0.21.0.0-2f81f7?style=flat-square)
+![Versión](https://img.shields.io/badge/ZEUVE-0.22.0.0-2f81f7?style=flat-square)
 ![macOS](https://img.shields.io/badge/macOS-14%2B-000000?style=flat-square&logo=apple&logoColor=white)
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-nativo-000000?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white)
@@ -143,7 +143,13 @@ Para consultar la evolución del proyecto:
 
 <div align="center">
 
-### ZEUVE 0.21.0.0 — microutilidades retiradas
+### ZEUVE 0.22.0.0 — descarga desde el navegador · en validación
+
+Icono de ZEUVE en la barra de menús, lectura expresa de la pestaña activa y ventana rápida ampliable con el catálogo, selección y todas las opciones del Descargador. Comparte valores predeterminados, presets, perfiles, carpeta, progreso y cancelación. Inicio con macOS opcional; sin extensión ni vigilancia continua. Metadata Apple 0.22.0, revisión 0/build 80; módulos y motores conservados. [Uso, navegadores y permisos](Docs/Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md), [pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.0.0.md).
+
+La implementación, pruebas automáticas y compilaciones están completadas. La captura desde Brave agotó la espera en el clic automatizado; la aceptación manual completa queda aplazada por decisión del usuario. No se declara validado ese recorrido.
+
+### Entrega anterior — ZEUVE 0.21.0.0 — microutilidades retiradas
 
 El 23/10/2026 se retira del código la familia de microutilidades por decisión del usuario. ZEUVE conserva sus siete módulos y recupera las ventanas/Ajustes anteriores. El siguiente registro describe el intento previo, no el producto actual ni trabajo pendiente:
 
@@ -151,7 +157,7 @@ Versión visible única de desarrollo y marketing 0.21.0.0; metadata Apple 0.21.
 
 ### Entrega anterior — ZEUVE 0.20.8.4
 
-**Pruebas cerradas por decisión del usuario el 12/10/2026.** Desarrollo del Descargador aplazado hasta que el usuario lo retome; resultados, parciales y límite del catálogo completo de Instagram conservados. [Decisión de cierre](PROJECT_DECISIONS.md#cierre-de-la-ronda-de-pruebas-y-aplazamiento-del-descargador--12102026).
+**Pruebas cerradas por decisión del usuario el 12/10/2026.** El alcance de esa ronda quedó aplazado; el acceso rápido de 0.22.0.0 no amplía su QA de plataformas; resultados, parciales y límite del catálogo completo de Instagram conservados. [Decisión de cierre](PROJECT_DECISIONS.md#cierre-de-la-ronda-de-pruebas-y-aplazamiento-del-descargador--12102026).
 
 Marketing 0.20.8, revisión 4/build 78; Descargador 0.7.8; instaloader-zeuve 4.15.3-zeuve.7, mismo upstream. El catálogo público conserva sesión opcional y completa vídeos/Reels de la muestra mediante la resolución anónima de publicaciones ya incluida. [Implementación](Docs/Historico/Implementacion/IMPLEMENTATION_REPORT_0.20.8.4.md), [pruebas](Docs/Historico/Pruebas/TEST_RESULTS_0.20.8.4.md), [QA nativa](Docs/Historico/Pruebas/DOWNLOADER_QA_0.20.8.4_20261012.md) y [entrega](Docs/Historico/Entregas/DELIVERY_0.20.8.4.md). QA real: 24→42 elementos, cuatro Reels y tres archivos descargados/verificados; checklist 637 OK, cero fallidas, dos parciales excluidas y cero pendientes. La muestra se declara parcial cuando Instagram no permite consultar el feed global. Stories activas y cuentas privadas fuera de esta ronda; Reddit online aplazado. Sin ZIP.
 

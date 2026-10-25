@@ -1,6 +1,6 @@
 # Documentación de ZEUVE
 
-Esta carpeta separa la documentación **vigente** —la que se consulta para diseñar, desarrollar, validar y mantener ZEUVE 0.21.0.0— de las evidencias **históricas** de cada entrega. Empieza aquí para localizar la fuente adecuada sin recorrer el historial.
+Esta carpeta separa la documentación **vigente** —la que se consulta para diseñar, desarrollar, validar y mantener ZEUVE 0.22.0.0— de las evidencias **históricas** de cada entrega. Empieza aquí para localizar la fuente adecuada sin recorrer el historial.
 
 Si una afirmación histórica contradice una fuente vigente o el código actual, no se reescribe el histórico: se usa la fuente vigente y se corrige cualquier documentación viva desactualizada.
 
@@ -46,6 +46,7 @@ Ejemplos JSON del contrato: [`Modulos/Ejemplos/`](Modulos/Ejemplos/).
 
 - [Organizador de archivos](Modulos/Funcionales/ORGANIZER.md)
 - [Descargador universal](Modulos/Funcionales/UNIVERSAL_DOWNLOADER.md)
+- [Acceso rápido desde el navegador](Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md)
 - [Privacidad y red del Descargador](Modulos/Funcionales/UNIVERSAL_DOWNLOADER_PRIVACY_AND_NETWORK.md)
 - [Analizador de chats](Modulos/Funcionales/CHAT_ANALYZER.md)
 - [Conversor universal](Modulos/Funcionales/UNIVERSAL_CONVERTER.md)
@@ -70,7 +71,13 @@ La instantánea empaquetable concreta se define en `../Resources/Engines/engines
 - [Contrato, funciones y límites residentes conservados como registro](Utilidades/QUICK_UTILITIES.md). Retiradas del código por decisión del usuario el 23/10/2026; no son alcance vigente.
 - [Retirada del código y verificación — 23/10/2026](Historico/Implementacion/QUICK_UTILITIES_RETIREMENT_20261023.md).
 
-## Referencia actual — 0.21.0.0 — microutilidades retiradas
+## Referencia actual — 0.22.0.0
+
+- [Implementación del acceso rápido](Historico/Implementacion/IMPLEMENTATION_REPORT_0.22.0.0.md).
+- [Pruebas y límites](Historico/Pruebas/TEST_RESULTS_0.22.0.0.md).
+- [Entrega](Historico/Entregas/DELIVERY_0.22.0.0.md).
+
+## Entrega anterior — 0.21.0.0 — microutilidades retiradas
 
 La retirada del 23/10/2026 conserva los documentos siguientes como evidencia del intento anterior. Sus pendientes de microutilidades no son trabajo vigente.
 

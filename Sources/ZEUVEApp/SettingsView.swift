@@ -90,6 +90,8 @@ private struct GeneralSettingsContent: View {
                 .pickerStyle(.segmented)
             }
 
+            DownloaderQuickAccessSettingsView(preferences: app.downloaderQuickAccess)
+
             Section {
                 ForEach(app.navigationPreferences.moduleOrder, id: \.self) { targetID in
                     if let descriptor = BuiltInModuleCatalog.descriptor(forIdentifier: targetID) {

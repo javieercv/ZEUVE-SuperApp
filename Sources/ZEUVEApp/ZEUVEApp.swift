@@ -8,14 +8,8 @@ struct ZEUVEApp: App {
     @NSApplicationDelegateAdaptor(AppLifecycleDelegate.self) private var lifecycleDelegate
 
     var body: some Scene {
-        WindowGroup {
-            RootView()
-                .environmentObject(model)
-                .preferredColorScheme(model.theme.colorScheme)
-                .task {
-                    lifecycleDelegate.model = model
-                    await model.start()
-                }
+        WindowGroup("ZEUVE", id: "zeuve-main") {
+            ZEUVEWindowContent(model: model, lifecycleDelegate: lifecycleDelegate)
         }
         .windowStyle(.automatic)
         .defaultSize(width: 1_180, height: 780)
@@ -48,9 +42,24 @@ struct ZEUVEApp: App {
 final class AppLifecycleDelegate: NSObject, NSApplicationDelegate {
     weak var model: AppModel?
     private var terminationTask: Task<Void, Never>?
+    private var startupTask: Task<Void, Never>?
+    private var quickAccess: DownloaderQuickAccessController?
+
+    func configure(model: AppModel, openMainWindow: @escaping () -> Void, openSettings: @escaping () -> Void) {
+        guard quickAccess == nil else { return }
+        self.model = model
+        quickAccess = DownloaderQuickAccessController(app: model, openMainWindow: openMainWindow, openSettings: openSettings)
+        // Application-owned startup survives closing the last SwiftUI window.
+        startupTask = Task { await model.start() }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let model else { return .terminateNow }
         guard terminationTask == nil else { return .terminateLater }
+        startupTask?.cancel()
+        quickAccess?.stop()
         terminationTask = Task {
             // Se ejecuta incluso si el coordinador ya no muestra una operación: el diagnóstico
             // de motores también puede tener un proceso auxiliar brevemente activo.
@@ -58,6 +67,26 @@ final class AppLifecycleDelegate: NSObject, NSApplicationDelegate {
             await MainActor.run { sender.reply(toApplicationShouldTerminate: true) }
         }
         return .terminateLater
+    }
+}
+
+private struct ZEUVEWindowContent: View {
+    @ObservedObject var model: AppModel
+    let lifecycleDelegate: AppLifecycleDelegate
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        RootView()
+            .environmentObject(model)
+            .preferredColorScheme(model.theme.colorScheme)
+            .onAppear {
+                lifecycleDelegate.configure(
+                    model: model,
+                    openMainWindow: { openWindow(id: "zeuve-main") },
+                    openSettings: { openSettings() }
+                )
+            }
     }
 }
 
