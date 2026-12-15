@@ -1,5 +1,10 @@
 # Historial de cambios de ZEUVE
 
+## Mantenimiento de skills de agentes — 2026-12-15
+
+- Cinco skills versionadas en `.agents/skills/` para flujo de trabajo, desarrollo de módulos, QA, entregas y documentación. Consultan las fuentes canónicas y conservan sincronización/publicación Git, aprobación de producto, privacidad y límites de aceptación.
+- [Mapa de uso e invocación](Docs/Fundamentos/AGENT_SKILLS.md) enlazado desde las instrucciones de agentes, el contexto operativo y el índice documental. Sin cambios de producto, dependencias, versión ni build.
+
 ## 0.22.0.0 — 2026-10-25
 
 - Icono de ZEUVE en la barra de menús para analizar la pestaña activa de Safari o Chromium compatibles, con lectura nativa Apple Events bajo permiso de macOS y ventana rápida ampliable.

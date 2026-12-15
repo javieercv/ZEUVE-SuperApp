@@ -1,0 +1,4 @@
+interface:
+  display_name: "ZEUVE · Forma de trabajar"
+  short_description: "Sincronización, análisis y aprobación en ZEUVE"
+  default_prompt: "Usa $zeuve-flujo para analizar y planificar el siguiente cambio de ZEUVE respetando las reglas actuales."

@@ -11,6 +11,7 @@ Si una afirmación histórica contradice una fuente vigente o el código actual,
 | Reglas permanentes y flujo de aprobación | `../SUPERAPP_PROJECT_RULES.md` |
 | Decisiones aprobadas | `../PROJECT_DECISIONS.md` |
 | Sincronización, commits y publicación del repositorio | `Fundamentos/REPOSITORY_WORKFLOW.md` |
+| Skills de agentes y procedimientos reutilizables | `Fundamentos/AGENT_SKILLS.md` + `../.agents/skills/` |
 | Arquitectura, alcance, seguridad, compilación y pruebas | `Fundamentos/` |
 | Licencias, créditos y avisos de terceros | `Fundamentos/LICENCIAS_Y_CREDITOS.md` + `../THIRD_PARTY_NOTICES.md` |
 | Desarrollo de módulos, API, checklist y plantillas | `Modulos/Desarrollo/` |
@@ -30,6 +31,7 @@ Si una afirmación histórica contradice una fuente vigente o el código actual,
 - [Licencias y créditos](Fundamentos/LICENCIAS_Y_CREDITOS.md): código propio, componentes del sistema, terceros, atribuciones y reglas de mantenimiento.
 - [Avisos de software de terceros](../THIRD_PARTY_NOTICES.md): inventario consolidado y enlaces a los textos legales originales.
 - [Contexto para agentes](Fundamentos/CODEX_CONTEXT.md): mapa operativo breve para trabajo asistido.
+- [Skills de trabajo](Fundamentos/AGENT_SKILLS.md): procedimientos de flujo, módulos, QA, entrega y documentación, con sus fuentes e invocación.
 
 ## Desarrollo de módulos
 

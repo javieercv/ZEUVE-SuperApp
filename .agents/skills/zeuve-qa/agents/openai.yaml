@@ -1,0 +1,4 @@
+interface:
+  display_name: "ZEUVE · Pruebas y aceptación"
+  short_description: "QA de ZEUVE con evidencia y límites explícitos"
+  default_prompt: "Usa $zeuve-qa para comprobar el alcance solicitado de ZEUVE y registrar los resultados reales."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ZEUVE · Entregas"
+  short_description: "Versionado, validación y publicación de ZEUVE"
+  default_prompt: "Usa $zeuve-entrega para cerrar la entrega autorizada de ZEUVE y verificar su publicación remota."
