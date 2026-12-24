@@ -9,10 +9,14 @@
 - Analizador de chats 0.1.7: los temporales se eliminan al salir y, tras un cierre inesperado, en el siguiente arranque, sin afectar a otra instancia activa.
 - Metadata Apple 0.22.1, revisión 0/build 81. Sin dependencias, motores ni permisos nuevos. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.1.0.md).
 
+## Retirada de skills del proyecto — 2026-12-24
+
+- Se eliminan, por decisión del usuario, las cinco skills versionadas de `.agents/skills/`, su mapa de uso y las referencias vigentes. Las reglas y procedimientos siguen en `AGENTS.md` y la documentación canónica. Sin cambios de producto, versión ni build.
+
 ## Mantenimiento de skills de agentes — 2026-12-15
 
 - Cinco skills versionadas en `.agents/skills/` para flujo de trabajo, desarrollo de módulos, QA, entregas y documentación. Consultan las fuentes canónicas y conservan sincronización/publicación Git, aprobación de producto, privacidad y límites de aceptación.
-- [Mapa de uso e invocación](Docs/Fundamentos/AGENT_SKILLS.md) enlazado desde las instrucciones de agentes, el contexto operativo y el índice documental. Sin cambios de producto, dependencias, versión ni build.
+- Mapa de uso e invocación enlazado desde las instrucciones de agentes, el contexto operativo y el índice documental. Sin cambios de producto, dependencias, versión ni build.
 
 ## 0.22.0.0 — 2026-10-25
 

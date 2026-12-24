@@ -20,8 +20,6 @@ No uses `force-push`, no reescribas historial compartido y no sobrescribas cambi
 6. `Docs/Motores/` y `Resources/Engines/engines.json`: motores y empaquetado.
 7. `Docs/Historico/`: evidencia de versiones anteriores; no es especificación vigente.
 
-Los procedimientos reutilizables se mantienen dentro del proyecto en `.agents/skills/`; su [mapa de uso](AGENT_SKILLS.md) explica flujo, módulos, QA, entrega y documentación. Son una ayuda opcional para aplicar las fuentes anteriores, no una dependencia externa ni una sustitución de las reglas. No debe suponerse que recursos ajenos al repositorio están disponibles.
-
 ## Estado de producto
 
 - ZEUVE: `0.22.1.0`.

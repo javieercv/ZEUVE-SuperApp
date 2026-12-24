@@ -1,4 +1,0 @@
-interface:
-  display_name: "ZEUVE · Documentación"
-  short_description: "Fuentes vigentes, decisiones y contexto de ZEUVE"
-  default_prompt: "Usa $zeuve-documentacion para actualizar la documentación de ZEUVE conservando sus fuentes canónicas."

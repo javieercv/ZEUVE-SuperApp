@@ -72,10 +72,6 @@ Antes de cambiar código o comportamiento de producto:
 
 El mantenimiento documental, `AGENTS.md`, contexto de agentes y verificadores documentales puede realizarse tras la aprobación de ese trabajo siempre que no cambie comportamiento de producto.
 
-## Skills de trabajo del proyecto
-
-Los procedimientos reutilizables se mantienen en `.agents/skills/`: `zeuve-flujo`, `zeuve-modulos`, `zeuve-qa`, `zeuve-entrega` y `zeuve-documentacion`. Consulta [su alcance e invocación](Docs/Fundamentos/AGENT_SKILLS.md) y carga solo las pertinentes. Las skills consultan las fuentes vigentes; no sustituyen estas reglas, no conceden aprobaciones ni reabren funciones o pruebas aplazadas. El proyecto conserva sus instrucciones completas aunque el entorno no descubra skills.
-
 ## Carpeta activa y entrega
 
 Trabaja sobre la carpeta activa `ZEUVE_*` y mantenla como única copia vigente. No crees otra carpeta versionada. No generes ni empaquetes un ZIP nuevo salvo que el usuario lo pida expresamente. Las copias recuperables internas están permitidas si no sustituyen la carpeta mantenida.

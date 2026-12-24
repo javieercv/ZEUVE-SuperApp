@@ -1,4 +1,0 @@
-interface:
-  display_name: "ZEUVE · Desarrollo de módulos"
-  short_description: "Contratos e integración de módulos de ZEUVE"
-  default_prompt: "Usa $zeuve-modulos para preparar e integrar este cambio modular de ZEUVE con su aprobación y pruebas."
