@@ -279,7 +279,7 @@ public actor UniversalDownloadService {
         let useSession = Self.shouldUseSession(for: item)
         let cookies = useSession ? cookies : nil
         let browserCookies = useSession ? browserCookies : nil
-        let cookieHeaderFile = useSession ? cookieHeaderFile : nil
+        let cookieHeaderFile = Self.shouldUseInstagramCookieHeader(for: item) ? cookieHeaderFile : nil
 
         if item.engineKind == .galleryDL, settings.mode == .original {
             guard let galleryDL = engines.galleryDL else {
@@ -430,7 +430,7 @@ public actor UniversalDownloadService {
         // Las URLs firmadas de googlevideo pueden quedar ligadas a una estrategia
         // de cliente que permite analizar unos formatos pero devuelve 403 al
         // transferirlos completos. Para YouTube público se conserva la URL estable
-        // y yt-dlp la resuelve de nuevo con la política anónima del command builder.
+        // y yt-dlp la resuelve de nuevo con sus clientes predeterminados.
         let shouldResolveStableAnonymousYouTubeURL = item.platform == .youtube
             && cookies == nil
             && browserCookies == nil
@@ -478,6 +478,10 @@ public actor UniversalDownloadService {
             target: "respaldo", itemIndex: itemIndex, itemTotal: itemTotal, completedBefore: completedBefore,
             failedBefore: failedBefore, skippedBefore: skippedBefore, progressCoalescer: progressCoalescer, onProgress: onProgress
         )
+    }
+
+    static func shouldUseInstagramCookieHeader(for item: UniversalDownloadItem) -> Bool {
+        item.platform == .instagram && shouldUseSession(for: item)
     }
 
     static func shouldUseSession(for item: UniversalDownloadItem) -> Bool {

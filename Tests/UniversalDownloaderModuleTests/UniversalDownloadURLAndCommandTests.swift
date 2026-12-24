@@ -196,7 +196,8 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
         XCTAssertEqual(value(after: "--ffmpeg-location", in: args), engines.ffmpeg.path)
         XCTAssertFalse(args.contains("--remote-components"))
         XCTAssertFalse(args.contains("/bin/sh"))
-        XCTAssertEqual(value(after: "--extractor-args", in: args), "youtube:player_client=web_embedded,web_safari")
+        XCTAssertFalse(args.contains { $0.contains("player_client") })
+        XCTAssertFalse(args.contains("--extractor-args"))
         XCTAssertEqual(args.suffix(2).first, "--")
     }
 
@@ -209,6 +210,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
         )
         XCTAssertEqual(value(after: "--cookies-from-browser", in: analysisArgs), "brave")
         XCTAssertFalse(analysisArgs.contains("--extractor-args"))
+        XCTAssertFalse(analysisArgs.contains { $0.contains("player_client") })
 
         let root = URL(fileURLWithPath: "/tmp/output")
         let item = UniversalDownloadItem(
@@ -229,10 +231,11 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
         )
         XCTAssertEqual(value(after: "--cookies-from-browser", in: downloadArgs), "brave")
         XCTAssertFalse(downloadArgs.contains("--extractor-args"))
+        XCTAssertFalse(downloadArgs.contains { $0.contains("player_client") })
         XCTAssertEqual(value(after: "--cookies-from-browser", in: builder.redacted(arguments: downloadArgs)), "<oculto>")
     }
 
-    func testAnonymousYouTubeDownloadUsesPublicClientChainWithoutCookies() throws {
+    func testAnonymousYouTubeDownloadUsesDefaultClientsWithoutCookies() throws {
         let root = URL(fileURLWithPath: "/tmp/output")
         let item = UniversalDownloadItem(
             canonicalID: "youtube:dQw4w9WgXcQ",
@@ -250,10 +253,8 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
             proxy: nil
         )
 
-        XCTAssertEqual(
-            value(after: "--extractor-args", in: arguments),
-            "youtube:player_client=web_embedded,web_safari"
-        )
+        XCTAssertFalse(arguments.contains { $0.contains("player_client") })
+        XCTAssertFalse(arguments.contains("--extractor-args"))
         XCTAssertFalse(arguments.contains("--cookies"))
         XCTAssertFalse(arguments.contains("--cookies-from-browser"))
         XCTAssertEqual(arguments.last, item.sourceURL.absoluteString)

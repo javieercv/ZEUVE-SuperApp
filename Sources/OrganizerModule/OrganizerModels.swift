@@ -236,7 +236,7 @@ public enum OrganizerError: LocalizedError, Equatable {
         switch self {
         case .folderDoesNotExist: return "La carpeta seleccionada no existe."
         case .selectionIsNotFolder: return "La selección no es una carpeta."
-        case .unsafeSystemLocation(let path): return "La ubicación del sistema no se puede organizar de forma segura: \(path)."
+        case .unsafeSystemLocation(let path): return "Esta carpeta personal o del sistema no se puede organizar de forma segura: \(path)."
         case .insufficientPermissions: return "No hay permisos suficientes para leer y modificar esta carpeta."
         case .planInvalidated(let name): return "El archivo \(name) ha cambiado desde la vista previa. Vuelve a analizar la carpeta."
         case .destinationAppeared(let name): return "Ha aparecido un archivo en el destino previsto para \(name). No se ha sobrescrito nada."

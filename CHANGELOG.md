@@ -1,5 +1,14 @@
 # Historial de cambios de ZEUVE
 
+## 0.22.1.0 — 2026-12-24
+
+- Descargador 0.7.9: recuperado el análisis y la descarga de vídeos públicos de YouTube sin sesión, usando los clientes predeterminados de yt-dlp en lugar de una cadena fija.
+- Descargador 0.7.9: las credenciales de las descargas directas quedan limitadas a su dominio y a HTTPS, y se vuelven a decidir en cada redirección. La sesión de Instagram solo se envía a Instagram.
+- Limpiador 0.1.5: las carpetas compartidas con otra aplicación se identifican de forma estable al desinstalar y no se pueden seleccionar.
+- Organizador 0.1.6: bloqueadas la raíz de la carpeta personal, `/Users` y `~/Library`, con excepción del contenido de iCloud Drive y otras nubes.
+- Analizador de chats 0.1.7: los temporales se eliminan al salir y, tras un cierre inesperado, en el siguiente arranque, sin afectar a otra instancia activa.
+- Metadata Apple 0.22.1, revisión 0/build 81. Sin dependencias, motores ni permisos nuevos. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.1.0.md).
+
 ## Mantenimiento de skills de agentes — 2026-12-15
 
 - Cinco skills versionadas en `.agents/skills/` para flujo de trabajo, desarrollo de módulos, QA, entregas y documentación. Consultan las fuentes canónicas y conservan sincronización/publicación Git, aprobación de producto, privacidad y límites de aceptación.

@@ -8,10 +8,18 @@ import FoundationNetworking
 /// Se utiliza para fotografías y archivos directos descubiertos por extractores de galerías.
 public struct DirectHTTPDownloadService: Sendable {
     private let fileManagerBox: SendableFileManager
+    private let protocolClasses: [AnyClass]?
     private var fileManager: FileManager { fileManagerBox.fileManager }
 
     public init(fileManager: FileManager = .default) {
         fileManagerBox = SendableFileManager(fileManager)
+        protocolClasses = nil
+    }
+
+    // Inyección de transporte para verificar URLSession sin servidores ni sesiones reales.
+    init(fileManager: FileManager = .default, protocolClasses: [AnyClass]) {
+        fileManagerBox = SendableFileManager(fileManager)
+        self.protocolClasses = protocolClasses
     }
 
     public func download(
@@ -32,9 +40,14 @@ public struct DirectHTTPDownloadService: Sendable {
         }
 
         let configuration = URLSessionConfiguration.ephemeral
+        if let protocolClasses { configuration.protocolClasses = protocolClasses }
         configuration.timeoutIntervalForRequest = timeout
         configuration.timeoutIntervalForResource = max(timeout, 600)
         configuration.urlCache = nil
+        // Las credenciales se deciden expresamente para cada URL, también en redirecciones.
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieStorage = nil
+        configuration.urlCredentialStorage = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         if let proxyDictionary = Self.proxyDictionary(from: proxy) {
             configuration.connectionProxyDictionary = proxyDictionary
@@ -44,25 +57,22 @@ public struct DirectHTTPDownloadService: Sendable {
         request.httpMethod = "GET"
         request.timeoutInterval = timeout
         request.setValue(ZEUVEProductInfo.httpUserAgentToken, forHTTPHeaderField: "User-Agent")
-        for (name, value) in media.httpHeaders where Self.allowedHeader(name) {
-            request.setValue(value, forHTTPHeaderField: name)
+        let headerPolicy = DirectHTTPHeaderPolicy(
+            platform: item.platform,
+            resolvedURL: mediaURL,
+            resolvedHeaders: media.httpHeaders,
+            instagramCookieHeader: cookieHeaderFile.flatMap {
+                (try? String(contentsOf: $0, encoding: .utf8)).flatMap(Self.normalizedCookieHeader)
+            },
+            cookies: cookiesFile.flatMap { try? NetscapeCookieFile.parse(Data(contentsOf: $0)) } ?? []
+        )
+        guard let initialRequest = headerPolicy.applying(to: request) else {
+            throw UniversalDownloaderError.malformedURL(mediaURL.absoluteString)
         }
-        if request.value(forHTTPHeaderField: "Cookie") == nil,
-           let cookieHeaderFile,
-           let rawHeader = try? String(contentsOf: cookieHeaderFile, encoding: .utf8),
-           let normalizedHeader = Self.normalizedCookieHeader(rawHeader) {
-            request.setValue(normalizedHeader, forHTTPHeaderField: "Cookie")
-        }
-        if request.value(forHTTPHeaderField: "Cookie") == nil,
-           let cookiesFile,
-           let cookies = try? NetscapeCookieFile.parse(Data(contentsOf: cookiesFile)),
-           let header = NetscapeCookieFile.cookieHeader(for: mediaURL, cookies: cookies) {
-            request.setValue(header, forHTTPHeaderField: "Cookie")
-        }
-
-        let session = URLSession(configuration: configuration)
+        let redirects = DirectHTTPRedirectDelegate(headerPolicy: headerPolicy)
+        let session = URLSession(configuration: configuration, delegate: redirects, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        let (temporaryURL, response) = try await session.download(for: request)
+        let (temporaryURL, response) = try await session.download(for: initialRequest)
         guard let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode) else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
             throw NSError(
@@ -135,7 +145,7 @@ public struct DirectHTTPDownloadService: Sendable {
         value == "jpeg" ? "jpg" : value
     }
 
-    private static func allowedHeader(_ name: String) -> Bool {
+    fileprivate static func allowedHeader(_ name: String) -> Bool {
         let lower = name.lowercased()
         return !["host", "content-length", "connection", "proxy-authorization"].contains(lower)
     }
@@ -160,5 +170,74 @@ private final class SendableFileManager: @unchecked Sendable {
 
     init(_ fileManager: FileManager) {
         self.fileManager = fileManager
+    }
+}
+
+/// yt-dlp aporta http_headers globales y por formato: el parser admite Authorization
+/// y descarta Cookie. Instaloader y el descubrimiento HTML solo aportan Referer.
+/// Cualquier Cookie/Authorization presente en esta API efímera pertenece únicamente
+/// al origen multimedia exacto, no a la página de procedencia.
+struct DirectHTTPHeaderPolicy: Sendable {
+    let platform: UniversalDownloadPlatform
+    let resolvedURL: URL
+    let resolvedHeaders: [String: String]
+    let instagramCookieHeader: String?
+    let cookies: [NetscapeCookie]
+
+    func applying(to request: URLRequest) -> URLRequest? {
+        guard let url = request.url,
+              let scheme = url.scheme?.lowercased(),
+              ["http", "https"].contains(scheme) else { return nil }
+        var result = request
+        result.setValue(nil, forHTTPHeaderField: "Cookie")
+        result.setValue(nil, forHTTPHeaderField: "Authorization")
+        result.setValue(nil, forHTTPHeaderField: "Proxy-Authorization")
+        result.httpShouldHandleCookies = false
+        for (name, value) in resolvedHeaders where DirectHTTPDownloadService.allowedHeader(name) {
+            let sensitive = ["cookie", "authorization"].contains(name.lowercased())
+            if !sensitive || Self.permitsResolvedCredentials(from: resolvedURL, to: url) {
+                result.setValue(value, forHTTPHeaderField: name)
+            }
+        }
+        if result.value(forHTTPHeaderField: "Cookie") == nil,
+           Self.permitsInstagramCookie(platform: platform, url: url),
+           let instagramCookieHeader {
+            result.setValue(instagramCookieHeader, forHTTPHeaderField: "Cookie")
+        }
+        if result.value(forHTTPHeaderField: "Cookie") == nil,
+           let header = NetscapeCookieFile.cookieHeader(for: url, cookies: cookies) {
+            result.setValue(header, forHTTPHeaderField: "Cookie")
+        }
+        return result
+    }
+
+    static func permitsInstagramCookie(platform: UniversalDownloadPlatform, url: URL) -> Bool {
+        guard platform == .instagram, url.scheme?.lowercased() == "https",
+              url.user == nil, url.password == nil, let host = url.host?.lowercased(),
+              !host.hasSuffix(".") else { return false }
+        return host == "instagram.com" || host.hasSuffix(".instagram.com")
+    }
+
+    static func permitsResolvedCredentials(from origin: URL, to target: URL) -> Bool {
+        guard origin.scheme?.lowercased() == "https", target.scheme?.lowercased() == "https",
+              origin.user == nil, origin.password == nil, target.user == nil, target.password == nil,
+              let originHost = origin.host?.lowercased(), let targetHost = target.host?.lowercased() else { return false }
+        return originHost == targetHost && (origin.port ?? 443) == (target.port ?? 443)
+    }
+}
+
+private final class DirectHTTPRedirectDelegate: NSObject, URLSessionTaskDelegate {
+    private let headerPolicy: DirectHTTPHeaderPolicy
+
+    init(headerPolicy: DirectHTTPHeaderPolicy) { self.headerPolicy = headerPolicy }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        completionHandler(headerPolicy.applying(to: request))
     }
 }

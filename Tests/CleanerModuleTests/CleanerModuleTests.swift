@@ -6,12 +6,13 @@ import ZEUVEOperations
 
 private struct TestIdentityProvider: CleanerAppIdentityProviding {
     let paths: [String: String]
-    init(paths: [String: String]) { self.paths = paths }
+    let running: Set<String>
+    init(paths: [String: String], running: Set<String> = []) { self.paths = paths; self.running = running }
     func identity(for url: URL) -> CleanerAppIdentity? {
         guard let bundleID = paths[url.standardizedFileURL.path] else { return nil }
         return .init(bundleID: bundleID, name: url.deletingPathExtension().lastPathComponent, path: url.standardizedFileURL.path, volumePath: "/")
     }
-    func runningBundleIdentifiers() -> Set<String> { [] }
+    func runningBundleIdentifiers() -> Set<String> { running }
     func knownApplicationURLs() -> [URL] { [] }
 }
 
@@ -43,6 +44,88 @@ private struct TestTrashMutator: CleanerFileMutating {
 
 final class CleanerModuleTests: XCTestCase {
     private func tempDirectory() throws -> URL { let u=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true);try FileManager.default.createDirectory(at:u,withIntermediateDirectories:true);return u }
+
+    func testSharedGroupProtectionIsDeterministicInGeneralAndUninstallAnalysis() throws {
+        let home = try tempDirectory(); defer { try? FileManager.default.removeItem(at: home) }
+        let group = home.appendingPathComponent("Library/Group Containers/group.shared")
+        try FileManager.default.createDirectory(at: group, withIntermediateDirectories: true)
+        let appRoot = home.appendingPathComponent("Applications")
+        let appURL = appRoot.appendingPathComponent("A.app")
+        try FileManager.default.createDirectory(at: appURL, withIntermediateDirectories: true)
+        let a = CleanerAppInventoryItem(identity: .init(bundleID: "test.a", name: "A", path: appURL.path, appGroups: ["group.shared", "group.shared"]))
+        let service = CleanerAssociationService(homeDirectory: home, systemLibraryRoot: nil)
+        for availability in [CleanerApplicationAvailability.installed, .missing, .externalVolumeUnavailable] {
+            let b = CleanerAppInventoryItem(identity: .init(bundleID: "test.b", name: "B", path: appRoot.appendingPathComponent("B.app").path, appGroups: ["group.shared"]), availability: availability)
+            for order in [[a, b], [b, a]] {
+                for _ in 0..<25 {
+                    let analyzer = CleanerUninstallAnalyzer(
+                        identityProvider: TestIdentityProvider(paths: [:]), associationService: service
+                    )
+                    let plan = analyzer.analyze(application: a, historicalApps: order, keptPaths: [], safeSelection: true).plan
+                    let candidate = try XCTUnwrap(plan.candidates.first { $0.category == .groupContainer })
+                    XCTAssertEqual(candidate.associatedBundleID, "test.a")
+                    XCTAssertEqual(candidate.isShared, availability != .missing)
+                    XCTAssertEqual(candidate.risk, .high)
+                    XCTAssertEqual(CleanerPlanner.canSelect(candidate), availability == .missing)
+                    XCTAssertFalse(candidate.selected)
+                    XCTAssertFalse(CleanerPlanner.selectingSafeUninstallItems(in: plan).candidates.first { $0.category == .groupContainer }!.selected)
+                    if availability != .missing {
+                        XCTAssertTrue(candidate.consequence.contains("Otra aplicación"))
+                        XCTAssertTrue(candidate.evidences.contains { $0.explanation.contains("Otra aplicación") })
+                    }
+                    if availability == .externalVolumeUnavailable { XCTAssertEqual(candidate.status, .applicationUnavailable) }
+                    let general = try XCTUnwrap(service.scan(installedApps: [a], historicalApps: order, keptPaths: [], runningBundleIDs: []).candidates.first)
+                    XCTAssertEqual(general.associatedBundleID, "test.a")
+                    XCTAssertEqual(general.isShared, availability != .missing)
+                    XCTAssertEqual(general.status, availability == .externalVolumeUnavailable ? .applicationUnavailable : .notResidue)
+                }
+            }
+        }
+        let b = CleanerAppInventoryItem(identity: .init(bundleID: "test.b", name: "B", path: appRoot.appendingPathComponent("B.app").path, appGroups: ["group.shared"]))
+        let runningAnalyzer = CleanerUninstallAnalyzer(identityProvider: TestIdentityProvider(paths: [:], running: ["test.b"]), associationService: service)
+        let running = try XCTUnwrap(runningAnalyzer.analyze(application: a, historicalApps: [b, a], keptPaths: [], safeSelection: false).plan.candidates.first { $0.category == .groupContainer })
+        XCTAssertTrue(running.applicationRunning)
+        XCTAssertFalse(CleanerPlanner.canSelect(running))
+        let generalRunning = try XCTUnwrap(service.scan(installedApps: [a, b], historicalApps: [b, a], keptPaths: [], runningBundleIDs: ["test.b"]).candidates.first)
+        XCTAssertTrue(generalRunning.applicationRunning)
+
+        var missingA = a; missingA.availability = .missing
+        let chosenFromHistory = CleanerUninstallAnalyzer(identityProvider: TestIdentityProvider(paths: [:]), associationService: service)
+        let selected = try XCTUnwrap(chosenFromHistory.analyze(application: missingA, historicalApps: [b, missingA], keptPaths: [], safeSelection: false).plan.candidates.first { $0.category == .groupContainer })
+        XCTAssertTrue(selected.isShared)
+        XCTAssertEqual(selected.associatedBundleID, "test.a")
+        XCTAssertEqual(selected.status, .notResidue)
+        for order in [[missingA, b], [b, missingA]] {
+            let candidate = try XCTUnwrap(service.scan(installedApps: [b], historicalApps: order, keptPaths: [], runningBundleIDs: []).candidates.first)
+            XCTAssertEqual(candidate.associatedBundleID, "test.b")
+            XCTAssertEqual(candidate.status, .notResidue)
+            XCTAssertFalse(candidate.isShared)
+        }
+    }
+
+    func testGroupCopiesOfSameBundleAreExclusiveAndUnsignedAppsUseTheirPaths() throws {
+        let home = try tempDirectory(); defer { try? FileManager.default.removeItem(at: home) }
+        let group = home.appendingPathComponent("Library/Group Containers/group.test")
+        try FileManager.default.createDirectory(at: group, withIntermediateDirectories: true)
+        let service = CleanerAssociationService(homeDirectory: home, systemLibraryRoot: nil)
+        let appURL = home.appendingPathComponent("A.app")
+        try FileManager.default.createDirectory(at: appURL, withIntermediateDirectories: true)
+        for bundle in ["test.same", nil] as [String?] {
+            let a = CleanerAppInventoryItem(identity: .init(bundleID: bundle, name: "A", path: appURL.path, appGroups: ["group.test"]))
+            let copy = CleanerAppInventoryItem(identity: .init(bundleID: bundle, name: "A", path: home.appendingPathComponent("Copy.app").path, appGroups: ["group.test"]))
+            let analyzer = CleanerUninstallAnalyzer(identityProvider: TestIdentityProvider(paths: [:]), associationService: service)
+            for historical in [[a], [copy, a], [a, copy]] {
+                let plan = analyzer.analyze(application: a, historicalApps: historical, keptPaths: [], safeSelection: true).plan
+                let candidate = try XCTUnwrap(plan.candidates.first { $0.category == .groupContainer })
+                let shared = bundle == nil && historical.count > 1
+                XCTAssertEqual(candidate.isShared, shared)
+                XCTAssertEqual(CleanerPlanner.canSelect(candidate), !shared)
+                XCTAssertFalse(candidate.selected)
+                let selected = CleanerPlanner.settingUninstallSelection(true, candidateID: candidate.id, in: plan)
+                XCTAssertEqual(selected.candidates.first { $0.id == candidate.id }?.selected, !shared)
+            }
+        }
+    }
 
     func testManifestDeclaresMaintenancePermissionsWithoutNetwork() throws {
         let m=try CleanerModuleDefinition.manifest();XCTAssertEqual(m.identifier,cleanerModuleIdentifier);XCTAssertTrue(m.permissions.contains(.scanLocalStorage));XCTAssertTrue(m.permissions.contains(.removeLocalItems));XCTAssertFalse(m.permissions.contains(.networkAccess));XCTAssertFalse(m.permissions.contains(.executeBundledTools))

@@ -289,6 +289,64 @@ final class ChatAnalyzerTests: XCTestCase {
         XCTAssertEqual(operation.responseWindowMinutes, 60)
     }
 
+    func testAbandonedWorkspacesRespectLiveLocksAndLegacyAgeWithoutFollowingSymlinks() throws {
+        let base = try temporaryDirectory()
+        let fileManager = FileManager.default
+        defer { try? fileManager.removeItem(at: base) }
+        let workspace = try ChatTemporaryWorkspace(operationID: UUID(), baseDirectory: base)
+        defer { try? workspace.cleanup() }
+        try fileManager.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3 * 86_400)], ofItemAtPath: workspace.directory.path)
+        ChatTemporaryWorkspace.cleanupAbandoned(baseDirectory: base)
+        XCTAssertTrue(fileManager.fileExists(atPath: workspace.directory.path), "Un bloqueo vivo protege incluso carpetas antiguas")
+        XCTAssertTrue(fileManager.fileExists(atPath: workspace.directory.appendingPathComponent(".zeuve-chat-lock").path))
+
+        func fixture(_ name: String, marker: Bool = true, lock: Bool = false, age: TimeInterval = 0) throws -> URL {
+            let folder = base.appendingPathComponent(name)
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: false)
+            if marker { try Data(name.utf8).write(to: folder.appendingPathComponent(".zeuve-chat-operation")) }
+            if lock { try Data().write(to: folder.appendingPathComponent(".zeuve-chat-lock")) }
+            try fileManager.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -age)], ofItemAtPath: folder.path)
+            return folder
+        }
+        let released = try fixture("released-recent", lock: true)
+        let legacyRecent = try fixture("legacy-recent", age: 3_600)
+        let legacyOld = try fixture("legacy-old", age: 25 * 3_600)
+        let unowned = try fixture("unowned", marker: false, age: 3 * 86_400)
+        let target = try fixture("symlink-target", lock: true)
+        let outside = base.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
+        try fileManager.moveItem(at: target, to: outside)
+        defer { try? fileManager.removeItem(at: outside) }
+        let link = base.appendingPathComponent("folder-link")
+        try fileManager.createSymbolicLink(at: link, withDestinationURL: outside)
+        let markerLink = try fixture("marker-link", marker: false, age: 3 * 86_400)
+        try fileManager.createSymbolicLink(at: markerLink.appendingPathComponent(".zeuve-chat-operation"), withDestinationURL: outside.appendingPathComponent(".zeuve-chat-operation"))
+        let lockLink = try fixture("lock-link")
+        try fileManager.createSymbolicLink(at: lockLink.appendingPathComponent(".zeuve-chat-lock"), withDestinationURL: outside.appendingPathComponent(".zeuve-chat-lock"))
+        ChatTemporaryWorkspace.cleanupAbandoned(baseDirectory: base)
+        for deleted in [released, legacyOld] { XCTAssertFalse(fileManager.fileExists(atPath: deleted.path)) }
+        for kept in [workspace.directory, legacyRecent, unowned, outside, link, markerLink, lockLink] {
+            XCTAssertTrue(fileManager.fileExists(atPath: kept.path), kept.lastPathComponent)
+        }
+        let baseLink = base.appendingPathComponent("base-link")
+        try fileManager.createSymbolicLink(at: baseLink, withDestinationURL: outside)
+        ChatTemporaryWorkspace.cleanupAbandoned(baseDirectory: baseLink)
+        XCTAssertTrue(fileManager.fileExists(atPath: outside.path))
+    }
+
+    func testClosingTemporaryStoreRemovesDatabaseAndSidecarsBeforeWorkspace() throws {
+        let base = try temporaryDirectory(); defer { try? FileManager.default.removeItem(at: base) }
+        let workspace = try ChatTemporaryWorkspace(operationID: UUID(), baseDirectory: base)
+        let store = try TemporaryChatStore(workspace: workspace)
+        try store.append(messages: [message()])
+        let paths = [store.url.path, store.url.path + "-wal", store.url.path + "-shm"]
+        for path in paths { XCTAssertTrue(FileManager.default.fileExists(atPath: path), path) }
+        store.closeAndDelete()
+        for path in paths { XCTAssertFalse(FileManager.default.fileExists(atPath: path), path) }
+        XCTAssertThrowsError(try store.messageCount())
+        try workspace.cleanup()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: workspace.directory.path))
+    }
+
     func testTemporarySessionDeletesOwnedDatabaseAndWorkspace() throws {
         let workspace = try ChatTemporaryWorkspace(operationID: UUID())
         let directory = workspace.directory

@@ -24,11 +24,6 @@ public struct YTDLPAnalysisCommandBuilder: Sendable {
             browserCookies: cookiesFile == nil ? browserCookies : nil,
             proxy: try validatedProxyValue(proxy, credentials: proxyCredentials)
         )
-        appendAnonymousYouTubeClientPolicy(
-            to: &result,
-            platform: url.platform,
-            hasSession: cookiesFile != nil || browserCookies != nil
-        )
         result += ["--", url.canonicalURL.absoluteString]
         return result
     }
@@ -96,11 +91,6 @@ public struct YTDLPDownloadCommandBuilder: Sendable {
             cookiesFile: safeCookies,
             browserCookies: safeCookies == nil ? browserCookies : nil,
             proxy: safeProxy
-        )
-        appendAnonymousYouTubeClientPolicy(
-            to: &result,
-            platform: item.platform,
-            hasSession: safeCookies != nil || browserCookies != nil
         )
         if let resolvedMedia { appendRequestHeaders(to: &result, headers: resolvedMedia.httpHeaders) }
         result += ["--", (resolvedMedia?.mediaURL ?? item.sourceURL).absoluteString]
@@ -228,17 +218,4 @@ private func appendCachePolicy(to result: inout [String], engines: DownloadEngin
     } else {
         result.append("--no-cache-dir")
     }
-}
-
-private func appendAnonymousYouTubeClientPolicy(
-    to result: inout [String],
-    platform: UniversalDownloadPlatform,
-    hasSession: Bool
-) {
-    guard platform == .youtube, !hasSession else { return }
-    // YouTube puede anunciar formatos HTTPS que después rechaza con HTTP 403
-    // cuando cambian sus requisitos de entrega. Estos clientes proporcionan una
-    // ruta pública sin leer cookies: embedded para formatos directos y Safari
-    // como respaldo HLS cuando el vídeo no admite reproducción insertada.
-    result += ["--extractor-args", "youtube:player_client=web_embedded,web_safari"]
 }

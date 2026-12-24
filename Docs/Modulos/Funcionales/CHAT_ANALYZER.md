@@ -1,10 +1,10 @@
-# Analizador de chats 0.1.6 — ZEUVE 0.20.5.0
+# Analizador de chats 0.1.7 — ZEUVE 0.22.1.0
 
 ## Identidad
 
 - Nombre visible: `Analizador de chats`.
 - Identificador: `com.zeuve.chat-analyzer`.
-- Versión del módulo: `0.1.6`.
+- Versión del módulo: `0.1.7`.
 - ZEUVE mínimo declarado: `0.5.0`.
 - Tecnología: Swift 6 y SwiftUI.
 - Modo: módulo oficial `builtIn`.
@@ -179,9 +179,9 @@ No se guardan para futuros análisis.
 
 ## Almacenamiento y ciclo de vida
 
-Cada operación crea una carpeta privada bajo el directorio temporal del sistema con un marcador de propiedad. Los mensajes normalizados se escriben incrementalmente en una base SQLite temporal que actúa como fuente principal de la sesión, con índices por fecha, autor, plataforma y tipo y una cronología estable. El resultado expuesto a la interfaz conserva metadatos y estadísticas compactas, no una copia completa obligatoria de los mensajes. La sesión elimina base, archivos auxiliares y carpeta al cerrar, cancelar o sustituir el análisis.
+Cada operación crea una carpeta privada bajo el directorio temporal del sistema con un marcador de propiedad. Los mensajes normalizados se escriben incrementalmente en una base SQLite temporal que actúa como fuente principal de la sesión, con índices por fecha, autor, plataforma y tipo y una cronología estable. El resultado expuesto a la interfaz conserva metadatos y estadísticas compactas, no una copia completa obligatoria de los mensajes. La sesión elimina base, archivos auxiliares y carpeta al cerrar, cancelar o sustituir el análisis. Al salir de ZEUVE se cancela el trabajo en curso, se espera a que termine y se eliminan los temporales.
 
-La limpieza solo elimina carpetas que contienen el marcador esperado. Los restos abandonados con más de 24 horas pueden limpiarse al iniciar el módulo.
+La limpieza solo elimina carpetas que contienen el marcador esperado. Cada carpeta mantiene un bloqueo exclusivo del sistema mientras está en uso; si ZEUVE se cierra de forma inesperada, el sistema lo libera y los restos se eliminan en el siguiente arranque. Una carpeta bloqueada por otra instancia nunca se borra. Los restos de versiones anteriores, sin bloqueo, se limpian pasadas 24 horas.
 
 ## Historial y registros
 

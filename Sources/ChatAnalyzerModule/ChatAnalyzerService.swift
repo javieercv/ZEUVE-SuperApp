@@ -18,11 +18,13 @@ public actor ChatAnalyzerService {
     private let coordinator: OperationCoordinator
     private let history: ChatAnalyzerHistoryService
     private let logger: LocalLogger?
+    private let workspaceBaseDirectory: URL?
     private var token: ChatCancellationToken?
     private var activeOperationID: UUID?
 
-    public init(coordinator: OperationCoordinator, history: ChatAnalyzerHistoryService, logger: LocalLogger?) {
+    public init(coordinator: OperationCoordinator, history: ChatAnalyzerHistoryService, logger: LocalLogger?, workspaceBaseDirectory: URL? = nil) {
         self.coordinator = coordinator; self.history = history; self.logger = logger
+        self.workspaceBaseDirectory = workspaceBaseDirectory
     }
 
     public func catalogInstagram(url: URL, settings: ChatAnalyzerSettings) async throws -> InstagramCatalogResult {
@@ -50,7 +52,7 @@ public actor ChatAnalyzerService {
 
         let workspace: ChatTemporaryWorkspace
         do {
-            workspace = try ChatTemporaryWorkspace(operationID: operationID)
+            workspace = try ChatTemporaryWorkspace(operationID: operationID, baseDirectory: workspaceBaseDirectory)
         } catch {
             try? await coordinator.finish(id: operationID)
             activeOperationID = nil

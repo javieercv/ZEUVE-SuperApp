@@ -1,8 +1,172 @@
 import Foundation
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import UniversalDownloaderModule
 
 final class UniversalSocialDownloaderTests: XCTestCase {
+    func testDirectCredentialsAreScopedToHTTPSOriginsAndInstagramDomains() throws {
+        let origin = URL(string: "https://CDN.example:443/media/file.jpg")!
+        let headers = ["cOoKiE": "resolved=synthetic", "AUTHORIZATION": "Bearer synthetic", "Referer": "https://page.example/", "User-Agent": "SyntheticAgent"]
+        let policy = DirectHTTPHeaderPolicy(platform: .instagram, resolvedURL: origin, resolvedHeaders: headers, instagramCookieHeader: "instagram=synthetic", cookies: [])
+        for target in ["https://cdn.example/media/other", "https://cdn.example:443/other"] {
+            let request = try XCTUnwrap(policy.applying(to: URLRequest(url: URL(string: target)!)))
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Cookie"), "resolved=synthetic")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer synthetic")
+        }
+        for target in ["https://other.example/file", "https://cdn.example:444/file", "http://cdn.example/file", "https://cdn.example.evil.test/file", "https://cdn.example./file", "https://user@cdn.example/file"] {
+            var forwarded = URLRequest(url: URL(string: target)!)
+            forwarded.setValue("stale=synthetic", forHTTPHeaderField: "Cookie")
+            forwarded.setValue("Bearer stale", forHTTPHeaderField: "Authorization")
+            let request = try XCTUnwrap(policy.applying(to: forwarded))
+            XCTAssertNil(request.value(forHTTPHeaderField: "Cookie"), target)
+            XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"), target)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Referer"), "https://page.example/")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "User-Agent"), "SyntheticAgent")
+        }
+        XCTAssertNil(policy.applying(to: URLRequest(url: URL(string: "file:///tmp/media")!)))
+        for target in ["https://instagram.com/file", "https://www.instagram.com/file", "https://WWW.INSTAGRAM.COM/file", "https://a.b.instagram.com/file"] {
+            let url = URL(string: target)!
+            XCTAssertTrue(DirectHTTPHeaderPolicy.permitsInstagramCookie(platform: .instagram, url: url))
+            XCTAssertEqual(try XCTUnwrap(policy.applying(to: URLRequest(url: url))).value(forHTTPHeaderField: "Cookie"), "instagram=synthetic")
+        }
+        for target in ["http://instagram.com/file", "https://evilinstagram.com/file", "https://instagram.com.evil.test/file", "https://instagram.com./file", "https://user@instagram.com/file", "https://instagram.com@evil.test/file", "https://cdninstagram.com/file"] {
+            XCTAssertFalse(DirectHTTPHeaderPolicy.permitsInstagramCookie(platform: .instagram, url: URL(string: target)!))
+            XCTAssertNil(try XCTUnwrap(policy.applying(to: URLRequest(url: URL(string: target)!))).value(forHTTPHeaderField: "Cookie"), target)
+        }
+        for platform in [UniversalDownloadPlatform.threads, .tumblr, .erome] {
+            let item = UniversalDownloadItem(canonicalID: "test", sourceURL: origin, title: "Prueba", platform: platform, requiresAuthentication: true)
+            XCTAssertFalse(UniversalDownloadService.shouldUseInstagramCookieHeader(for: item))
+            let other = DirectHTTPHeaderPolicy(platform: platform, resolvedURL: origin, resolvedHeaders: [:], instagramCookieHeader: "instagram=synthetic", cookies: [])
+            XCTAssertNil(try XCTUnwrap(other.applying(to: URLRequest(url: URL(string: "https://instagram.com/file")!))).value(forHTTPHeaderField: "Cookie"))
+        }
+    }
+
+    func testNetscapeCookiesAreRecalculatedForEveryRedirectDomainPathAndSecureFlag() throws {
+        let cookies = try NetscapeCookieFile.parse(Data("""
+        # Netscape HTTP Cookie File
+        .one.example\tTRUE\t/media\tTRUE\t0\tsource\tsynthetic
+        two.example\tFALSE\t/files\tFALSE\t0\ttarget\tsynthetic
+        """.utf8))
+        let policy = DirectHTTPHeaderPolicy(platform: .tumblr, resolvedURL: URL(string: "https://one.example/media/a")!, resolvedHeaders: [:], instagramCookieHeader: "instagram=synthetic", cookies: cookies)
+        let targets: [(String, String?)] = [
+            ("https://one.example/media/a", "source=synthetic"),
+            ("https://sub.one.example/media/a", "source=synthetic"),
+            ("http://one.example/media/a", nil),
+            ("https://one.example/other/a", nil),
+            ("https://evilone.example/media/a", nil),
+            ("https://two.example/files/b", "target=synthetic"),
+            ("https://two.example/other/b", nil),
+            ("https://three.example/files/b", nil)
+        ]
+        var request = URLRequest(url: policy.resolvedURL)
+        for (target, expected) in targets {
+            request.url = URL(string: target)!
+            request = try XCTUnwrap(policy.applying(to: request))
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Cookie"), expected, target)
+        }
+    }
+
+    func testDirectURLSessionRedirectStripsHTTPSCredentialsUsingURLProtocol() async throws {
+        let fileManager = FileManager.default
+        let root = fileManager.temporaryDirectory.appendingPathComponent("zeuve-protocol-" + UUID().uuidString)
+        try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: root) }
+        let origin = URL(string: "https://source.example/media.jpg")!
+        let item = UniversalDownloadItem(canonicalID: "synthetic", sourceURL: origin, title: "Prueba", resolvedMedia: .init(mediaURL: origin, kind: .directFile, httpHeaders: ["Cookie": "source=synthetic", "Authorization": "Bearer synthetic", "Referer": "https://page.example/"]), platform: .tumblr)
+        DirectRedirectURLProtocol.requests.reset()
+        let service = DirectHTTPDownloadService(protocolClasses: [DirectRedirectURLProtocol.self])
+        let result = try await service.download(item: item, to: root, timeout: 5)
+        XCTAssertEqual(try Data(contentsOf: result), Data("synthetic payload".utf8))
+        let requests = DirectRedirectURLProtocol.requests.snapshot()
+        XCTAssertEqual(requests.count, 2)
+        let source = try XCTUnwrap(requests.first)
+        let target = try XCTUnwrap(requests.last)
+        XCTAssertEqual(source.value(forHTTPHeaderField: "Cookie"), "source=synthetic")
+        XCTAssertEqual(source.value(forHTTPHeaderField: "Authorization"), "Bearer synthetic")
+        XCTAssertEqual(target.url?.host, "target.example")
+        XCTAssertNil(target.value(forHTTPHeaderField: "Cookie"))
+        XCTAssertNil(target.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(target.value(forHTTPHeaderField: "Referer"), "https://page.example/")
+    }
+
+    func testDirectDownloadRedirectToAnotherOriginDoesNotForwardCredentials() async throws {
+        let fileManager = FileManager.default
+        let root = fileManager.temporaryDirectory.appendingPathComponent("zeuve-http-" + UUID().uuidString)
+        try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: root) }
+        let script = root.appendingPathComponent("server.py")
+        try Data(#"""
+        import http.server, json, pathlib, sys, threading
+        root = pathlib.Path(sys.argv[1])
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_GET(self):
+                (root / (self.server.label + '.json')).write_text(json.dumps(dict(self.headers)))
+                if self.server.label == 'source':
+                    self.send_response(302)
+                    self.send_header('Location', f'http://localhost:{target.server_port}/file.jpg')
+                    self.send_header('Set-Cookie', 'server=synthetic; Path=/')
+                    self.end_headers()
+                else:
+                    body = b'synthetic image payload'
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'image/jpeg')
+                    self.send_header('Content-Length', str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+        try:
+            target = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+            target.label = 'target'
+            source = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+            source.label = 'source'
+        except OSError:
+            (root / 'unavailable').touch()
+            sys.exit(0)
+        threading.Thread(target=target.serve_forever, daemon=True).start()
+        (root / 'port').write_text(str(source.server_port))
+        source.serve_forever()
+        """#.utf8).write(to: script)
+        let server = Process()
+        server.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        server.arguments = [script.path, root.path]
+        server.standardOutput = FileHandle.nullDevice
+        server.standardError = FileHandle.nullDevice
+        try server.run()
+        defer {
+            if server.isRunning { server.terminate() }
+            server.waitUntilExit()
+        }
+        let portFile = root.appendingPathComponent("port")
+        for _ in 0..<100 {
+            if fileManager.fileExists(atPath: portFile.path) || !server.isRunning { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        if fileManager.fileExists(atPath: root.appendingPathComponent("unavailable").path) {
+            throw XCTSkip("El sandbox no permite abrir el servidor HTTP en loopback.")
+        }
+        let port = try String(contentsOf: portFile, encoding: .utf8)
+        let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/file.jpg"))
+        let cookies = root.appendingPathComponent("cookies.txt")
+        try Data("# Netscape HTTP Cookie File\n127.0.0.1\tFALSE\t/\tFALSE\t0\tsource\tsynthetic\n".utf8).write(to: cookies)
+        let header = root.appendingPathComponent("header.txt")
+        try Data("instagram=synthetic".utf8).write(to: header)
+        let item = UniversalDownloadItem(canonicalID: "synthetic", sourceURL: url, title: "Prueba", resolvedMedia: .init(mediaURL: url, kind: .directFile, httpHeaders: ["Cookie": "resolved=synthetic", "Authorization": "Bearer synthetic", "Referer": "https://page.example/"]), platform: .threads)
+        let result = try await DirectHTTPDownloadService().download(item: item, to: root, cookiesFile: cookies, cookieHeaderFile: header, timeout: 5)
+        XCTAssertEqual(try Data(contentsOf: result), Data("synthetic image payload".utf8))
+        let source = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: root.appendingPathComponent("source.json")))
+        let target = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: root.appendingPathComponent("target.json")))
+        func value(_ name: String, in headers: [String: String]) -> String? {
+            headers.first { $0.key.lowercased() == name.lowercased() }?.value
+        }
+        XCTAssertEqual(value("Cookie", in: source), "source=synthetic")
+        XCTAssertNil(value("Authorization", in: source))
+        XCTAssertNil(value("Cookie", in: target))
+        XCTAssertNil(value("Authorization", in: target))
+        XCTAssertEqual(value("Referer", in: target), "https://page.example/")
+    }
+
     func testDirectMediaUsesDeliveredMIMEWhenCDNNegotiatesAnotherFormat() {
         XCTAssertEqual(
             DirectHTTPDownloadService.extensionName(
@@ -533,4 +697,37 @@ final class UniversalSocialDownloaderTests: XCTestCase {
         XCTAssertTrue(result.userMessage.contains("no confirma"))
     }
 
+}
+
+private final class DirectRedirectRequests: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [URLRequest] = []
+    func append(_ request: URLRequest) { lock.lock(); defer { lock.unlock() }; values.append(request) }
+    func reset() { lock.lock(); defer { lock.unlock() }; values.removeAll() }
+    func snapshot() -> [URLRequest] { lock.lock(); defer { lock.unlock() }; return values }
+}
+
+private final class DirectRedirectURLProtocol: URLProtocol, @unchecked Sendable {
+    static let requests = DirectRedirectRequests()
+    override class func canInit(with request: URLRequest) -> Bool {
+        ["source.example", "target.example"].contains(request.url?.host ?? "")
+    }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        Self.requests.append(request)
+        guard let url = request.url else { return }
+        if url.host == "source.example" {
+            let target = URL(string: "https://target.example/media.jpg")!
+            var forwarded = request
+            forwarded.url = target
+            let response = HTTPURLResponse(url: url, statusCode: 302, httpVersion: "HTTP/1.1", headerFields: ["Location": target.absoluteString])!
+            client?.urlProtocol(self, wasRedirectedTo: forwarded, redirectResponse: response)
+        } else {
+            let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "image/jpeg"])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data("synthetic payload".utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+    override func stopLoading() {}
 }

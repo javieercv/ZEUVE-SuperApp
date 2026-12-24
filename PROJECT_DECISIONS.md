@@ -1,8 +1,20 @@
 # Decisiones aprobadas de ZEUVE
 
-Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.21.0.0 el 12 de octubre de 2026.
+Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.1.0 el 24 de diciembre de 2026.
 
 > **Cómo leer este documento:** las secciones con número de versión conservan la decisión aprobada en el momento en que se tomó. Cuando una decisión histórica fue sustituida, manda la decisión posterior y la documentación viva de `Docs/Fundamentos/`, `Docs/Modulos/` o `Docs/Motores/`. Este archivo no debe usarse como descripción cronológica del estado actual sin contrastar esas fuentes.
+
+## Cinco correcciones urgentes — 24/12/2026 — ZEUVE 0.22.1.0
+
+El usuario aprueba el plan de cinco correcciones y su publicación:
+
+- **YouTube:** ZEUVE deja de fijar clientes y usa los predeterminados del yt-dlp incluido. Sustituye la cadena `web_embedded,web_safari` decidida en 0.11.1; el resto de aquella decisión se conserva.
+- **Sesión de Instagram:** en descargas directas solo se envía a Instagram por HTTPS. Si un archivo exigiera la sesión en otro dominio, la descarga falla en lugar de compartirla.
+- **Limpiador:** un App Group usado por otra aplicación conocida queda protegido también al desinstalar.
+- **Organizador:** se bloquean `/Users`, la raíz de la carpeta personal y `~/Library`, salvo el contenido de iCloud Drive y otras nubes.
+- **Analizador de chats:** los temporales se eliminan al salir y, tras un cierre inesperado, en el siguiente arranque.
+
+Metadata Apple 0.22.1, revisión 0/build 81; Organizador 0.1.6, Descargador 0.7.9, Analizador 0.1.7 y Limpiador 0.1.5. Sin dependencias, motores, permisos ni servicios nuevos.
 
 ## Acceso rápido al Descargador — 25/10/2026 — ZEUVE 0.22.0.0
 
@@ -520,7 +532,7 @@ Plan aprobado por el usuario con «ok» el 04/10/2026: corregir únicamente los 
 ## YouTube público sin sesión 0.11.1
 
 - El Descargador debe analizar y descargar vídeos públicos de YouTube sin exigir cookies, cuenta ni sesión del navegador.
-- Cuando no hay sesión expresa, análisis y descarga emplean automáticamente la cadena de clientes públicos `web_embedded,web_safari` del yt-dlp incluido.
+- **Sustituido el 24/12/2026 (0.22.1.0):** ya no se fijan clientes. Decisión original: cuando no hay sesión expresa, análisis y descarga emplean automáticamente la cadena de clientes públicos `web_embedded,web_safari` del yt-dlp incluido.
 - La descarga anónima vuelve a resolver la URL estable de YouTube; no reutiliza URLs multimedia firmadas obtenidas durante el análisis.
 - HTTP 403 y los avisos de PO token no implican automáticamente autenticación. Solo se solicita una sesión cuando el contenido confirma una restricción real de cuenta, edad o permisos.
 - La corrección no añade dependencias, servicios remotos, tokens externos, telemetría ni cambios de privacidad.

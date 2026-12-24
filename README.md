@@ -8,7 +8,7 @@ Herramientas distintas, una sola aplicación, con especial cuidado por la privac
 
 <br>
 
-![Versión](https://img.shields.io/badge/ZEUVE-0.22.0.0-2f81f7?style=flat-square)
+![Versión](https://img.shields.io/badge/ZEUVE-0.22.1.0-2f81f7?style=flat-square)
 ![macOS](https://img.shields.io/badge/macOS-14%2B-000000?style=flat-square&logo=apple&logoColor=white)
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-nativo-000000?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white)
@@ -143,7 +143,11 @@ Para consultar la evolución del proyecto:
 
 <div align="center">
 
-### ZEUVE 0.22.0.0 — descarga desde el navegador · en validación
+### ZEUVE 0.22.1.0 — cinco correcciones de mantenimiento
+
+YouTube público vuelve a funcionar sin sesión, las credenciales de descarga quedan limitadas a su dominio, el Limpiador protege las carpetas compartidas al desinstalar, el Organizador rechaza la raíz personal y su Biblioteca, y los temporales de chats se eliminan al salir. Metadata Apple 0.22.1, revisión 0/build 81. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.1.0.md) y [entrega](Docs/Historico/Entregas/DELIVERY_0.22.1.0.md).
+
+### Entrega anterior — ZEUVE 0.22.0.0 — descarga desde el navegador · en validación
 
 Icono de ZEUVE en la barra de menús, lectura expresa de la pestaña activa y ventana rápida ampliable con el catálogo, selección y todas las opciones del Descargador. Comparte valores predeterminados, presets, perfiles, carpeta, progreso y cancelación. Inicio con macOS opcional; sin extensión ni vigilancia continua. Metadata Apple 0.22.0, revisión 0/build 80; módulos y motores conservados. [Uso, navegadores y permisos](Docs/Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md), [pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.0.0.md).
 

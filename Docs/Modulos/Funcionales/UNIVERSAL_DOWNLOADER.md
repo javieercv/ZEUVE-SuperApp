@@ -1,4 +1,4 @@
-# Descargador universal 0.7.8 — ZEUVE 0.22.0.0
+# Descargador universal 0.7.9 — ZEUVE 0.22.1.0
 
 ## Identidad
 
@@ -11,7 +11,7 @@
 
 El icono de ZEUVE permite analizar la pestaña activa de un navegador compatible y seleccionar/configurar la descarga desde una ventana rápida ampliable. Comparte el catálogo, las opciones y la operación con la ventana principal. No instala una extensión ni amplía la detección de vídeos respecto a los motores actuales. [Uso, navegadores, permisos y límites](DOWNLOADER_QUICK_ACCESS.md).
 
-## Organización interna 0.7.8
+## Organización interna 0.7.9
 
 El target vigente es `UniversalDownloaderModule` y la UI vive en `Sources/ZEUVEApp/UniversalDownloader`. La organización vigente diferencia explícitamente:
 
@@ -36,7 +36,7 @@ El módulo no obliga a utilizar un único extractor. `UniversalEngineRouter` eli
 - `instaloader-zeuve`: resolución directa y catálogo progresivo de Instagram.
 - extractor HTML de ZEUVE: archivos directos, reproductores y manifiestos encontrados en páginas concretas.
 - FFmpeg/FFprobe: unión, remultiplexado y validación multimedia.
-- navegador opcional: reservado como compatibilidad futura; en 0.7.8 no existe una opción funcional de instalación/activación ni participa en el routing porque el contrato ejecutable anterior estaba incompleto. Ajustes conserva únicamente una sección informativa heredada sobre esta posibilidad.
+- navegador opcional: reservado como compatibilidad futura; en 0.7.9 no existe una opción funcional de instalación/activación ni participa en el routing porque el contrato ejecutable anterior estaba incompleto. Ajustes conserva únicamente una sección informativa heredada sobre esta posibilidad.
 
 El orden puede usar motores de respaldo aprobados. No se rastrea un sitio completo desde una página genérica.
 
@@ -79,7 +79,7 @@ La compatibilidad efectiva depende de que la plataforma continúe exponiendo el 
 ## YouTube público sin sesión 0.6.5
 
 - Los vídeos públicos de YouTube se analizan y descargan sin cookies, cuenta ni sesión del navegador.
-- En modo anónimo, ZEUVE configura automáticamente los clientes públicos `web_embedded,web_safari` del yt-dlp incluido. La segunda ruta permite un respaldo HLS cuando la transferencia directa es rechazada por YouTube.
+- ZEUVE no fija clientes de YouTube: usa los predeterminados del yt-dlp incluido, que se mantienen con el propio motor. La cadena fija anterior dejó de funcionar y se retiró en ZEUVE 0.22.1.0.
 - Análisis y descarga utilizan la misma política. Durante la descarga se vuelve a resolver la URL estable de YouTube y no se reutiliza una URL `googlevideo` firmada que pueda haber caducado o devolver HTTP 403.
 - Un HTTP 403 o la ausencia de un PO token no se presentan por sí solos como una exigencia de iniciar sesión. ZEUVE informa de un rechazo temporal o de que no existe un formato público compatible.
 - Las sesiones continúan disponibles únicamente como una opción expresa para contenido que realmente esté protegido por edad, cuenta o permisos. Un `cookies.txt` seleccionado conserva prioridad sobre la importación temporal del navegador.
@@ -122,9 +122,9 @@ El panel de sesión es opcional y accesible para perfiles y análisis no disponi
 
 Los archivos Netscape aceptan caducidad vacía para cookies de sesión, equivalente a 0 internamente. Acceso imposible, formato inválido y ausencia de cookies tienen errores distintos. Los originales seleccionados no se modifican.
 
-## Perfiles por plataforma 0.7.8
+## Perfiles por plataforma 0.7.9
 
-«Por defecto de la plataforma» se resuelve para cada elemento, no para el lote completo. Todos los perfiles incorporados son editables desde Ajustes y pueden restaurarse individualmente o en conjunto. En 0.7.8, sus valores de fábrica son los mismos para todas las plataformas, incluido YouTube:
+«Por defecto de la plataforma» se resuelve para cada elemento, no para el lote completo. Todos los perfiles incorporados son editables desde Ajustes y pueden restaurarse individualmente o en conjunto. En 0.7.9, sus valores de fábrica son los mismos para todas las plataformas, incluido YouTube:
 
 - contenido: «Original sin convertir»;
 - calidad: mejor disponible;
@@ -178,6 +178,8 @@ ZEUVE no intenta saltar la privacidad. Si el perfil es privado o Instagram exige
 - importación expresa desde Safari, Chrome, Firefox, Brave, Edge, Arc, Chromium, Opera o Vivaldi.
 
 La sesión es temporal por defecto. Si el usuario activa «Recordar», se guarda en el Llavero de macOS. Nunca se solicita la contraseña de Instagram. Las sesiones no se escriben en logs, historial, presets, metadatos ni diagnósticos. Una sesión solo se aplica a un elemento cuya consulta haya necesitado autenticación; no se adjunta a descargas públicas.
+
+En las descargas directas, el texto de sesión de Instagram solo se envía a elementos de Instagram, por HTTPS y a `instagram.com` o sus subdominios. Las cookies de archivo se recalculan por dominio, ruta y seguridad en cada redirección. Las credenciales aportadas por un motor solo valen para el origen exacto del archivo y nunca acompañan a una redirección a otro origen o a HTTP.
 
 La restauración global de Ajustes > General elimina del Llavero cualquier sesión de Instagram recordada y olvida la carpeta de salida persistida del Descargador. Conserva los presets y las reglas personalizadas por dominio, y no borra historial ni archivos descargados.
 

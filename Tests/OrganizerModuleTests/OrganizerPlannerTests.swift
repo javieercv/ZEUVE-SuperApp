@@ -3,6 +3,40 @@ import XCTest
 @testable import OrganizerModule
 
 final class OrganizerPlannerTests: OrganizerTestCase {
+    func testProtectedPersonalLocationsAndCloudExceptionsUseCanonicalComponents() throws {
+        let home = root.appendingPathComponent("Home")
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        let planner = OrganizerPlanner(homeDirectory: home)
+        for path in ["/", "/Users", "/uSeRs/Someone", "/Users/Shared/../Other", "/System", "/system/Library", "/Library", "/Applications", "/usr/bin", "/private/zeuve-protected-location"] {
+            XCTAssertTrue(planner.isUnsafeLocation(URL(fileURLWithPath: path)), path)
+        }
+        for relative in ["", "Library", "Library/Preferences", "library/Caches/test", "Library/CloudStorage", "Library/Mobile Documents", "Library/Mobile Documents/other"] {
+            let folder = home.appendingPathComponent(relative)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            XCTAssertTrue(planner.isUnsafeLocation(folder), relative)
+            XCTAssertThrowsError(try planner.validate(folder)) { error in
+                guard case OrganizerError.unsafeSystemLocation = error else { return XCTFail("Error inesperado: \(error)") }
+            }
+        }
+        for relative in ["Downloads", "Documents", "Desktop", "Other", "Library2", "Library/Mobile Documents/com~apple~CloudDocs", "Library/Mobile Documents/com~apple~CloudDocs/Documents", "Library/CloudStorage/Provider", "Library/CloudStorage/Provider/Documents"] {
+            let folder = home.appendingPathComponent(relative)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            XCTAssertFalse(planner.isUnsafeLocation(folder), relative)
+            XCTAssertNoThrow(try planner.validate(folder), relative)
+        }
+        for path in ["/Users/Shared", "/Users/Other/Documents", "/Users/x/Library2", "/Volumes/External/Documents", "/Users2"] {
+            XCTAssertFalse(planner.isUnsafeLocation(URL(fileURLWithPath: path)), path)
+        }
+        let link = root.appendingPathComponent("Alias")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: home)
+        XCTAssertThrowsError(try planner.validate(link)) { error in
+            guard case OrganizerError.unsafeSystemLocation = error else { return XCTFail("Error inesperado: \(error)") }
+        }
+        let libraryLink = root.appendingPathComponent("LibraryAlias")
+        try FileManager.default.createSymbolicLink(at: libraryLink, withDestinationURL: home.appendingPathComponent("Library"))
+        XCTAssertThrowsError(try planner.validate(libraryLink))
+    }
+
     func testDetailedClassification() throws {
         try write("foto.png")
         try write("retrato.jpg")

@@ -1,4 +1,4 @@
-# Contexto operativo para agentes — ZEUVE 0.22.0.0
+# Contexto operativo para agentes — ZEUVE 0.22.1.0
 
 Este documento es un mapa rápido. No sustituye a `SUPERAPP_PROJECT_RULES.md`, `PROJECT_DECISIONS.md` ni a la documentación funcional concreta.
 
@@ -24,9 +24,9 @@ Los procedimientos reutilizables se mantienen dentro del proyecto en `.agents/sk
 
 ## Estado de producto
 
-- ZEUVE: `0.22.0.0`.
-- Versión visible de desarrollo y marketing: `0.22.0.0`; metadata Apple: `0.22.0`.
-- Build: `80`.
+- ZEUVE: `0.22.1.0`.
+- Versión visible de desarrollo y marketing: `0.22.1.0`; metadata Apple: `0.22.1`.
+- Build: `81`.
 - Plataforma: macOS 14+ Apple Silicon.
 - Swift 6; SwiftUI + AppKit; Hardened Runtime; sin App Sandbox en esta fase.
 
@@ -34,13 +34,13 @@ Los procedimientos reutilizables se mantienen dentro del proyecto en `.agents/sk
 
 | ID | Versión | Atajo por defecto |
 | --- | --- | --- |
-| `com.zeuve.organizer` | 0.1.5 | ⌘1 |
-| `com.zeuve.universal-downloader` | 0.7.8 | ⌘2 |
-| `com.zeuve.chat-analyzer` | 0.1.6 | ⌘3 |
+| `com.zeuve.organizer` | 0.1.6 | ⌘1 |
+| `com.zeuve.universal-downloader` | 0.7.9 | ⌘2 |
+| `com.zeuve.chat-analyzer` | 0.1.7 | ⌘3 |
 | `com.zeuve.universal-converter` | 0.3.2 | ⌘4 |
 | `com.zeuve.instagram-followers` | 0.1.0 | ⌘5 |
 | `com.zeuve.multimedia-inspector` | 0.7.5 | ⌘6 |
-| `com.zeuve.cleaner` | 0.1.4 | ⌘7 |
+| `com.zeuve.cleaner` | 0.1.5 | ⌘7 |
 
 Historial usa ⌘8 por defecto. `BuiltInModuleCatalog` conserva IDs/defaults; `NavigationPreferences` determina orden y atajos efectivos personalizados.
 

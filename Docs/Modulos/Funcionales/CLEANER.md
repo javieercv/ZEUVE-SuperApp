@@ -1,8 +1,8 @@
-# Limpiador 0.1.4 — ZEUVE 0.20.7.0
+# Limpiador 0.1.5 — ZEUVE 0.22.1.0
 
 ## Estado
 
-`CleanerModule` 0.1.4 forma parte de ZEUVE como módulo built-in, local y sin red. Su identificador estable es `com.zeuve.cleaner`, su ZEUVE mínimo declarado es `0.20.0` y su categoría visible es **Sistema**. El módulo se incorporó en ZEUVE 0.20.0.0.
+`CleanerModule` 0.1.5 forma parte de ZEUVE como módulo built-in, local y sin red. Su identificador estable es `com.zeuve.cleaner`, su ZEUVE mínimo declarado es `0.20.0` y su categoría visible es **Sistema**. El módulo se incorporó en ZEUVE 0.20.0.0.
 
 ## Objetivo
 
@@ -37,6 +37,8 @@ La confianza de asociación es `Alta`, `Media` o `Baja`; el estado de residuo y 
 Las evidencias fuertes incluyen coincidencia exacta de Bundle ID, App Groups e identidad histórica observada. Un nombre que solo comienza por un Bundle ID no establece asociación. Las coincidencias de nombre son heurísticas y nunca bastan por sí solas para una selección automática.
 
 Guardas relevantes: múltiples copias de la aplicación, proceso activo, volumen externo ausente, App Group compartido, decisión `Conservar`, datos persistentes, falta de permisos y cambios posteriores al análisis.
+
+Tanto en el análisis general como al desinstalar se cuentan todas las aplicaciones conocidas y no ausentes que declaran un App Group. Si lo usa otra aplicación, la carpeta se muestra como compartida y no se puede seleccionar; varias copias con el mismo Bundle ID cuentan como una sola. Basta con que una esté en ejecución o en un volumen no disponible para proteger la carpeta.
 
 `Preferences`, `Application Support`, `Containers`, `Group Containers` y scripts/datos persistentes no se preseleccionan aunque la asociación sea alta.
 

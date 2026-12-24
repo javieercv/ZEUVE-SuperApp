@@ -1,4 +1,4 @@
-# Alcance funcional vigente — ZEUVE 0.22.0.0
+# Alcance funcional vigente — ZEUVE 0.22.1.0
 
 Este documento resume qué ofrece hoy la aplicación. Los detalles y límites de cada módulo viven en `Docs/Modulos/Funcionales/`.
 
@@ -26,7 +26,7 @@ Comportamiento, compatibilidad, restauración y aceptación: [Utilidades rápida
 
 ZEUVE conserva los siete módulos, Inicio, Historial y Ajustes. Las microutilidades descritas arriba siguen retiradas. Desde 0.22.0.0 hay un acceso rápido específico al Descargador, autorizado el 25/10/2026, con icono de ZEUVE en la barra de menús y ventana ampliable. Lee la URL activa de navegadores compatibles solo al pulsar, comparte catálogo/opciones/operación y permite selección antes de descargar. Inicio con macOS opcional; sin extensión, Servicios ni monitorización continua. [Uso y límites](../Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md).
 
-## Organizador de archivos 0.1.5
+## Organizador de archivos 0.1.6
 
 - Selección/arrastre de carpetas y análisis previo.
 - Clasificación por categorías/extensiones con vista previa y selección por operación.
@@ -38,7 +38,7 @@ ZEUVE conserva los siete módulos, Inicio, Historial y Ajustes. Las microutilida
 
 No modifica rutas críticas del sistema, no sigue symlinks como archivos ordinarios y no usa red.
 
-## Descargador universal 0.7.8
+## Descargador universal 0.7.9
 
 - Análisis y descarga desde URLs compatibles mediante rutas públicas y motores aprobados.
 - YouTube, Instagram/social y descubrimiento web según las capacidades documentadas.
@@ -48,7 +48,7 @@ No modifica rutas críticas del sistema, no sigue symlinks como archivos ordinar
 
 No elude DRM, CAPTCHA, paywalls ni controles de acceso. El navegador Playwright no participa en el routing efectivo de 0.7.4.
 
-## Analizador de chats 0.1.6
+## Analizador de chats 0.1.7
 
 - Importación local de exportaciones compatibles de WhatsApp e Instagram.
 - Parsing, deduplicación, filtros, búsqueda, métricas de actividad/participación/conversación y vistas analíticas.
@@ -83,7 +83,7 @@ Calibre, Ghostscript y LibreOffice no forman parte del producto actual. Ebook/EP
 
 No es un editor temporal/creativo y no recodifica audio/vídeo dentro del Inspector; una transformación que exige transcode pertenece al Conversor.
 
-## Limpiador 0.1.4
+## Limpiador 0.1.5
 
 - Inventario local de aplicaciones y asociaciones/residuos.
 - Análisis de cachés/logs/tmp, restos, instaladores y contenido regenerable de desarrollo según reglas conservadoras.

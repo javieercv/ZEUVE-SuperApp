@@ -7,14 +7,16 @@ public typealias OrganizerProgressHandler = @Sendable (OperationProgress) -> Voi
 
 public struct OrganizerPlanner {
     private let fileManager: FileManager
+    private let homeDirectory: URL
 
     private static let packageSuffixes: Set<String> = ["app", "bundle", "framework", "photoslibrary", "pkg"]
     private static let systemFileNames: Set<String> = [".DS_Store", "Thumbs.db", "desktop.ini"]
     private static let temporarySuffixes: Set<String> = ["tmp", "temp", "part", "crdownload", "download"]
     private static let criticalPaths = ["/", "/System", "/Library", "/Applications", "/usr", "/bin", "/sbin", "/private"]
 
-    public init(fileManager: FileManager = .default) {
+    public init(fileManager: FileManager = .default, homeDirectory: URL? = nil) {
         self.fileManager = fileManager
+        self.homeDirectory = homeDirectory ?? fileManager.homeDirectoryForCurrentUser
     }
 
     public func buildPlan(
@@ -157,15 +159,35 @@ public struct OrganizerPlanner {
         }
         guard isDirectory.boolValue else { throw OrganizerError.selectionIsNotFolder }
 
-        for criticalPath in Self.criticalPaths {
-            if url.path == criticalPath || (criticalPath != "/" && url.path.hasPrefix(criticalPath + "/")) {
-                throw OrganizerError.unsafeSystemLocation(url.path)
-            }
+        if isUnsafeLocation(url) {
+            throw OrganizerError.unsafeSystemLocation(url.path)
         }
         guard fileManager.isReadableFile(atPath: url.path), fileManager.isWritableFile(atPath: url.path) else {
             throw OrganizerError.insufficientPermissions
         }
         return url
+    }
+
+    /// Compara componentes canónicos: Library2 no es Library y un symlink no
+    /// permite seleccionar una raíz personal o del sistema con otro nombre.
+    func isUnsafeLocation(_ folder: URL) -> Bool {
+        let components = folder.standardizedFileURL.resolvingSymlinksInPath().pathComponents.map { $0.lowercased() }
+        for path in Self.criticalPaths {
+            let critical = URL(fileURLWithPath: path).pathComponents.map { $0.lowercased() }
+            if components == critical || (path != "/" && components.starts(with: critical)) { return true }
+        }
+        if components == ["/", "users"] { return true }
+        if components.count == 3, components.starts(with: ["/", "users"]), components[2] != "shared" { return true }
+
+        let home = homeDirectory.standardizedFileURL.resolvingSymlinksInPath().pathComponents.map { $0.lowercased() }
+        if components == home { return true }
+        let library = home + ["library"]
+        guard components.starts(with: library) else { return false }
+        let iCloud = library + ["mobile documents", "com~apple~clouddocs"]
+        if components.starts(with: iCloud) { return false }
+        let cloudStorage = library + ["cloudstorage"]
+        if components.starts(with: cloudStorage), components.count > cloudStorage.count { return false }
+        return true
     }
 
     private func scan(

@@ -147,6 +147,9 @@ final class ChatAnalyzerViewModel: ObservableObject {
 
     private let service: ChatAnalyzerService
     private let settingsService: ChatAnalyzerSettingsService
+    private var analysisTask: Task<Void, Never>?
+    private var isShuttingDown = false
+    private var analyticsTasks: [UUID: Task<Void, Never>] = [:]
     private var coreTask: Task<Void, Never>?
     private var sectionTask: Task<Void, Never>?
     private var participantDetailTask: Task<Void, Never>?
@@ -161,16 +164,16 @@ final class ChatAnalyzerViewModel: ObservableObject {
     private var comparisonNames: [String] = []
     private var suppressAnalyticsInvalidation = false
 
-    init(coordinator: OperationCoordinator, storage: StorageContainer?, logger: LocalLogger?) {
+    init(coordinator: OperationCoordinator, storage: StorageContainer?, logger: LocalLogger?, workspaceBaseDirectory: URL? = nil) {
         let settingsService = ChatAnalyzerSettingsService(repository: storage?.settings)
         let loadedSettings = settingsService.load()
-        self.service = ChatAnalyzerService(coordinator: coordinator, history: ChatAnalyzerHistoryService(repository: storage?.history), logger: logger)
+        self.service = ChatAnalyzerService(coordinator: coordinator, history: ChatAnalyzerHistoryService(repository: storage?.history), logger: logger, workspaceBaseDirectory: workspaceBaseDirectory)
         self.settingsService = settingsService
         defaultSettings = loadedSettings
         operationSettings = loadedSettings
         granularity = loadedSettings.granularity
         searchOptions.pageSize = loadedSettings.listLimit
-        Task.detached(priority: .utility) { ChatTemporaryWorkspace.cleanupAbandoned() }
+        Task.detached(priority: .utility) { ChatTemporaryWorkspace.cleanupAbandoned(baseDirectory: workspaceBaseDirectory) }
     }
 
     var messageCount: Int { coreSnapshot.totalMessages }
@@ -281,7 +284,7 @@ final class ChatAnalyzerViewModel: ObservableObject {
     }
 
     func analyze() {
-        guard !isAnalyzing else { return }
+        guard !isAnalyzing, !isShuttingDown else { return }
         for input in inputs where input.estimatedPlatform == .instagram && input.kind != .instagramHTML {
             guard instagramSelections[input.url] != nil else { errorMessage = "Selecciona la conversación de Instagram que quieres analizar."; return }
         }
@@ -292,13 +295,22 @@ final class ChatAnalyzerViewModel: ObservableObject {
         }
         isAnalyzing = true; errorMessage = nil; warningMessage = nil
         let request = ChatAnalysisRequest(inputs: inputs, whatsappTextSelections: whatsappSelections, instagramConversationSelections: instagramSelections, settings: operationSettings)
-        Task {
+        analysisTask = Task {
+            defer { isAnalyzing = false; analysisTask = nil }
+            guard !Task.isCancelled, !isShuttingDown else { return }
             let scopedURLs = request.inputs.map(\.url.standardizedFileURL)
             let activeScopes = scopedURLs.filter { $0.startAccessingSecurityScopedResource() }
             defer { activeScopes.forEach { $0.stopAccessingSecurityScopedResource() } }
             do {
                 let newSession = try await service.analyze(request) { [weak self] warning in
-                    Task { @MainActor in self?.warningMessage = warning }
+                    Task { @MainActor in
+                        guard let self, !self.isShuttingDown else { return }
+                        self.warningMessage = warning
+                    }
+                }
+                guard !isShuttingDown, !Task.isCancelled else {
+                    newSession.close()
+                    return
                 }
                 suppressAnalyticsInvalidation = true
                 session?.close()
@@ -316,14 +328,30 @@ final class ChatAnalyzerViewModel: ObservableObject {
                 suppressAnalyticsInvalidation = false
                 resetAnalyticsState()
                 invalidateAnalytics(debounceNanoseconds: 0)
-            } catch { errorMessage = error.localizedDescription }
-            isAnalyzing = false
+            } catch {
+                if !isShuttingDown { errorMessage = error.localizedDescription }
+            }
         }
     }
 
-    func cancel() { Task { await service.cancel() } }
+    func cancel() {
+        analysisTask?.cancel()
+        Task { await service.cancel() }
+    }
 
-    func cancelAndWait() async { await service.cancel() }
+    func cancelAndWait() async {
+        // Se cierra la admisión antes del primer await. Un resultado tardío solo
+        // puede cerrarse, nunca publicarse como una nueva sesión durante la salida.
+        isShuttingDown = true
+        let analysis = analysisTask
+        analysis?.cancel()
+        let analytics = Array(analyticsTasks.values)
+        analytics.forEach { $0.cancel() }
+        await service.cancel()
+        await analysis?.value
+        for task in analytics { await task.value }
+        closeAnalysis()
+    }
 
     func closeAnalysis() {
         suppressAnalyticsInvalidation = true
@@ -407,6 +435,18 @@ final class ChatAnalyzerViewModel: ObservableObject {
         identityMap = [:]
         suppressAnalyticsInvalidation = false
         invalidateAnalytics(debounceNanoseconds: 0)
+    }
+
+    private func analyticsTask(_ operation: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        guard !isShuttingDown else { return Task {} }
+        let id = UUID()
+        let task = Task { [weak self] in
+            defer { self?.analyticsTasks.removeValue(forKey: id) }
+            guard !Task.isCancelled else { return }
+            await operation()
+        }
+        analyticsTasks[id] = task
+        return task
     }
 
     private nonisolated static func detachedStoreAnalyticsValue<T: Sendable>(
@@ -504,7 +544,7 @@ final class ChatAnalyzerViewModel: ObservableObject {
         isUpdatingSection = false
         isSearching = false
 
-        coreTask = Task { [weak self] in
+        coreTask = analyticsTask { [weak self] in
             if debounceNanoseconds > 0 {
                 do { try await Task.sleep(nanoseconds: debounceNanoseconds) }
                 catch { return }
@@ -571,7 +611,7 @@ final class ChatAnalyzerViewModel: ObservableObject {
         let currentIdentityMap = identityMap
         let currentFilter = filter
         isUpdatingSection = true
-        sectionTask = Task { [weak self] in
+        sectionTask = analyticsTask { [weak self] in
             do {
                 let snapshot = try await Self.detachedStoreAnalyticsValue {
                     try ChatStoreAnalytics.activitySnapshot(
@@ -610,7 +650,7 @@ final class ChatAnalyzerViewModel: ObservableObject {
         let settings = operationSettings
         let selectedName = selectedParticipant ?? coreSnapshot.participantNames.first
         isUpdatingSection = true
-        sectionTask = Task { [weak self] in
+        sectionTask = analyticsTask { [weak self] in
             do {
                 var snapshot = try await Self.detachedStoreAnalyticsValue {
                     try ChatStoreAnalytics.participantsSnapshot(
@@ -668,7 +708,7 @@ final class ChatAnalyzerViewModel: ObservableObject {
         let currentFilter = filter
         let includeStopWords = operationSettings.includeStopWords
         isUpdatingSection = true
-        participantDetailTask = Task { [weak self] in
+        participantDetailTask = analyticsTask { [weak self] in
             do {
                 let detail = try await Self.detachedStoreAnalyticsValue {
                     try ChatStoreAnalytics.participantDetail(
@@ -710,7 +750,7 @@ final class ChatAnalyzerViewModel: ObservableObject {
         let names = coreSnapshot.participantNames
         let includeStopWords = operationSettings.includeStopWords
         isUpdatingSection = true
-        sectionTask = Task { [weak self] in
+        sectionTask = analyticsTask { [weak self] in
             do {
                 let snapshot = try await Self.detachedStoreAnalyticsValue {
                     try ChatStoreAnalytics.wordsSnapshot(
@@ -745,7 +785,7 @@ final class ChatAnalyzerViewModel: ObservableObject {
         let currentFilter = filter
         let settings = operationSettings
         isUpdatingSection = true
-        sectionTask = Task { [weak self] in
+        sectionTask = analyticsTask { [weak self] in
             do {
                 let snapshot = try await Self.detachedStoreAnalyticsValue {
                     try ChatStoreAnalytics.conversationSnapshot(
@@ -790,7 +830,7 @@ final class ChatAnalyzerViewModel: ObservableObject {
         let currentGranularity = granularity
         let cachedConversation = conversationRevision == revision ? conversationSnapshot : nil
         isUpdatingSection = true
-        sectionTask = Task { [weak self] in
+        sectionTask = analyticsTask { [weak self] in
             do {
                 let conversations: ChatConversationAnalyticsSnapshot
                 if let cachedConversation {
@@ -870,7 +910,7 @@ final class ChatAnalyzerViewModel: ObservableObject {
         let options = searchOptions
         isSearching = true
 
-        searchTask = Task { [weak self] in
+        searchTask = analyticsTask { [weak self] in
             if criteriaChanged {
                 do { try await Task.sleep(nanoseconds: 200_000_000) }
                 catch { return }

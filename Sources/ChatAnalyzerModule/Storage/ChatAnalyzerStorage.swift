@@ -1,5 +1,10 @@
 import Foundation
 import ZEUVEStorage
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
 
 /// La exclusión mutua protege completamente el único estado mutable.
 public final class ChatCancellationToken: @unchecked Sendable {
@@ -10,44 +15,97 @@ public final class ChatCancellationToken: @unchecked Sendable {
     public var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return value }
 }
 
-/// La limpieza está serializada y solo elimina carpetas que contienen el marcador de propiedad de ZEUVE.
+/// El bloqueo del SO dura toda la vida del workspace y se libera incluso si el proceso muere.
 public final class ChatTemporaryWorkspace: @unchecked Sendable {
     public let directory: URL
     private let fileManager: FileManager
     private let lock = NSLock()
     private var cleaned = false
+    private var lockDescriptor: Int32 = -1
+    private static let markerName = ".zeuve-chat-operation"
+    private static let lockName = ".zeuve-chat-lock"
 
-    public init(operationID: UUID, fileManager: FileManager = .default) throws {
+    public init(operationID: UUID, fileManager: FileManager = .default, baseDirectory: URL? = nil) throws {
         self.fileManager = fileManager
-        let root = fileManager.temporaryDirectory.appendingPathComponent("ZEUVE/ChatAnalyzer", isDirectory: true)
+        let root = baseDirectory ?? Self.rootDirectory(fileManager: fileManager)
         try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
         directory = root.appendingPathComponent(operationID.uuidString, isDirectory: true)
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: false)
-        var values = URLResourceValues(); values.isExcludedFromBackup = true
-        var mutable = directory; try? mutable.setResourceValues(values)
-        try Data(operationID.uuidString.utf8).write(to: directory.appendingPathComponent(".zeuve-chat-operation"), options: .atomic)
+        do {
+            let descriptor = open(directory.appendingPathComponent(Self.lockName).path,
+                                  O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, mode_t(0o600))
+            guard descriptor >= 0 else { throw Self.lockError() }
+            guard flock(descriptor, LOCK_EX | LOCK_NB) == 0 else {
+                close(descriptor)
+                throw Self.lockError()
+            }
+            lockDescriptor = descriptor
+            var values = URLResourceValues(); values.isExcludedFromBackup = true
+            var mutable = directory; try? mutable.setResourceValues(values)
+            // El marcador solo se publica después de adquirir el bloqueo: otra
+            // instancia nunca ve un workspace propio todavía desprotegido.
+            try Data(operationID.uuidString.utf8).write(to: directory.appendingPathComponent(Self.markerName), options: .atomic)
+        } catch {
+            try? fileManager.removeItem(at: directory)
+            if lockDescriptor >= 0 { close(lockDescriptor); lockDescriptor = -1 }
+            throw error
+        }
     }
 
     public func cleanup() throws {
         lock.lock(); defer { lock.unlock() }
         guard !cleaned else { return }
-        let marker = directory.appendingPathComponent(".zeuve-chat-operation")
-        guard fileManager.fileExists(atPath: marker.path) else { throw ChatAnalyzerError.storageUnavailable("No se ha podido verificar la propiedad de los temporales.") }
+        guard Self.fileType(directory, fileManager: fileManager) == .typeDirectory,
+              Self.fileType(directory.appendingPathComponent(Self.markerName), fileManager: fileManager) == .typeRegular else {
+            throw ChatAnalyzerError.storageUnavailable("No se ha podido verificar la propiedad de los temporales.")
+        }
         try fileManager.removeItem(at: directory)
         cleaned = true
+        if lockDescriptor >= 0 { close(lockDescriptor); lockDescriptor = -1 }
     }
 
-    deinit { try? cleanup() }
+    deinit {
+        try? cleanup()
+        if lockDescriptor >= 0 { close(lockDescriptor) }
+    }
 
-    public static func cleanupAbandoned(fileManager: FileManager = .default) {
-        let root = fileManager.temporaryDirectory.appendingPathComponent("ZEUVE/ChatAnalyzer", isDirectory: true)
-        guard let folders = try? fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles]) else { return }
+    public static func cleanupAbandoned(fileManager: FileManager = .default, baseDirectory: URL? = nil) {
+        let root = baseDirectory ?? rootDirectory(fileManager: fileManager)
+        guard fileType(root, fileManager: fileManager) == .typeDirectory,
+              let folders = try? fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles]) else { return }
         let cutoff = Date().addingTimeInterval(-24 * 3_600)
         for folder in folders {
-            let marker = folder.appendingPathComponent(".zeuve-chat-operation")
-            let modified = (try? folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantFuture
-            if modified < cutoff && fileManager.fileExists(atPath: marker.path) { try? fileManager.removeItem(at: folder) }
+            guard fileType(folder, fileManager: fileManager) == .typeDirectory,
+                  fileType(folder.appendingPathComponent(markerName), fileManager: fileManager) == .typeRegular else { continue }
+            let lockURL = folder.appendingPathComponent(lockName)
+            if let type = fileType(lockURL, fileManager: fileManager) {
+                guard type == .typeRegular else { continue }
+                let descriptor = open(lockURL.path, O_RDWR | O_CLOEXEC | O_NOFOLLOW)
+                guard descriptor >= 0 else { continue }
+                // No esperar: un bloqueo ocupado significa vivo, sin límite de edad.
+                if flock(descriptor, LOCK_EX | LOCK_NB) == 0 {
+                    try? fileManager.removeItem(at: folder)
+                }
+                close(descriptor)
+            } else {
+                // Compatibilidad con carpetas de versiones anteriores sin bloqueo.
+                let modified = (try? folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantFuture
+                if modified < cutoff { try? fileManager.removeItem(at: folder) }
+            }
         }
+    }
+
+    private static func rootDirectory(fileManager: FileManager) -> URL {
+        fileManager.temporaryDirectory.appendingPathComponent("ZEUVE/ChatAnalyzer", isDirectory: true)
+    }
+
+    private static func fileType(_ url: URL, fileManager: FileManager) -> FileAttributeType? {
+        // attributesOfItem usa lstat: no sigue ni carpetas ni marcadores/locks simbólicos.
+        (try? fileManager.attributesOfItem(atPath: url.path)[.type]) as? FileAttributeType
+    }
+
+    private static func lockError() -> ChatAnalyzerError {
+        .storageUnavailable("No se ha podido proteger el directorio temporal del análisis.")
     }
 }
 

@@ -28,13 +28,7 @@ La aplicación proporciona siempre rutas explícitas:
 
 También añade `--ignore-config`, `--no-update`, `--cache-dir` con una carpeta local privada de ZEUVE y desactiva la generación de JSON nativo de información.
 
-Para YouTube público sin sesión, análisis y descarga añaden:
-
-```text
---extractor-args youtube:player_client=web_embedded,web_safari
-```
-
-Esta cadena usa únicamente clientes incluidos en yt-dlp. No instala componentes remotos, no obtiene tokens de terceros y permite que `web_safari` actúe como respaldo HLS. La descarga vuelve a partir del enlace estable de YouTube para evitar reutilizar una URL multimedia firmada del análisis.
+Para YouTube, análisis y descarga usan los clientes predeterminados del yt-dlp incluido; ZEUVE no añade `player_client`. No instala componentes remotos ni obtiene tokens de terceros. La descarga vuelve a partir del enlace estable de YouTube para evitar reutilizar una URL multimedia firmada del análisis.
 
 Para enlaces concretos públicos de Instagram, `instaloader-zeuve` se ejecuta primero sin cookies y enumera todos los nodos del contenido. `gallery-dl` y yt-dlp 2026.08.19 permanecen como respaldos anónimos. Una sesión solo se añade al elemento cuando se ha confirmado contenido privado.
 

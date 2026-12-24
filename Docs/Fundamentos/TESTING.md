@@ -1,8 +1,12 @@
-# Pruebas y validación — ZEUVE 0.22.0.0
+# Pruebas y validación — ZEUVE 0.22.1.0
+
+## Correcciones de mantenimiento 0.22.1.0
+
+Cobertura automática nueva: ausencia de clientes fijos de YouTube; alcance por dominio, HTTPS y redirecciones de las credenciales de descargas directas (reglas puras, URLSession y servidor loopback); App Groups compartidos en análisis general y desinstalación con todos los órdenes; ubicaciones personales protegidas del Organizador con enlaces simbólicos y nubes; y ciclo de vida de los temporales de chats, incluido el cierre real del ViewModel. Evidencia y límites: [TEST_RESULTS_0.22.1.0](../Historico/Pruebas/TEST_RESULTS_0.22.1.0.md).
 
 ## Acceso rápido al Descargador
 
-La nueva entrada comparte el Descargador existente. El usuario aplaza expresamente su QA manual completa el 25/10/2026: la captura automatizada desde Brave agotó la espera y no se declara aceptada. Sus pruebas automáticas ejecutan el código nativo de validación HTTP/HTTPS, admisión del catálogo, contratos Apple Events Safari/Chromium y cancelación antes de leer. No consultan pestañas reales ni conceden permisos. Se verifica el entitlement mínimo y la explicación de Automatización. La QA nativa debe comprobar icono/panel, ajustes, permisos reales, catálogo múltiple, selección/opciones, cancelación, cierre/reapertura y descarga a temporales propios. Las pruebas históricas de plataformas no se consideran repetidas. Evidencia de esta entrega: [TEST_RESULTS_0.22.0.0](../Historico/Pruebas/TEST_RESULTS_0.22.0.0.md).
+La nueva entrada comparte el Descargador existente. El usuario aplaza expresamente su QA manual completa el 25/10/2026: la captura automatizada desde Brave agotó la espera y no se declara aceptada. Sus pruebas automáticas ejecutan el código nativo de validación HTTP/HTTPS, admisión del catálogo, contratos Apple Events Safari/Chromium y cancelación antes de leer. No consultan pestañas reales ni conceden permisos. Se verifica el entitlement mínimo y la explicación de Automatización. La QA nativa debe comprobar icono/panel, ajustes, permisos reales, catálogo múltiple, selección/opciones, cancelación, cierre/reapertura y descarga a temporales propios. Las pruebas históricas de plataformas no se consideran repetidas. Evidencia de aquella entrega: [TEST_RESULTS_0.22.0.0](../Historico/Pruebas/TEST_RESULTS_0.22.0.0.md).
 
 La familia residente fue **RETIRADA el 23/10/2026** por decisión del usuario. Su QA pendiente deja de ser alcance vigente. El siguiente párrafo conserva el estado del intento anterior a su retirada.
 
