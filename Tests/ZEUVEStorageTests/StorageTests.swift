@@ -28,6 +28,27 @@ final class StorageTests: XCTestCase {
         )
     }
 
+    func testRecoverableSettingsPreserveUnreadableValuesAndOtherKeys() throws {
+        let database = try SQLiteDatabase(url: directory.appendingPathComponent("recoverable.sqlite"))
+        let settings = try SettingsRepository(database: database)
+        try settings.set("dark", forKey: "valid")
+        try settings.set(42, forKey: "wrong-json-type")
+        try database.execute("INSERT INTO settings(key, value, updated_at) VALUES(?, ?, ?)", bindings: [.text("broken"), .blob(Data("not json".utf8)), .text("fixture")])
+        try database.execute("INSERT INTO settings(key, value, updated_at) VALUES(?, ?, ?)", bindings: [.text("wrong-storage-type"), .text("unreadable"), .text("fixture")])
+        for key in ["broken", "wrong-storage-type", "wrong-json-type"] {
+            XCTAssertNil(try settings.recoverableValue(forKey: key, as: String.self))
+            XCTAssertThrowsError(try settings.value(forKey: key, as: String.self))
+        }
+        XCTAssertEqual(try settings.recoverableValue(forKey: "valid", as: String.self), "dark")
+        XCTAssertEqual(try settings.value(forKey: "wrong-json-type", as: Int.self), 42)
+        XCTAssertEqual(try database.query("SELECT value FROM settings WHERE key = 'broken'").first?.blob("value"), Data("not json".utf8))
+        XCTAssertEqual(try database.query("SELECT COUNT(*) AS count FROM settings").first?.integer("count"), 4)
+        try database.execute("DROP TABLE settings")
+        XCTAssertThrowsError(try settings.recoverableValue(forKey: "valid", as: String.self)) { error in
+            guard case SQLiteDatabaseError.prepareFailed = error else { return XCTFail("Error real oculto: \(error)") }
+        }
+    }
+
     func testHistoryCanBeAddedQueriedAndUpdated() throws {
         let database = try SQLiteDatabase(url: directory.appendingPathComponent("history.sqlite"))
         let history = try HistoryRepository(database: database)

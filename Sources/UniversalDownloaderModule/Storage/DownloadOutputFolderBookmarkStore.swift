@@ -17,8 +17,9 @@ public final class DownloadOutputFolderBookmarkStore: @unchecked Sendable {
     }
 
     public func resolve() throws -> URL? {
-        let current = try settings.value(forKey: UniversalDownloaderStorageKeys.outputFolderBookmark, as: Data.self)
-        let legacy = current == nil ? try settings.value(forKey: UniversalDownloaderStorageKeys.Legacy.outputFolderBookmark, as: Data.self) : nil
+        let current = try settings.recoverableValue(forKey: UniversalDownloaderStorageKeys.outputFolderBookmark, as: Data.self)
+        if current == nil, try settings.containsValue(forKey: UniversalDownloaderStorageKeys.outputFolderBookmark) { return nil }
+        let legacy = current == nil ? try settings.recoverableValue(forKey: UniversalDownloaderStorageKeys.Legacy.outputFolderBookmark, as: Data.self) : nil
         guard let data = current ?? legacy else { return nil }
         if current == nil { try? settings.set(data, forKey: UniversalDownloaderStorageKeys.outputFolderBookmark) }
         do {

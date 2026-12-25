@@ -8,8 +8,7 @@ public struct YTDLPAnalysisCommandBuilder: Sendable {
         engines: DownloadEnginePaths,
         cookiesFile: URL? = nil,
         browserCookies: DownloadBrowserCookieSource? = nil,
-        proxy: String? = nil,
-        proxyCredentials: DownloadProxyCredentials? = nil,
+        proxyConfiguration: URL? = nil,
         timeoutSeconds: Int = 20
     ) throws -> [String] {
         var result = common(engines: engines)
@@ -22,7 +21,7 @@ public struct YTDLPAnalysisCommandBuilder: Sendable {
             to: &result,
             cookiesFile: try DownloadPathValidator.validateCookiesFile(cookiesFile),
             browserCookies: cookiesFile == nil ? browserCookies : nil,
-            proxy: try validatedProxyValue(proxy, credentials: proxyCredentials)
+            proxyConfiguration: proxyConfiguration
         )
         result += ["--", url.canonicalURL.absoluteString]
         return result
@@ -50,8 +49,7 @@ public struct YTDLPDownloadCommandBuilder: Sendable {
         temporaryDirectory: URL,
         cookiesFile: URL?,
         browserCookies: DownloadBrowserCookieSource? = nil,
-        proxy: String?,
-        proxyCredentials: DownloadProxyCredentials? = nil,
+        proxyConfiguration: URL?,
         resolvedMedia: ResolvedMediaReference? = nil,
         concurrentFragmentsOverride: Int? = nil
     ) throws -> [String] {
@@ -85,12 +83,11 @@ public struct YTDLPDownloadCommandBuilder: Sendable {
             appendMetadata(to: &result, settings: effectiveSettings)
         }
         let safeCookies = try DownloadPathValidator.validateCookiesFile(cookiesFile)
-        let safeProxy = try validatedProxyValue(proxy, credentials: proxyCredentials)
         appendPrivateOptions(
             to: &result,
             cookiesFile: safeCookies,
             browserCookies: safeCookies == nil ? browserCookies : nil,
-            proxy: safeProxy
+            proxyConfiguration: proxyConfiguration
         )
         if let resolvedMedia { appendRequestHeaders(to: &result, headers: resolvedMedia.httpHeaders) }
         result += ["--", (resolvedMedia?.mediaURL ?? item.sourceURL).absoluteString]
@@ -99,7 +96,7 @@ public struct YTDLPDownloadCommandBuilder: Sendable {
 
     public func redacted(arguments: [String]) -> [String] {
         var result = arguments
-        let secretOptions = ["--cookies", "--cookies-from-browser", "--proxy", "--add-header"]
+        let secretOptions = ["--cookies", "--cookies-from-browser", "--proxy", "--config-locations", "--config-json", "--add-header"]
         for option in secretOptions {
             var index = 0
             while index < result.count {
@@ -191,25 +188,15 @@ public struct YTDLPDownloadCommandBuilder: Sendable {
 
 }
 
-private func validatedProxyValue(_ proxy: String?, credentials: DownloadProxyCredentials?) throws -> String? {
-    guard let proxy = try DownloadPathValidator.validateProxy(proxy) else { return nil }
-    guard let credentials, !credentials.username.isEmpty else { return proxy }
-    guard var components = URLComponents(string: proxy) else { throw UniversalDownloaderError.invalidProxy }
-    components.user = credentials.username
-    components.password = credentials.password
-    guard let value = components.string else { throw UniversalDownloaderError.invalidProxy }
-    return value
-}
-
 private func appendPrivateOptions(
     to result: inout [String],
     cookiesFile: URL?,
     browserCookies: DownloadBrowserCookieSource?,
-    proxy: String?
+    proxyConfiguration: URL?
 ) {
     if let cookiesFile { result += ["--cookies", cookiesFile.path] }
     if let browserCookies { result += ["--cookies-from-browser", browserCookies.rawValue] }
-    if let proxy { result += ["--proxy", proxy] }
+    if let proxyConfiguration { result += ["--config-locations", proxyConfiguration.path] }
 }
 
 private func appendCachePolicy(to result: inout [String], engines: DownloadEnginePaths) {

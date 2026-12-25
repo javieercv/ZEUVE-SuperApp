@@ -49,7 +49,7 @@ public struct DirectHTTPDownloadService: Sendable {
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        if let proxyDictionary = Self.proxyDictionary(from: proxy) {
+        if let proxyDictionary = try Self.proxyDictionary(from: proxy) {
             configuration.connectionProxyDictionary = proxyDictionary
         }
 
@@ -72,7 +72,18 @@ public struct DirectHTTPDownloadService: Sendable {
         let redirects = DirectHTTPRedirectDelegate(headerPolicy: headerPolicy)
         let session = URLSession(configuration: configuration, delegate: redirects, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        let (temporaryURL, response) = try await session.download(for: initialRequest)
+        let temporaryURL: URL
+        let response: URLResponse
+        do {
+            (temporaryURL, response) = try await session.download(for: initialRequest)
+        } catch {
+            if error is CancellationError || (error as? URLError)?.code == .cancelled || Task.isCancelled {
+                throw CancellationError()
+            }
+            throw error
+        }
+        defer { try? fileManager.removeItem(at: temporaryURL) }
+        try Task.checkCancellation()
         guard let http = response as? HTTPURLResponse, (200 ... 299).contains(http.statusCode) else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
             throw NSError(
@@ -150,10 +161,11 @@ public struct DirectHTTPDownloadService: Sendable {
         return !["host", "content-length", "connection", "proxy-authorization"].contains(lower)
     }
 
-    private static func proxyDictionary(from value: String?) -> [AnyHashable: Any]? {
-        guard let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        let normalized = value.contains("://") ? value : "http://\(value)"
-        guard let url = URL(string: normalized), let host = url.host, let port = url.port else { return nil }
+    private static func proxyDictionary(from value: String?) throws -> [AnyHashable: Any]? {
+        guard let value = try DownloadPathValidator.validateProxy(value) else { return nil }
+        guard let url = URLComponents(string: value), let host = url.host, let port = url.port else {
+            throw UniversalDownloaderError.invalidProxy
+        }
         return [
             "HTTPEnable": true,
             "HTTPProxy": host,

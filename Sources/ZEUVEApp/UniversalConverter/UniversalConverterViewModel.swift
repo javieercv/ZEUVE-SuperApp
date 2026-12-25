@@ -79,17 +79,17 @@ final class UniversalConverterViewModel: ObservableObject {
         var loaded = UniversalConverterSettings()
         var migratedSettings = false
         if let storage {
-            if let stored = try? storage.settings.value(forKey: Self.settingsKey, as: UniversalConverterSettings.self) {
+            if let stored = try? storage.settings.recoverableValue(forKey: Self.settingsKey, as: UniversalConverterSettings.self) {
                 loaded = stored
-            } else if let legacy = try? storage.settings.value(forKey: Self.legacySettingsV3Key, as: UniversalConverterSettings.self) {
+            } else if (try? storage.settings.containsValue(forKey: Self.settingsKey)) == false, let legacy = try? storage.settings.recoverableValue(forKey: Self.legacySettingsV3Key, as: UniversalConverterSettings.self) {
                 loaded = legacy
                 loaded.preferRemuxWhenPossible = false
                 migratedSettings = true
-            } else if let legacy = try? storage.settings.value(forKey: Self.legacySettingsV2Key, as: UniversalConverterSettings.self) {
+            } else if (try? storage.settings.containsValue(forKey: Self.settingsKey)) == false, let legacy = try? storage.settings.recoverableValue(forKey: Self.legacySettingsV2Key, as: UniversalConverterSettings.self) {
                 loaded = legacy
                 loaded.preferRemuxWhenPossible = false
                 migratedSettings = true
-            } else if let legacy = try? storage.settings.value(forKey: Self.legacySettingsV1Key, as: UniversalConverterSettings.self) {
+            } else if (try? storage.settings.containsValue(forKey: Self.settingsKey)) == false, let legacy = try? storage.settings.recoverableValue(forKey: Self.legacySettingsV1Key, as: UniversalConverterSettings.self) {
                 loaded = legacy
                 loaded.preferRemuxWhenPossible = false
                 migratedSettings = true
@@ -107,6 +107,7 @@ final class UniversalConverterViewModel: ObservableObject {
             if let current = try? container.settings.value(forKey: Self.presetsKey, as: [UniversalConverterPreset].self) {
                 return current
             }
+            guard (try? container.settings.containsValue(forKey: Self.presetsKey)) == false else { return nil }
             let legacy = (try? container.settings.value(forKey: Self.legacyPresetsV3Key, as: [UniversalConverterPreset].self))
                 ?? (try? container.settings.value(forKey: Self.legacyPresetsV2Key, as: [UniversalConverterPreset].self))
                 ?? (try? container.settings.value(forKey: Self.legacyPresetsV1Key, as: [UniversalConverterPreset].self))

@@ -19,11 +19,16 @@ public struct DownloadWorkspace: Sendable, Equatable {
         self.temporary = root.appendingPathComponent("temporary", isDirectory: true)
         self.metadata = root.appendingPathComponent("metadata", isDirectory: true)
         self.marker = root.appendingPathComponent("operation.json")
-        for directory in [root, download, temporary, metadata] {
-            try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            for directory in [root, download, temporary, metadata] {
+                try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+            }
+            let data = try JSONEncoder().encode(Marker(operationID: operationID, createdAt: Date()))
+            try data.write(to: marker, options: .atomic)
+        } catch {
+            try? removeOwnedTree(at: root, fileManager: fileManager)
+            throw error
         }
-        let data = try JSONEncoder().encode(Marker(operationID: operationID, createdAt: Date()))
-        try data.write(to: marker, options: .atomic)
     }
 
     public func verify(fileManager: FileManager = .default) throws {

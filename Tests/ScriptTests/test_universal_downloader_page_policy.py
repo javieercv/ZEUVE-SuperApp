@@ -59,7 +59,7 @@ class UniversalDownloaderPagePolicyTests(unittest.TestCase):
         self.assertIn("resolvedMediaReference", parser)
         self.assertIn("resolvedMedia?.mediaURL ?? item.sourceURL", command)
         self.assertIn('"--add-header"', command)
-        self.assertIn('secretOptions = ["--cookies", "--cookies-from-browser", "--proxy", "--add-header"]', command)
+        self.assertIn('secretOptions = ["--cookies", "--cookies-from-browser", "--proxy", "--config-locations", "--config-json", "--add-header"]', command)
         self.assertIn("shouldResolveStableAnonymousYouTubeURL", service)
         self.assertIn("item.platform == .youtube", service)
         self.assertIn("adaptiveFragmentCeiling = 16", service)

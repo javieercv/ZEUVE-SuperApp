@@ -334,10 +334,18 @@ public struct UniversalHTMLMediaParser: Sendable {
 public actor UniversalPageDiscoveryService {
     private let parser: UniversalHTMLMediaParser
     private let maximumHTMLBytes: Int
+    private let protocolClasses: [AnyClass]?
 
     public init(parser: UniversalHTMLMediaParser = .init(), maximumHTMLBytes: Int = 16 * 1024 * 1024) {
         self.parser = parser
         self.maximumHTMLBytes = maximumHTMLBytes
+        self.protocolClasses = nil
+    }
+
+    init(maximumHTMLBytes: Int = 16 * 1024 * 1024, protocolClasses: [AnyClass]) {
+        self.parser = .init()
+        self.maximumHTMLBytes = maximumHTMLBytes
+        self.protocolClasses = protocolClasses
     }
 
     public func discover(
@@ -349,6 +357,7 @@ public actor UniversalPageDiscoveryService {
     ) async throws -> UniversalPageDiscoveryResult {
         try Task.checkCancellation()
         let configuration = URLSessionConfiguration.ephemeral
+        if let protocolClasses { configuration.protocolClasses = protocolClasses }
         configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
@@ -356,7 +365,7 @@ public actor UniversalPageDiscoveryService {
         configuration.timeoutIntervalForRequest = TimeInterval(max(1, min(timeoutSeconds, 300)))
         configuration.timeoutIntervalForResource = TimeInterval(max(1, min(timeoutSeconds * 2, 600)))
         if let proxy = try DownloadPathValidator.validateProxy(proxy), let components = URLComponents(string: proxy), let host = components.host {
-            let port = components.port ?? ((components.scheme?.lowercased() == "https") ? 443 : 80)
+            let port = components.port!
             configuration.connectionProxyDictionary = [
                 "HTTPEnable": 1, "HTTPProxy": host, "HTTPPort": port,
                 "HTTPSEnable": 1, "HTTPSProxy": host, "HTTPSPort": port,
@@ -379,7 +388,16 @@ public actor UniversalPageDiscoveryService {
         }
         let (data, response): (Data, URLResponse)
         do {
-            (data, response) = try await session.data(for: request)
+            (data, response) = try await LimitedHTTPDataReader.read(
+                request: request, session: session, maximumBytes: maximumHTMLBytes,
+                limitError: UniversalDownloaderError.analysisFailed("La página HTML supera el límite de inspección segura de 16 MB.")
+            ) { response in
+                guard let http = response as? HTTPURLResponse, (200...399).contains(http.statusCode) else {
+                    throw UniversalDownloaderError.analysisFailed("La página no ha respondido correctamente.")
+                }
+                let contentType = http.value(forHTTPHeaderField: "Content-Type")?.lowercased() ?? ""
+                return contentType.contains("text/html") || contentType.contains("application/xhtml") || contentType.isEmpty
+            }
         } catch {
             if Task.isCancelled { throw CancellationError() }
             throw error

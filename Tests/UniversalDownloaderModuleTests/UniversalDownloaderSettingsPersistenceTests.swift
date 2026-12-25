@@ -3,6 +3,28 @@ import ZEUVEStorage
 @testable import UniversalDownloaderModule
 
 final class UniversalDownloaderSettingsPersistenceTests: XCTestCase {
+    func testUnreadablePreferencesUseDefaultsWithoutOverwritingStoredData() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("zeuve-settings-recovery-\(UUID())")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = try SettingsRepository(database: SQLiteDatabase(url: root.appendingPathComponent("settings.sqlite")))
+        let keys = [UniversalDownloaderStorageKeys.presets, UniversalDownloaderStorageKeys.downloadProfiles, UniversalDownloaderStorageKeys.defaultSettings, UniversalDownloaderStorageKeys.defaultAdvancedMode, UniversalDownloaderStorageKeys.outputFolderBookmark]
+        for key in keys { try settings.set("contenido ilegible", forKey: key) }
+        try settings.set(UniversalDownloadSettings(mode: .audio), forKey: UniversalDownloaderStorageKeys.Legacy.defaultSettings)
+        try settings.set(true, forKey: UniversalDownloaderStorageKeys.Legacy.defaultAdvancedMode)
+        try settings.set([UniversalDownloadPreset(schemaVersion: 3, name: "Antiguo", settings: .init(mode: .audio))], forKey: UniversalDownloaderStorageKeys.Legacy.presets)
+        try settings.set(Data("legacy".utf8), forKey: UniversalDownloaderStorageKeys.Legacy.outputFolderBookmark)
+        let presets = try UniversalDownloadPresetService(settings: settings).load()
+        XCTAssertEqual(presets.map(\.name), UniversalDownloadPresetService.defaultPresets().map(\.name))
+        let configuration = UniversalDownloaderSettingsStore(settings: settings).load()
+        XCTAssertEqual(configuration.defaultSettings, UniversalDownloadSettings())
+        XCTAssertFalse(configuration.defaultAdvancedMode)
+        XCTAssertEqual(configuration.downloadProfiles, UniversalDownloadProfiles())
+        XCTAssertNil(try DownloadOutputFolderBookmarkStore(settings: settings).resolve())
+        for key in keys { XCTAssertEqual(try settings.value(forKey: key, as: String.self), "contenido ilegible") }
+        XCTAssertEqual(try settings.value(forKey: UniversalDownloaderStorageKeys.Legacy.defaultAdvancedMode, as: Bool.self), true)
+    }
+
     func testModuleDefaultsPersistWithAdvancedModeUnderDedicatedKeys() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ZEUVE-UniversalDownloaderSettings-\(UUID().uuidString)", isDirectory: true)

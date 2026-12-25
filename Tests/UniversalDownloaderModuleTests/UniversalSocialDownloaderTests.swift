@@ -398,7 +398,7 @@ final class UniversalSocialDownloaderTests: XCTestCase {
             settings: UniversalDownloadSettings(),
             downloadDirectory: URL(fileURLWithPath: "/tmp/zeuve-tiktok-gallery"),
             cookiesFile: nil,
-            proxy: nil
+            proxyConfiguration: nil
         )
         XCTAssertFalse(galleryArguments.contains("--range"))
         XCTAssertEqual(galleryArguments.last, reportedURL)
@@ -415,7 +415,7 @@ final class UniversalSocialDownloaderTests: XCTestCase {
             downloadDirectory: URL(fileURLWithPath: "/tmp/zeuve-tiktok-ytdlp"),
             temporaryDirectory: URL(fileURLWithPath: "/tmp/zeuve-tiktok-temp"),
             cookiesFile: nil,
-            proxy: nil
+            proxyConfiguration: nil
         )
         XCTAssertEqual(ytArguments.last, reportedURL)
     }
@@ -515,7 +515,7 @@ final class UniversalSocialDownloaderTests: XCTestCase {
         let analysis = try GalleryDLAnalysisCommandBuilder().arguments(
             for: input,
             cookiesFile: nil,
-            proxy: nil
+            proxyConfiguration: nil
         )
         XCTAssertTrue(analysis.contains("--config-ignore"))
         XCTAssertFalse(analysis.contains("--no-config"))
@@ -534,7 +534,7 @@ final class UniversalSocialDownloaderTests: XCTestCase {
             settings: UniversalDownloadSettings(),
             downloadDirectory: URL(fileURLWithPath: "/tmp/output"),
             cookiesFile: nil,
-            proxy: nil
+            proxyConfiguration: nil
         )
         XCTAssertTrue(download.contains("--config-ignore"))
         XCTAssertFalse(download.contains("--no-config"))

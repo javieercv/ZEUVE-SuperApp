@@ -23,7 +23,7 @@ public final class ConverterOutputBookmarkStore: @unchecked Sendable {
     }
 
     public func resolve() throws -> URL? {
-        guard let data = try settings.value(forKey: key, as: Data.self) else { return nil }
+        guard let data = try settings.recoverableValue(forKey: key, as: Data.self) else { return nil }
         do {
             let resolution = try codec.resolveBookmark(data)
             let valid = try Self.validate(resolution.url)

@@ -1,8 +1,21 @@
 # Decisiones aprobadas de ZEUVE
 
-Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.3.0 el 25 de diciembre de 2026.
+Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.4.0 el 25 de diciembre de 2026.
 
 > **Cómo leer este documento:** las secciones con número de versión conservan la decisión aprobada en el momento en que se tomó. Cuando una decisión histórica fue sustituida, manda la decisión posterior y la documentación viva de `Docs/Fundamentos/`, `Docs/Modulos/` o `Docs/Motores/`. Este archivo no debe usarse como descripción cronológica del estado actual sin contrastar esas fuentes.
+
+## Descargador y seguridad — 25/12/2026 — ZEUVE 0.22.4.0
+
+El usuario aprueba el plan de ocho correcciones y su publicación:
+
+- **Proxy:** dirección y puerto obligatorios; una configuración incorrecta detiene la operación antes de conectar. Los motores la reciben en un archivo temporal privado, que se elimina al terminar.
+- **Análisis de páginas:** lectura limitada a 16 MB y solo de contenido HTML.
+- **Disco lleno:** se detiene la operación, sin reintentos ni respaldos, y los elementos restantes quedan sin intentar.
+- **Mensajes y cancelación:** el contenido no disponible tiene su propio aviso y una descarga directa cancelada no figura como fallo.
+- **Ajustes:** un valor ilegible se sustituye por el de fábrica al leerlo, sin borrarlo ni afectar a los demás.
+- **Firma:** la versión final no admite autorizaciones de depuración.
+
+Metadata Apple 0.22.4, revisión 0/build 84; Descargador 0.7.10 y Conversor 0.3.4. Sin dependencias, motores, permisos ni servicios nuevos.
 
 ## Actualización de motores — 25/12/2026 — ZEUVE 0.22.3.0
 

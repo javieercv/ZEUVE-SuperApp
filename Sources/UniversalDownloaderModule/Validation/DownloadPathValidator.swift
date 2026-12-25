@@ -32,7 +32,9 @@ public enum DownloadPathValidator {
         guard let proxy = proxy?.trimmingCharacters(in: .whitespacesAndNewlines), !proxy.isEmpty else { return nil }
         guard let components = URLComponents(string: proxy),
               let scheme = components.scheme?.lowercased(), ["http", "https", "socks5", "socks5h"].contains(scheme),
-              components.host != nil else { throw UniversalDownloaderError.invalidProxy }
+              let host = components.host, !host.isEmpty else { throw UniversalDownloaderError.invalidProxy }
+        guard let port = components.port else { throw UniversalDownloaderError.proxyPortRequired }
+        guard (1...65535).contains(port) else { throw UniversalDownloaderError.invalidProxy }
         return proxy
     }
 }

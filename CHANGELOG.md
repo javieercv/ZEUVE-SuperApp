@@ -1,5 +1,15 @@
 # Historial de cambios de ZEUVE
 
+## 0.22.4.0 — 2026-12-25
+
+- Descargador 0.7.10: el proxy exige dirección y puerto, y sus datos se entregan a los motores mediante un archivo privado temporal.
+- Descargador 0.7.10: el análisis de páginas limita la lectura; un archivo multimedia grande ya no se carga en memoria.
+- Descargador 0.7.10: mensajes propios para contenido no disponible y para disco lleno. Sin espacio, la operación se detiene sin repetir descargas.
+- Descargador 0.7.10: cancelar una descarga directa la interrumpe y la muestra como cancelada.
+- Aplicación y Conversor 0.3.4: un ajuste ilegible usa su valor de fábrica y se conservan los demás.
+- La firma de la versión final comprueba que solo incluye las autorizaciones previstas.
+- Metadata Apple 0.22.4, revisión 0/build 84. Sin dependencias, motores ni permisos nuevos. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.4.0.md).
+
 ## 0.22.3.0 — 2026-12-25
 
 - Motores incluidos actualizados: yt-dlp 2026.12.12, Deno 2.9.10, FFmpeg y FFprobe 8.1.4, gallery-dl 1.32.23 e instaloader-zeuve 4.16.1-zeuve.1.

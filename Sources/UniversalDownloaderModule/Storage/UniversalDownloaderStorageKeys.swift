@@ -44,7 +44,7 @@ public final class UniversalDownloaderSettingsStore: @unchecked Sendable {
     }
 
     public func load() -> UniversalDownloaderStoredConfiguration {
-        var preferences = (try? settings.value(
+        var preferences = (try? settings.recoverableValue(
             forKey: UniversalDownloaderStorageKeys.preferences,
             as: UniversalDownloaderPreferences.self
         )) ?? UniversalDownloaderPreferences()
@@ -53,10 +53,11 @@ public final class UniversalDownloaderSettingsStore: @unchecked Sendable {
             try? settings.set(preferences, forKey: UniversalDownloaderStorageKeys.preferences)
         }
 
-        let storedDefaults = (try? settings.value(
+        let hasDefaults = (try? settings.containsValue(forKey: UniversalDownloaderStorageKeys.defaultSettings)) != false
+        let storedDefaults = (try? settings.recoverableValue(
             forKey: UniversalDownloaderStorageKeys.defaultSettings,
             as: UniversalDownloadSettings.self
-        )) ?? (try? settings.value(
+        )) ?? (hasDefaults ? nil : try? settings.recoverableValue(
             forKey: UniversalDownloaderStorageKeys.Legacy.defaultSettings,
             as: UniversalDownloadSettings.self
         ))
@@ -66,7 +67,7 @@ public final class UniversalDownloaderSettingsStore: @unchecked Sendable {
         }
 
         let profiles: UniversalDownloadProfiles
-        if var storedProfiles = try? settings.value(
+        if var storedProfiles = try? settings.recoverableValue(
             forKey: UniversalDownloaderStorageKeys.downloadProfiles,
             as: UniversalDownloadProfiles.self
         ) {
@@ -77,14 +78,16 @@ public final class UniversalDownloaderSettingsStore: @unchecked Sendable {
                 try? settings.set(storedProfiles, forKey: UniversalDownloaderStorageKeys.downloadProfiles)
             }
         } else {
-            profiles = UniversalDownloadProfiles.migrated(from: migratedDefaults)
-            try? settings.set(profiles, forKey: UniversalDownloaderStorageKeys.downloadProfiles)
+            let hasProfiles = (try? settings.containsValue(forKey: UniversalDownloaderStorageKeys.downloadProfiles)) != false
+            profiles = hasProfiles ? UniversalDownloadProfiles() : UniversalDownloadProfiles.migrated(from: migratedDefaults)
+            if !hasProfiles { try? settings.set(profiles, forKey: UniversalDownloaderStorageKeys.downloadProfiles) }
         }
 
-        let storedAdvancedMode = (try? settings.value(
+        let hasAdvancedMode = (try? settings.containsValue(forKey: UniversalDownloaderStorageKeys.defaultAdvancedMode)) != false
+        let storedAdvancedMode = (try? settings.recoverableValue(
             forKey: UniversalDownloaderStorageKeys.defaultAdvancedMode,
             as: Bool.self
-        )) ?? (try? settings.value(
+        )) ?? (hasAdvancedMode ? nil : try? settings.recoverableValue(
             forKey: UniversalDownloaderStorageKeys.Legacy.defaultAdvancedMode,
             as: Bool.self
         ))

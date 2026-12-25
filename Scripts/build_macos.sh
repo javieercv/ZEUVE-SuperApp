@@ -50,6 +50,8 @@ if not flags or int(flags.group(1), 16) & 0x10000 == 0:
     raise SystemExit("La firma final no incluye Hardened Runtime.")
 entitlements = subprocess.run(["/usr/bin/codesign", "-d", "--entitlements", ":-", sys.argv[1]], capture_output=True, check=True)
 authorizations = plistlib.loads(entitlements.stdout) if entitlements.stdout.strip() else {}
+if sys.argv[2] == "Release" and authorizations.get("com.apple.security.get-task-allow") is True:
+    raise SystemExit("La firma Release contiene get-task-allow: no se permite depurar la app final.")
 if authorizations.get("com.apple.security.app-sandbox"):
     raise SystemExit("No está aprobado activar App Sandbox.")
 if authorizations.get("com.apple.security.automation.apple-events") is not True:

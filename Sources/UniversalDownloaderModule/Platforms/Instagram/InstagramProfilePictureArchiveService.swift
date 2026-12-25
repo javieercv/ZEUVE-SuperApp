@@ -39,6 +39,9 @@ public enum InstagramProfilePictureArchiveError: LocalizedError, Equatable {
 /// Búsqueda manual y de mejor esfuerzo. No se ejecuta en segundo plano y no promete
 /// recuperar fotografías que Instagram o el archivo web no hayan conservado.
 public struct InstagramProfilePictureArchiveService: Sendable {
+    private static let maximumIndexBytes = 16 * 1024 * 1024
+    private static let maximumPageBytes = 16 * 1024 * 1024
+
     public init() {}
 
     public static func makeEphemeralSession() -> URLSession {
@@ -57,7 +60,9 @@ public struct InstagramProfilePictureArchiveService: Sendable {
         maximumSnapshots: Int = 20,
         session: URLSession? = nil
     ) async throws -> [InstagramArchivedProfilePictureCandidate] {
+        let ownsSession = session == nil
         let session = session ?? Self.makeEphemeralSession()
+        defer { if ownsSession { session.invalidateAndCancel() } }
         let clean = username.trimmingCharacters(in: CharacterSet(charactersIn: "@ "))
         guard clean.range(of: "^[A-Za-z0-9._]{1,30}$", options: .regularExpression) != nil else {
             throw InstagramProfilePictureArchiveError.invalidUsername
@@ -76,7 +81,19 @@ public struct InstagramProfilePictureArchiveService: Sendable {
         guard let url = components.url else { throw InstagramProfilePictureArchiveError.invalidResponse }
         var request = URLRequest(url: url)
         request.setValue(ZEUVEProductInfo.httpUserAgentToken, forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await LimitedHTTPDataReader.read(
+            request: request, session: session, maximumBytes: Self.maximumIndexBytes,
+            limitError: InstagramProfilePictureArchiveError.invalidResponse
+        ) { response in
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                throw InstagramProfilePictureArchiveError.invalidResponse
+            }
+            let type = http.value(forHTTPHeaderField: "Content-Type")?.lowercased() ?? ""
+            guard type.isEmpty || type.contains("application/json") || type.contains("text/json") || type.contains("text/plain") else {
+                throw InstagramProfilePictureArchiveError.invalidResponse
+            }
+            return true
+        }
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             throw InstagramProfilePictureArchiveError.invalidResponse
         }
@@ -91,7 +108,16 @@ public struct InstagramProfilePictureArchiveService: Sendable {
             do {
                 var pageRequest = URLRequest(url: snapshotURL)
                 pageRequest.setValue(ZEUVEProductInfo.httpUserAgentToken, forHTTPHeaderField: "User-Agent")
-                let (htmlData, pageResponse) = try await session.data(for: pageRequest)
+                let (htmlData, pageResponse) = try await LimitedHTTPDataReader.read(
+                    request: pageRequest, session: session, maximumBytes: Self.maximumPageBytes,
+                    limitError: InstagramProfilePictureArchiveError.invalidResponse
+                ) { response in
+                    guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                        throw InstagramProfilePictureArchiveError.invalidResponse
+                    }
+                    let type = http.value(forHTTPHeaderField: "Content-Type")?.lowercased() ?? ""
+                    return type.isEmpty || type.contains("text/html") || type.contains("application/xhtml")
+                }
                 guard let pageHTTP = pageResponse as? HTTPURLResponse, (200...299).contains(pageHTTP.statusCode),
                       let html = String(data: htmlData, encoding: .utf8),
                       let imageURL = Self.profileImageURL(in: html, snapshotURL: snapshotURL),

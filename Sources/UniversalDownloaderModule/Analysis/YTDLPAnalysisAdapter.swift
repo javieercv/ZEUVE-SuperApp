@@ -27,13 +27,14 @@ struct YTDLPAnalysisAdapter: Sendable {
         timeoutSeconds: Int = 20,
         onAnalysis: @escaping @Sendable (DownloadAnalysis, Int) -> Void
     ) async throws -> YTDLPAnalysisAdapterResult {
+        let proxyConfiguration = try DownloadProxyConfiguration.make(proxy: proxy, credentials: proxyCredentials, format: .ytDLP)
+        defer { proxyConfiguration?.remove() }
         let arguments = try YTDLPAnalysisCommandBuilder().arguments(
             for: input,
             engines: engines,
             cookiesFile: cookiesFile,
             browserCookies: browserCookies,
-            proxy: proxy,
-            proxyCredentials: proxyCredentials,
+            proxyConfiguration: proxyConfiguration?.url,
             timeoutSeconds: timeoutSeconds
         )
         let stderr = LockedDataCollector(maximumBytes: 1_048_576)

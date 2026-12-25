@@ -41,6 +41,60 @@ class EngineSigningPolicyTests(unittest.TestCase):
         self.assertIn('verify_packaged_engines_macos.sh "$APP_PATH"', script)
         self.assertIn('codesign --verify --deep --strict --verbose=2 "$APP_PATH"', script)
 
+    def test_release_disables_base_entitlements_only_for_target_release(self):
+        import re
+        import plistlib
+
+        project = (ROOT / "ZEUVE.xcodeproj/project.pbxproj").read_text()
+        blocks = re.findall(r"isa = XCBuildConfiguration;.*?name = (?:Debug|Release);", project, re.S)
+        target_blocks = [block for block in blocks if "CODE_SIGN_ENTITLEMENTS" in block]
+        self.assertEqual(len(target_blocks), 2)
+        for block in target_blocks:
+            if "name = Release;" in block:
+                self.assertIn("CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;", block)
+            else:
+                self.assertNotIn("CODE_SIGN_INJECT_BASE_ENTITLEMENTS", block)
+            self.assertNotIn("get-task-allow", block)
+        entitlements = plistlib.loads((ROOT / "Resources/ZEUVE.entitlements").read_bytes())
+        self.assertTrue(entitlements["com.apple.security.automation.apple-events"])
+        self.assertNotIn("com.apple.security.get-task-allow", entitlements)
+
+    def test_final_signature_guard_rejects_debugging_in_release(self):
+        import contextlib
+        import io
+        import plistlib
+        import subprocess
+        import tempfile
+        from unittest.mock import patch
+
+        script = (ROOT / "Scripts/build_macos.sh").read_text().split("<<'PY'", 1)[1].split("\nPY", 1)[0]
+        version = (ROOT / "VERSION").read_text().strip().split(".")
+        with tempfile.TemporaryDirectory() as temporary:
+            app = Path(temporary)
+            (app / "Contents").mkdir()
+            (app / "Contents/Info.plist").write_bytes(plistlib.dumps({
+                "CFBundleShortVersionString": ".".join(version[:3]),
+                "ZEUVEReleaseRevision": version[3],
+                "NSAppleEventsUsageDescription": "Fixture",
+                "CFBundleExecutable": "ZEUVE",
+            }))
+            for configuration, allows_debug, rejects in [("Release", True, True), ("Release", False, False), ("Debug", True, False)]:
+                authorizations = {"com.apple.security.automation.apple-events": True}
+                if allows_debug:
+                    authorizations["com.apple.security.get-task-allow"] = True
+
+                def run(arguments, **kwargs):
+                    if "--entitlements" in arguments:
+                        return subprocess.CompletedProcess(arguments, 0, stdout=plistlib.dumps(authorizations), stderr=b"")
+                    return subprocess.CompletedProcess(arguments, 0, stdout="", stderr="flags=0x10000(runtime)")
+
+                with patch("sys.argv", ["fixture", str(app), configuration]), patch("subprocess.run", side_effect=run), contextlib.redirect_stdout(io.StringIO()):
+                    if rejects:
+                        with self.assertRaisesRegex(SystemExit, "Release contiene get-task-allow"):
+                            exec(compile(script, "build-signature-check", "exec"), {})
+                    else:
+                        exec(compile(script, "build-signature-check", "exec"), {})
+
 
 if __name__ == "__main__":
     unittest.main()

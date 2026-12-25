@@ -1,4 +1,8 @@
-# Pruebas y validación — ZEUVE 0.22.3.0
+# Pruebas y validación — ZEUVE 0.22.4.0
+
+## Descargador y seguridad 0.22.4.0
+
+Cobertura automática nueva: validación del proxy, contenido, permisos y limpieza de su configuración privada; lectura limitada por tipo, tamaño declarado y bloques recibidos; prioridades de los mensajes de error; disco lleno en motores, metadatos, publicación y espacio temporal; cancelación de descargas directas; ajustes ilegibles; y autorizaciones de la firma final. Evidencia y límites: [TEST_RESULTS_0.22.4.0](../Historico/Pruebas/TEST_RESULTS_0.22.4.0.md).
 
 ## Actualización de motores 0.22.3.0
 

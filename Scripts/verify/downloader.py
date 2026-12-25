@@ -76,7 +76,7 @@ for required in ['ResolvedMediaReference', 'mediaURL = nil', 'httpHeaders = [:]'
 for required in ['resolvedMediaReference', 'manifest_url', 'http_headers', 'url_expiration']:
     if required not in parser:
         raise SystemExit('Falta extracción de la referencia resuelta: ' + required)
-for required in ['resolvedMedia?.mediaURL ?? item.sourceURL', '--add-header', 'secretOptions = ["--cookies", "--cookies-from-browser", "--proxy", "--add-header"]']:
+for required in ['resolvedMedia?.mediaURL ?? item.sourceURL', '--add-header', 'secretOptions = ["--cookies", "--cookies-from-browser", "--proxy", "--config-locations", "--config-json", "--add-header"]']:
     if required not in command:
         raise SystemExit('Falta protección de la URL resuelta o de argumentos privados: ' + required)
 for required in ['shouldResolveStableAnonymousYouTubeURL', 'item.platform == .youtube']:

@@ -8,11 +8,14 @@ public final class UniversalDownloadPresetService: @unchecked Sendable {
     public init(settings: SettingsRepository) { self.settings = settings }
 
     public func load() throws -> [UniversalDownloadPreset] {
-        let current = try settings.value(forKey: UniversalDownloaderStorageKeys.presets, as: [UniversalDownloadPreset].self)
-        let legacy = current == nil ? try settings.value(forKey: UniversalDownloaderStorageKeys.Legacy.presets, as: [UniversalDownloadPreset].self) : nil
+        let current = try settings.recoverableValue(forKey: UniversalDownloaderStorageKeys.presets, as: [UniversalDownloadPreset].self)
+        if current == nil, try settings.containsValue(forKey: UniversalDownloaderStorageKeys.presets) {
+            return Self.defaultPresets()
+        }
+        let legacy = current == nil ? try settings.recoverableValue(forKey: UniversalDownloaderStorageKeys.Legacy.presets, as: [UniversalDownloadPreset].self) : nil
         guard let stored = current ?? legacy else {
             let defaults = Self.defaultPresets()
-            try save(defaults)
+            if try !settings.containsValue(forKey: UniversalDownloaderStorageKeys.Legacy.presets) { try save(defaults) }
             return defaults
         }
         let migrated = stored.compactMap(migrate)

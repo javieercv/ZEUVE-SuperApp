@@ -6,8 +6,7 @@ public struct GalleryDLAnalysisCommandBuilder: Sendable {
     public func arguments(
         for input: ValidatedDownloadURL,
         cookiesFile: URL?,
-        proxy: String?,
-        proxyCredentials: DownloadProxyCredentials? = nil,
+        proxyConfiguration: URL?,
         timeoutSeconds: Int = 20
     ) throws -> [String] {
         var result = [
@@ -22,7 +21,7 @@ public struct GalleryDLAnalysisCommandBuilder: Sendable {
         appendPrivateOptions(
             to: &result,
             cookiesFile: try DownloadPathValidator.validateCookiesFile(cookiesFile),
-            proxy: try validatedGalleryProxy(proxy, credentials: proxyCredentials)
+            proxyConfiguration: proxyConfiguration
         )
         result += ["--", input.canonicalURL.absoluteString]
         return result
@@ -37,8 +36,7 @@ public struct GalleryDLDownloadCommandBuilder: Sendable {
         settings: UniversalDownloadSettings,
         downloadDirectory: URL,
         cookiesFile: URL?,
-        proxy: String?,
-        proxyCredentials: DownloadProxyCredentials? = nil
+        proxyConfiguration: URL?
     ) throws -> [String] {
         let safeBase = try DownloadFilenamePolicy().sanitize(item.outputFilenameBase ?? item.title, maximumUTF8Bytes: 160)
         var result = [
@@ -65,7 +63,7 @@ public struct GalleryDLDownloadCommandBuilder: Sendable {
         appendPrivateOptions(
             to: &result,
             cookiesFile: try DownloadPathValidator.validateCookiesFile(cookiesFile),
-            proxy: try validatedGalleryProxy(proxy, credentials: proxyCredentials)
+            proxyConfiguration: proxyConfiguration
         )
         result += ["--", item.sourceURL.absoluteString]
         return result
@@ -86,7 +84,7 @@ public struct GalleryDLDownloadCommandBuilder: Sendable {
 
     public func redacted(arguments: [String]) -> [String] {
         var result = arguments
-        for option in ["--cookies", "--proxy"] {
+        for option in ["--cookies", "--proxy", "--config-json", "--config-locations"] {
             var index = 0
             while index < result.count {
                 if result[index] == option, index + 1 < result.count {
@@ -101,17 +99,7 @@ public struct GalleryDLDownloadCommandBuilder: Sendable {
     }
 }
 
-private func validatedGalleryProxy(_ proxy: String?, credentials: DownloadProxyCredentials?) throws -> String? {
-    guard let proxy = try DownloadPathValidator.validateProxy(proxy) else { return nil }
-    guard let credentials, !credentials.username.isEmpty else { return proxy }
-    guard var components = URLComponents(string: proxy) else { throw UniversalDownloaderError.invalidProxy }
-    components.user = credentials.username
-    components.password = credentials.password
-    guard let value = components.string else { throw UniversalDownloaderError.invalidProxy }
-    return value
-}
-
-private func appendPrivateOptions(to result: inout [String], cookiesFile: URL?, proxy: String?) {
+private func appendPrivateOptions(to result: inout [String], cookiesFile: URL?, proxyConfiguration: URL?) {
     if let cookiesFile { result += ["--cookies", cookiesFile.path] }
-    if let proxy { result += ["--proxy", proxy] }
+    if let proxyConfiguration { result += ["--config-json", proxyConfiguration.path] }
 }

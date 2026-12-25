@@ -40,7 +40,7 @@ final class DownloaderCorrectionRegressionTests: XCTestCase {
         XCTAssertEqual(audio.gallerySelector?.index, 4)
         let item = UniversalDownloadItem(canonicalID: audio.canonicalID, sourceURL: audio.sourceURL, title: audio.title,
             playlistIndex: audio.playlistIndex, gallerySelector: audio.gallerySelector, mediaKind: .audio, engineKind: .galleryDL, expectedExtension: "mp3")
-        let args = try GalleryDLDownloadCommandBuilder().arguments(item: item, settings: .init(mode: .original), downloadDirectory: URL(fileURLWithPath: "/tmp"), cookiesFile: nil, proxy: nil)
+        let args = try GalleryDLDownloadCommandBuilder().arguments(item: item, settings: .init(mode: .original), downloadDirectory: URL(fileURLWithPath: "/tmp"), cookiesFile: nil, proxyConfiguration: nil)
         XCTAssertEqual(value("--range", args), "1")
         XCTAssertTrue(try XCTUnwrap(value("--filter", args)).contains("file_id == \"audio\""))
         XCTAssertTrue(try XCTUnwrap(value("--filter", args)).contains("num == 0"))

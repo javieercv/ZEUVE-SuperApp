@@ -130,14 +130,16 @@ final class AppModel: ObservableObject {
 
         do {
             let container = try StorageContainer.live()
-            let loadedTheme = try container.settings.value(forKey: ZEUVEAppStorageKeys.theme, as: ThemePreference.self) ?? .system
-            let rawNavigation = try container.settings.value(forKey: ZEUVEAppStorageKeys.navigationPreferences, as: NavigationPreferences.self) ?? NavigationPreferences()
+            let loadedTheme = try container.settings.recoverableValue(forKey: ZEUVEAppStorageKeys.theme, as: ThemePreference.self) ?? .system
+            let storedNavigation = try container.settings.recoverableValue(forKey: ZEUVEAppStorageKeys.navigationPreferences, as: NavigationPreferences.self)
+            let rawNavigation = storedNavigation ?? NavigationPreferences()
             let loadedNavigation = KeyboardShortcutValidator.normalized(
                 rawNavigation,
                 availableModuleIDs: BuiltInModuleCatalog.navigationDefaults.moduleOrder,
                 defaults: BuiltInModuleCatalog.navigationDefaults
             )
-            if loadedNavigation != rawNavigation { try? container.settings.set(loadedNavigation, forKey: ZEUVEAppStorageKeys.navigationPreferences) }
+            let canPersistNavigation = storedNavigation != nil ? true : !(try container.settings.containsValue(forKey: ZEUVEAppStorageKeys.navigationPreferences))
+            if canPersistNavigation, loadedNavigation != rawNavigation { try? container.settings.set(loadedNavigation, forKey: ZEUVEAppStorageKeys.navigationPreferences) }
             let loadedOrganizer = OrganizerViewModel(
                 coordinator: localCoordinator,
                 settings: container.settings,

@@ -1,4 +1,4 @@
-# Privacidad y red del Descargador universal 0.7.9
+# Privacidad y red del Descargador universal 0.7.10
 
 ## Entrada rápida desde el navegador
 
@@ -37,6 +37,16 @@ Los vídeos públicos de YouTube utilizan por defecto clientes públicos anónim
 Los enlaces públicos de TikTok se vuelven a resolver desde su página estable durante la descarga. `gallery-dl` puede probar varias rutas temporales del CDN; si falla, termina vacío o no produce contenido válido, el respaldo con el `yt-dlp` incluido reutiliza únicamente la misma URL pública estable. Las URLs firmadas solo existen durante la operación y no se codifican en planes persistidos, historial, metadatos ni registros. Los registros del respaldo conservan solo el motor, cantidades, resultado y referencia técnica saneada.
 
 Los dos motores sociales empaquetados con PyInstaller reciben una autorización de firma limitada a sus propios procesos para cargar el framework Python que extraen temporalmente. Esta excepción no se aplica a `ZEUVE.app`, no habilita red adicional y no cambia el acceso a archivos del usuario.
+
+## Proxy
+
+- Opcional y limitado a la operación actual. Exige protocolo, dirección y puerto; si algo falta o no es válido, ZEUVE avisa y no conecta.
+- yt-dlp y gallery-dl lo leen de un archivo 0600 dentro de un directorio 0700 propio, que se elimina al terminar, fallar o cancelar. Los restos de un cierre inesperado se retiran en un uso posterior, pasadas 24 horas.
+- Ni la dirección ni las credenciales aparecen en los argumentos de los procesos, los registros o el historial.
+
+## Lectura de páginas
+
+El análisis lee como máximo 16 MB y solo contenido HTML. Si el enlace apunta a un archivo multimedia, la conexión se cierra al recibir las cabeceras.
 
 ## Contenido adulto
 

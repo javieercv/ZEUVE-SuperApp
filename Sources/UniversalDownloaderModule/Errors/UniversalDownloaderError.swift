@@ -24,6 +24,7 @@ public enum UniversalDownloaderError: LocalizedError, Equatable {
     case emptyCookiesFile
     case analysisTimedOut
     case invalidProxy
+    case proxyPortRequired
     case insufficientDiskSpace(required: Int64, available: Int64)
     case unsafeOutputName
     case invalidTemporaryWorkspace
@@ -58,6 +59,7 @@ public enum UniversalDownloaderError: LocalizedError, Equatable {
         case .invalidCookiesFormat: return "El archivo de cookies no tiene un formato Netscape válido."
         case .emptyCookiesFile: return "El archivo no contiene cookies utilizables."
         case .analysisTimedOut: return "Se ha agotado el tiempo de análisis. Las secciones pendientes no se han podido comprobar."
+        case .proxyPortRequired: return "Indica también el puerto del proxy, por ejemplo https://proxy.ejemplo:8080."
         case .invalidProxy: return "La configuración del proxy no es válida."
         case .insufficientDiskSpace(let required, let available): return "No hay espacio suficiente. Se estiman \(required) bytes y hay \(available) bytes disponibles."
         case .unsafeOutputName: return "El nombre de salida no es seguro."

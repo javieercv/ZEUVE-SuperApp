@@ -27,11 +27,12 @@ struct GalleryDLAnalysisAdapter: Sendable {
         guard let executable = engines.galleryDL else {
             throw UniversalDownloaderError.optionalEngineUnavailable("gallery-dl")
         }
+        let proxyConfiguration = try DownloadProxyConfiguration.make(proxy: proxy, credentials: proxyCredentials, format: .galleryDL)
+        defer { proxyConfiguration?.remove() }
         let arguments = try GalleryDLAnalysisCommandBuilder().arguments(
             for: input,
             cookiesFile: cookiesFile,
-            proxy: proxy,
-            proxyCredentials: proxyCredentials,
+            proxyConfiguration: proxyConfiguration?.url,
             timeoutSeconds: timeoutSeconds
         )
         let stdout = LockedDataCollector(maximumBytes: 64 * 1_048_576)

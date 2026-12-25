@@ -1,4 +1,4 @@
-# Descargador universal 0.7.9 — ZEUVE 0.22.3.0
+# Descargador universal 0.7.10 — ZEUVE 0.22.4.0
 
 ## Identidad
 
@@ -10,6 +10,12 @@
 ## Acceso desde la barra de menús
 
 El icono de ZEUVE permite analizar la pestaña activa de un navegador compatible y seleccionar/configurar la descarga desde una ventana rápida ampliable. Comparte el catálogo, las opciones y la operación con la ventana principal. No instala una extensión ni amplía la detección de vídeos respecto a los motores actuales. [Uso, navegadores, permisos y límites](DOWNLOADER_QUICK_ACCESS.md).
+
+## Errores, espacio y cancelación
+
+- El contenido eliminado, no disponible o no encontrado tiene un mensaje propio, distinto del bloqueo regional, la sesión necesaria y el contenido privado.
+- Si el disco se llena, la operación se detiene sin reintentos ni motor de respaldo, limpia sus temporales y marca los elementos restantes como no intentados.
+- Cancelar interrumpe también las descargas directas, que quedan como canceladas.
 
 ## Organización interna 0.7.9
 

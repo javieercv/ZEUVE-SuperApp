@@ -33,6 +33,20 @@ public final class SettingsRepository: @unchecked Sendable {
         return try JSONDecoder().decode(type, from: row.blob("value"))
     }
 
+    public func containsValue(forKey key: String) throws -> Bool {
+        !((try database.query("SELECT key FROM settings WHERE key = ?", bindings: [.text(key)])).isEmpty)
+    }
+
+    public func recoverableValue<T: Decodable & Sendable>(forKey key: String, as type: T.Type) throws -> T? {
+        do {
+            return try value(forKey: key, as: type)
+        } catch is DecodingError {
+            return nil
+        } catch SQLiteDatabaseError.invalidColumn("value") {
+            return nil
+        }
+    }
+
     public func removeValue(forKey key: String) throws {
         try database.execute("DELETE FROM settings WHERE key = ?", bindings: [.text(key)])
     }

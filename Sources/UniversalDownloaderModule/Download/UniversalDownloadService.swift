@@ -8,22 +8,26 @@ public actor UniversalDownloadService {
     private let logger: LocalLogger?
     private let runner: ExternalProcessRunner
     private let fileManager: FileManager
+    private let directHTTP: DirectHTTPDownloadService
     private let outputValidator: DownloadOutputValidator
     private var cancellationRequested = false
     private var adaptiveFragmentCeiling = 16
+    private var directDownloadTask: Task<URL, Error>?
 
     public init(
         locator: UniversalDownloaderEngineLocator,
         history: UniversalDownloadHistoryService? = nil,
         logger: LocalLogger? = nil,
         runner: ExternalProcessRunner = ExternalProcessRunner(),
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        directHTTP: DirectHTTPDownloadService? = nil
     ) {
         self.locator = locator
         self.history = history
         self.logger = logger
         self.runner = runner
         self.fileManager = fileManager
+        self.directHTTP = directHTTP ?? DirectHTTPDownloadService(fileManager: fileManager)
         self.outputValidator = DownloadOutputValidator(runner: runner)
     }
 
@@ -33,6 +37,7 @@ public actor UniversalDownloadService {
         onProgress: @escaping @Sendable (UniversalDownloadProgress) -> Void = { _ in },
         onWarning: @escaping @Sendable (String) -> Void = { _ in }
     ) async throws -> UniversalDownloadResult {
+        _ = try DownloadPathValidator.validateProxy(plan.proxyHost)
         cancellationRequested = false
         adaptiveFragmentCeiling = 16
         let started = Date()
@@ -58,10 +63,15 @@ public actor UniversalDownloadService {
         var itemResults: [UniversalDownloadItemResult] = []
         var auxiliaryFiles: [URL] = []
         var warnings: [String] = []
+        var diskFull = false
         let containsDirectItems = plan.items.contains { !$0.isPageDiscovered }
         let formatSummary = YTDLPFormatSelector().summary(for: plan)
 
         for (offset, item) in plan.items.enumerated() {
+            if diskFull {
+                itemResults.append(.init(canonicalID: item.canonicalID, title: item.title, status: .skipped, userMessage: DownloadDiskFullError.skippedMessage))
+                continue
+            }
             if cancellationRequested || Task.isCancelled { break }
             let itemIndex = offset + 1
             let progressCoalescer = LatestValueCoalescer<UniversalDownloadProgress>(
@@ -69,8 +79,10 @@ public actor UniversalDownloadService {
                 delivery: onProgress
             )
             onProgress(.init(phase: .preparing, currentItem: item.title, itemIndex: itemIndex, itemTotal: plan.items.count, completedItems: completed(itemResults), failedItems: failed(itemResults), skippedItems: skipped(itemResults)))
-            let workspace = try DownloadWorkspace(operationID: UUID(), fileManager: fileManager)
+            var workspaceToClean: DownloadWorkspace?
             do {
+                let workspace = try DownloadWorkspace(operationID: UUID(), fileManager: fileManager)
+                workspaceToClean = workspace
                 let itemSettings = plan.settings(for: item)
                 let completedBefore = completed(itemResults)
                 let failedBefore = failed(itemResults)
@@ -93,10 +105,12 @@ public actor UniversalDownloadService {
                     progressCoalescer: progressCoalescer,
                     onProgress: onProgress
                 )
+                if cancellationRequested || Task.isCancelled { throw CancellationError() }
                 progressCoalescer.flush()
                 guard downloadOutcome.succeeded else {
                     progressCoalescer.cancel()
                     let classified = DownloadErrorClassifier().classify(stderr: downloadOutcome.stderr)
+                    if classified.category == .diskFull { throw DownloadDiskFullError() }
                     itemResults.append(.init(
                         canonicalID: item.canonicalID,
                         title: item.title,
@@ -132,7 +146,7 @@ public actor UniversalDownloadService {
                 var candidates = try DownloadOutputPublisher(fileManager: fileManager).candidateFiles(in: workspace)
                 if item.isPageDiscovered, itemSettings.pageSource.embedSourceMetadata, let origin = item.pageOrigin {
                     onProgress(.init(phase: .embeddingMetadata, currentItem: item.title, itemIndex: itemIndex, itemTotal: plan.items.count, completedItems: completed(itemResults), failedItems: failed(itemResults), skippedItems: skipped(itemResults)))
-                    let metadataResult = await embedPageOriginMetadata(
+                    let metadataResult = try await embedPageOriginMetadata(
                         in: candidates,
                         origin: origin,
                         includeDownloadDate: itemSettings.pageSource.includeDownloadDate,
@@ -160,6 +174,7 @@ public actor UniversalDownloadService {
                         do {
                             try MacOSWhereFromWriter.apply(originURL: origin.pageURL, to: file)
                         } catch {
+                            if DownloadErrorClassifier.isDiskFull(error) { throw error }
                             warnings.append("\(file.lastPathComponent): no se ha podido guardar el atributo «De dónde»: \(error.localizedDescription)")
                         }
                     }
@@ -180,6 +195,7 @@ public actor UniversalDownloadService {
                                 sourcePage: item.safeMetadata["source_page"]
                             )
                         } catch {
+                            if DownloadErrorClassifier.isDiskFull(error) { throw error }
                             warnings.append("\(file.lastPathComponent): no se ha podido conservar en el historial local de fotos de perfil: \(error.localizedDescription)")
                         }
                     }
@@ -200,19 +216,20 @@ public actor UniversalDownloadService {
             } catch is CancellationError {
                 progressCoalescer.cancel()
                 itemResults.append(.init(canonicalID: item.canonicalID, title: item.title, status: .cancelled, userMessage: "Operación cancelada por el usuario."))
-                try? workspace.clean(fileManager: fileManager)
+                try? workspaceToClean?.clean(fileManager: fileManager)
                 cancellationRequested = true
                 break
             } catch {
                 progressCoalescer.cancel()
+                diskFull = DownloadErrorClassifier.isDiskFull(error)
                 let reference = "YT-\(UUID().uuidString.prefix(8))"
                 itemResults.append(.init(canonicalID: item.canonicalID, title: item.title, status: .failed, errorReference: reference, userMessage: DownloadErrorClassifier.safeMessage(for: error)))
                 _ = try? await logger?.write(.error, category: "universal-downloader", message: "Fallo de descarga", metadata: ["referencia": reference])
-                try? workspace.clean(fileManager: fileManager)
+                try? workspaceToClean?.clean(fileManager: fileManager)
             }
         }
 
-        if plan.items.contains(where: { plan.settings(for: $0).metadata.savePlaylistMetadata }), containsDirectItems, !cancellationRequested, !Task.isCancelled {
+        if plan.items.contains(where: { plan.settings(for: $0).metadata.savePlaylistMetadata }), containsDirectItems, !diskFull, !cancellationRequested, !Task.isCancelled {
             do {
                 auxiliaryFiles = try await publishPlaylistMetadata(
                     plan: plan,
@@ -255,6 +272,7 @@ public actor UniversalDownloadService {
 
     public func cancel() async throws {
         cancellationRequested = true
+        directDownloadTask?.cancel()
         try await runner.cancel()
     }
 
@@ -294,13 +312,14 @@ public actor UniversalDownloadService {
                 failedItems: failedBefore,
                 skippedItems: skippedBefore
             ))
+            let proxyConfiguration = try DownloadProxyConfiguration.make(proxy: proxy, credentials: proxyCredentials, format: .galleryDL)
+            defer { proxyConfiguration?.remove() }
             let arguments = try GalleryDLDownloadCommandBuilder().arguments(
                 item: item,
                 settings: settings,
                 downloadDirectory: workspace.download,
                 cookiesFile: cookies,
-                proxy: proxy,
-                proxyCredentials: proxyCredentials
+                proxyConfiguration: proxyConfiguration?.url
             )
             let stderr = LockedDataCollector(maximumBytes: 1_048_576)
             let galleryStarted = Date()
@@ -309,7 +328,10 @@ public actor UniversalDownloadService {
                 onStdout: { _ in },
                 onStderr: { stderr.append($0) }
             )
+            proxyConfiguration?.remove()
             let galleryError = String(decoding: stderr.data, as: UTF8.self)
+            if !result.succeeded, DownloadErrorClassifier.isDiskFull(stderr: galleryError) { throw DownloadDiskFullError() }
+            if cancellationRequested || Task.isCancelled { throw CancellationError() }
             var galleryCandidates = try DownloadOutputPublisher(fileManager: fileManager).candidateFiles(in: workspace)
             await logTiming(
                 "Descarga con gallery-dl",
@@ -330,7 +352,10 @@ public actor UniversalDownloadService {
                     try await outputValidator.verifyMediaFiles(galleryCandidates, ffprobe: engines.ffprobe, expectedKind: Self.expectedOutputKind(item, settings: settings))
                     validGalleryOutput = true
                 } catch is CancellationError { throw CancellationError() }
-                catch { validGalleryOutput = false }
+                catch {
+                    if DownloadErrorClassifier.isDiskFull(error) { throw error }
+                    validGalleryOutput = false
+                }
             }
             if validGalleryOutput { return DownloadAttemptOutcome(succeeded: true, stderr: galleryError) }
 
@@ -413,17 +438,28 @@ public actor UniversalDownloadService {
                 skippedItems: skippedBefore
             ))
             do {
-                _ = try await DirectHTTPDownloadService(fileManager: fileManager).download(
-                    item: item,
-                    to: workspace.download,
-                    cookiesFile: cookies,
-                    cookieHeaderFile: cookieHeaderFile,
-                    proxy: proxy,
-                    timeout: TimeInterval(settings.network.connectionTimeoutSeconds)
-                )
+                if cancellationRequested || Task.isCancelled { throw CancellationError() }
+                let service = directHTTP
+                let task = Task {
+                    try await service.download(
+                        item: item,
+                        to: workspace.download,
+                        cookiesFile: cookies,
+                        cookieHeaderFile: cookieHeaderFile,
+                        proxy: proxy,
+                        timeout: TimeInterval(settings.network.connectionTimeoutSeconds)
+                    )
+                }
+                directDownloadTask = task
+                defer { directDownloadTask = nil }
+                _ = try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
+                if cancellationRequested || Task.isCancelled { throw CancellationError() }
                 return DownloadAttemptOutcome(succeeded: true, stderr: "")
             } catch {
-                return DownloadAttemptOutcome(succeeded: false, stderr: error.localizedDescription)
+                if error is CancellationError || (error as? URLError)?.code == .cancelled || cancellationRequested || Task.isCancelled {
+                    throw CancellationError()
+                }
+                throw error
             }
         }
 
@@ -509,10 +545,12 @@ public actor UniversalDownloadService {
         onProgress: @escaping @Sendable (UniversalDownloadProgress) -> Void
     ) async throws -> DownloadAttemptOutcome {
         onProgress(.init(phase: .connecting, currentItem: item.title, itemIndex: itemIndex, itemTotal: itemTotal, completedItems: completedBefore, failedItems: failedBefore, skippedItems: skippedBefore))
+        let proxyConfiguration = try DownloadProxyConfiguration.make(proxy: proxy, credentials: proxyCredentials, format: .ytDLP)
+        defer { proxyConfiguration?.remove() }
         let arguments = try YTDLPDownloadCommandBuilder().arguments(
             item: item, settings: settings, engines: engines, downloadDirectory: workspace.download,
             temporaryDirectory: workspace.temporary, cookiesFile: cookies, browserCookies: browserCookies,
-            proxy: proxy, proxyCredentials: proxyCredentials,
+            proxyConfiguration: proxyConfiguration?.url,
             resolvedMedia: resolvedMedia, concurrentFragmentsOverride: fragments
         )
         let stdoutDecoder = IncrementalLineDecoder()
@@ -545,6 +583,9 @@ public actor UniversalDownloadService {
                 }
             }
         )
+        let detail = String(decoding: stderr.data, as: UTF8.self)
+        if !result.succeeded, DownloadErrorClassifier.isDiskFull(stderr: detail) { throw DownloadDiskFullError() }
+        if cancellationRequested || Task.isCancelled { throw CancellationError() }
         let values = milestones.snapshot
         var metadata = [
             "id": item.canonicalID, "indice": String(itemIndex), "codigo_salida": String(result.exitCode),
@@ -626,7 +667,7 @@ public actor UniversalDownloadService {
         includeDownloadDate: Bool,
         ffmpeg: URL,
         ffprobe: URL
-    ) async -> PageOriginMetadataResult {
+    ) async throws -> PageOriginMetadataResult {
         var warnings: [String] = []
         var verifiedFiles = Set<URL>()
         let builder = DownloadOriginMetadataCommandBuilder()
@@ -637,6 +678,7 @@ public actor UniversalDownloadService {
                 isDirectory: false
             )
             do {
+                let processErrors = LockedDataCollector(maximumBytes: 1_048_576)
                 let process = try await runner.run(ExternalProcessRequest(
                     executable: ffmpeg,
                     arguments: builder.arguments(
@@ -645,7 +687,8 @@ public actor UniversalDownloadService {
                         origin: origin,
                         includeDownloadDate: includeDownloadDate
                     )
-                ))
+                ), onStderr: { processErrors.append($0) })
+                if !process.succeeded, DownloadErrorClassifier.isDiskFull(stderr: String(decoding: processErrors.data, as: UTF8.self)) { throw DownloadDiskFullError() }
                 guard process.exitCode == 0, fileManager.fileExists(atPath: temporary.path) else {
                     throw NSError(
                         domain: "com.zeuve.universal-downloader.origin-metadata",
@@ -682,6 +725,7 @@ public actor UniversalDownloadService {
                 }
             } catch {
                 try? fileManager.removeItem(at: temporary)
+                if DownloadErrorClassifier.isDiskFull(error) || error is CancellationError { throw error }
                 warnings.append("\(file.lastPathComponent): el vídeo se conserva sin cambios porque no se ha podido incrustar la procedencia: \(error.localizedDescription)")
             }
         }

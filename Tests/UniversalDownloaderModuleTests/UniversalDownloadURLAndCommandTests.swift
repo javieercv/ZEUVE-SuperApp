@@ -39,7 +39,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
                 downloadDirectory: root,
                 temporaryDirectory: root,
                 cookiesFile: nil,
-                proxy: nil
+                proxyConfiguration: nil
             )
             XCTAssertEqual(value(after: "--audio-quality", in: args), bitrate.ytDLPValue)
 
@@ -51,7 +51,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
                 downloadDirectory: root,
                 temporaryDirectory: root,
                 cookiesFile: nil,
-                proxy: nil
+                proxyConfiguration: nil
             )
             XCTAssertFalse(m4aArgs.contains("--audio-quality"))
         }
@@ -78,7 +78,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
         let youtubeArguments = try builder.arguments(
             item: youtube, settings: settings, engines: engines,
             downloadDirectory: root, temporaryDirectory: root,
-            cookiesFile: nil, proxy: nil
+            cookiesFile: nil, proxyConfiguration: nil
         )
         XCTAssertEqual(value(after: "--format", in: youtubeArguments), "bestvideo*+bestaudio/best")
         XCTAssertFalse(youtubeArguments.contains("--extract-audio"))
@@ -89,7 +89,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
         let instagramArguments = try builder.arguments(
             item: instagram, settings: settings, engines: engines,
             downloadDirectory: root, temporaryDirectory: root,
-            cookiesFile: nil, proxy: nil
+            cookiesFile: nil, proxyConfiguration: nil
         )
         XCTAssertEqual(value(after: "--format", in: instagramArguments), "bestvideo*+bestaudio/best")
         XCTAssertFalse(instagramArguments.contains("--extract-audio"))
@@ -122,7 +122,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
             downloadDirectory: root,
             temporaryDirectory: root,
             cookiesFile: nil,
-            proxy: nil
+            proxyConfiguration: nil
         )
         XCTAssertEqual(value(after: "--audio-format", in: arguments), "mp3")
         XCTAssertEqual(value(after: "--audio-quality", in: arguments), "192K")
@@ -227,7 +227,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
             temporaryDirectory: root,
             cookiesFile: nil,
             browserCookies: .brave,
-            proxy: nil
+            proxyConfiguration: nil
         )
         XCTAssertEqual(value(after: "--cookies-from-browser", in: downloadArgs), "brave")
         XCTAssertFalse(downloadArgs.contains("--extractor-args"))
@@ -250,7 +250,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
             downloadDirectory: root,
             temporaryDirectory: root,
             cookiesFile: nil,
-            proxy: nil
+            proxyConfiguration: nil
         )
 
         XCTAssertFalse(arguments.contains { $0.contains("player_client") })
@@ -280,7 +280,9 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
         settings.network.speedLimit = "10m"
         let item = UniversalDownloadItem(canonicalID: "dQw4w9WgXcQ", sourceURL: URL(string: "https://www.youtube.com/watch?v=dQw4w9WgXcQ")!, title: "Título ; rm -rf /")
         let builder = YTDLPDownloadCommandBuilder()
-        let args = try builder.arguments(item: item, settings: settings, engines: engines, downloadDirectory: root, temporaryDirectory: root, cookiesFile: cookies, proxy: "https://proxy.example:8443", proxyCredentials: .init(username: "usuario", password: "secreto"))
+        let config = try DownloadProxyConfiguration.make(proxy: "https://proxy.example:8443", credentials: .init(username: "usuario", password: "secreto"), format: .ytDLP)
+        defer { config?.remove() }
+        let args = try builder.arguments(item: item, settings: settings, engines: engines, downloadDirectory: root, temporaryDirectory: root, cookiesFile: cookies, proxyConfiguration: config?.url)
         XCTAssertTrue(args.contains("--extract-audio"))
         XCTAssertEqual(value(after: "--cache-dir", in: args), engines.cacheDirectory?.path)
         XCTAssertFalse(args.contains("--no-cache-dir"))
@@ -313,7 +315,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
             downloadDirectory: root,
             temporaryDirectory: root,
             cookiesFile: nil,
-            proxy: nil
+            proxyConfiguration: nil
         )
         XCTAssertTrue(args.contains("--no-write-info-json"))
         XCTAssertTrue(args.contains("--no-write-playlist-metafiles"))
@@ -326,7 +328,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
         settings.filenamePreset = .playlistIndexAndTitle
         let item = UniversalDownloadItem(canonicalID: "id123456", sourceURL: URL(string: "https://youtu.be/id123456")!, title: "Vídeo", playlistTitle: "Lista", playlistIndex: 7)
         let root = URL(fileURLWithPath: "/tmp/output")
-        let args = try YTDLPDownloadCommandBuilder().arguments(item: item, settings: settings, engines: engines, downloadDirectory: root, temporaryDirectory: root, cookiesFile: nil, proxy: nil)
+        let args = try YTDLPDownloadCommandBuilder().arguments(item: item, settings: settings, engines: engines, downloadDirectory: root, temporaryDirectory: root, cookiesFile: nil, proxyConfiguration: nil)
         XCTAssertEqual(value(after: "--format", in: args), "137+140")
         XCTAssertTrue(value(after: "--output", in: args)?.hasPrefix("0007 - ") == true)
     }
@@ -375,7 +377,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
             downloadDirectory: root,
             temporaryDirectory: root,
             cookiesFile: nil,
-            proxy: nil
+            proxyConfiguration: nil
         )
 
         XCTAssertEqual(value(after: "--format", in: args), "bestvideo*+bestaudio/best")
@@ -427,7 +429,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
             downloadDirectory: root,
             temporaryDirectory: root,
             cookiesFile: nil,
-            proxy: nil,
+            proxyConfiguration: nil,
             resolvedMedia: reference,
             concurrentFragmentsOverride: 16
         )
@@ -474,7 +476,7 @@ final class UniversalDownloadURLAndCommandTests: XCTestCase {
             downloadDirectory: root,
             temporaryDirectory: root,
             cookiesFile: nil,
-            proxy: nil
+            proxyConfiguration: nil
         )
         XCTAssertEqual(value(after: "--format", in: args), "137+140")
         XCTAssertEqual(value(after: "--merge-output-format", in: args), "mkv")

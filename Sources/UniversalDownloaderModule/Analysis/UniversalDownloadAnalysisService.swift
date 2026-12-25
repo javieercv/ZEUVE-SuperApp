@@ -34,6 +34,7 @@ public actor UniversalDownloadAnalysisService {
         onPlaylistEntry: @escaping @Sendable (DownloadCatalogItem) -> Void = { _ in },
         onProgress: @escaping @Sendable (Int) -> Void = { _ in }
     ) async throws -> DownloadAnalysis {
+        _ = try DownloadPathValidator.validateProxy(proxy)
         let snapshot = AnalysisCatalogSnapshot()
         let limited: Set<UniversalDownloadPlatform> = [.instagram, .tiktok, .x, .tumblr, .threads, .snapchat, .erome, .reddit]
         do {

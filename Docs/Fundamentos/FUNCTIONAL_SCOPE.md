@@ -1,4 +1,4 @@
-# Alcance funcional vigente — ZEUVE 0.22.3.0
+# Alcance funcional vigente — ZEUVE 0.22.4.0
 
 Este documento resume qué ofrece hoy la aplicación. Los detalles y límites de cada módulo viven en `Docs/Modulos/Funcionales/`.
 
@@ -38,7 +38,7 @@ ZEUVE conserva los siete módulos, Inicio, Historial y Ajustes. Las microutilida
 
 No modifica rutas críticas del sistema, no sigue symlinks como archivos ordinarios y no usa red.
 
-## Descargador universal 0.7.9
+## Descargador universal 0.7.10
 
 - Análisis y descarga desde URLs compatibles mediante rutas públicas y motores aprobados.
 - YouTube, Instagram/social y descubrimiento web según las capacidades documentadas.
@@ -57,7 +57,7 @@ No elude DRM, CAPTCHA, paywalls ni controles de acceso. El navegador Playwright 
 
 No usa red ni conserva contenido privado completo en el historial global.
 
-## Conversor universal 0.3.3
+## Conversor universal 0.3.4
 
 - Conversión local de imágenes, audio, vídeo, PDF, texto y datos en las rutas documentadas.
 - FFmpeg/FFprobe para multimedia; APIs nativas cuando corresponda; Pandoc opcional para rutas compatibles cuando está preparado.

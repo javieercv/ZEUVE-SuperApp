@@ -1,16 +1,16 @@
-# Compilación y entrega — ZEUVE 0.22.3.0
+# Compilación y entrega — ZEUVE 0.22.4.0
 
 ## Estado de versión
 
-- ZEUVE: `0.22.3.0` (`VERSION`).
-- Versión visible de desarrollo y marketing: `0.22.3.0`.
-- `MARKETING_VERSION`/`CFBundleShortVersionString` internos Apple: `0.22.3`.
+- ZEUVE: `0.22.4.0` (`VERSION`).
+- Versión visible de desarrollo y marketing: `0.22.4.0`.
+- `MARKETING_VERSION`/`CFBundleShortVersionString` internos Apple: `0.22.4`.
 - Revisión bundle: `0`.
-- Build: `83`.
+- Build: `84`.
 - Plataforma objetivo: macOS 14+ Apple Silicon.
 - Swift 6, SwiftUI/AppKit, Hardened Runtime, sin App Sandbox en esta fase.
 
-Versiones de módulos: Organizador 0.1.7, Descargador 0.7.9, Analizador de chats 0.1.8, Conversor 0.3.3, Comparador 0.1.0, Inspector 0.7.6 y Limpiador 0.1.6.
+Versiones de módulos: Organizador 0.1.7, Descargador 0.7.10, Analizador de chats 0.1.8, Conversor 0.3.4, Comparador 0.1.0, Inspector 0.7.6 y Limpiador 0.1.6.
 
 ## Requisitos
 

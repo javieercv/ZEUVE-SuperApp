@@ -1,4 +1,4 @@
-# Seguridad y privacidad — ZEUVE 0.22.3.0
+# Seguridad y privacidad — ZEUVE 0.22.4.0
 
 ## Principio general
 
@@ -19,6 +19,8 @@ Cookies, tokens, cabeceras privadas y credenciales no deben persistirse en logs,
 Los motores se ejecutan con executable y argumentos separados/validados mediante infraestructura aprobada. Está prohibido usar `/bin/sh` o construir comandos interpolados con datos del usuario. La cancelación debe terminar procesos y grupos sin dejar tareas huérfanas.
 
 ## Motores y firma
+
+La configuración Release no incorpora `com.apple.security.get-task-allow`; `build_macos.sh` rechaza una app final que lo contenga. Los argumentos de los motores son visibles para otros procesos del usuario, así que la dirección y las credenciales del proxy nunca se incluyen en ellos.
 
 `Resources/Engines/engines.json` es la fuente de la instantánea empaquetable actual. Los motores obligatorios son yt-dlp, Deno, FFmpeg, FFprobe, gallery-dl e instaloader-zeuve. Pandoc puede ser opcional. Deno conserva su firma oficial y entitlements JIT; las políticas concretas de firma y verificación están en `Docs/Motores/` y scripts de build.
 
@@ -47,7 +49,7 @@ El Organizador mueve originales porque esa es su función explícita, siempre de
 
 - Logs: diagnósticos mínimos; no URLs firmadas completas, headers, tokens, cookies, listas privadas o contenido sensible.
 - Historial: estado, contadores y metadata operativa mínima; evitar rutas y contenido innecesarios.
-- Ajustes: preferencias técnicas y de UX, no secretos.
+- Ajustes: preferencias técnicas y de UX, no secretos. Un valor ilegible se sustituye por el de fábrica al leerlo; no se borra ni bloquea los demás.
 - Favoritos/presets: configuración reutilizable, no rutas privadas salvo una decisión específica y justificada.
 
 ## Bookmarks y acceso persistente
@@ -70,7 +72,7 @@ Las importaciones deben impedir path traversal, rutas absolutas, colisiones norm
 
 ## Plataforma
 
-La app usa Hardened Runtime. No está dentro de App Sandbox en 0.22.3.0; por ello las protecciones de alcance, validación, permisos internos y UI no pueden delegarse al sandbox.
+La app usa Hardened Runtime. No está dentro de App Sandbox en 0.22.4.0; por ello las protecciones de alcance, validación, permisos internos y UI no pueden delegarse al sandbox.
 
 ## Estado de permisos tras la retirada
 
