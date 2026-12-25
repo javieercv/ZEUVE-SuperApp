@@ -5,12 +5,14 @@ public struct ModuleHistoryPresentation: Sendable, Equatable {
     public let subtitle: String
     public let details: [String]
     public let outputFolder: URL?
+    public let outcome: OperationOutcome?
 
-    public init(title: String, subtitle: String, details: [String] = [], outputFolder: URL? = nil) {
+    public init(title: String, subtitle: String, details: [String] = [], outputFolder: URL? = nil, outcome: OperationOutcome? = nil) {
         self.title = title
         self.subtitle = subtitle
         self.details = details
         self.outputFolder = outputFolder
+        self.outcome = outcome
     }
 }
 

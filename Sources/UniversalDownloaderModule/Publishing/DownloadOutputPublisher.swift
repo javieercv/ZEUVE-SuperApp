@@ -1,4 +1,5 @@
 import Foundation
+import ZEUVECore
 
 public struct DownloadOutputPublisher {
     private let fileManager: FileManager
@@ -51,7 +52,9 @@ public struct DownloadOutputPublisher {
                 }
             }
 
-            let staging = destinationRoot.appendingPathComponent(".zeuve-publish-\(UUID().uuidString)")
+            let ticket = PublicationTemporaryRegistry.shared.reserve(in: destinationRoot, fileManager: fileManager)
+            defer { ticket.close(fileManager: fileManager) }
+            let staging = ticket.url
             let canMoveAtomically = sameVolume(source, destinationRoot)
             do {
                 if canMoveAtomically {

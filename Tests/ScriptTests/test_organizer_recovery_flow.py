@@ -54,7 +54,12 @@ import ZEUVEOperations
         precondition(model.pendingRecoveries.contains { $0.id == one.id })
         try fm.moveItem(at: blocked, to: root.appendingPathComponent("ajeno.txt"))
         model.completion = nil
-        model.recover(model.pendingRecoveries.first { $0.id == one.id }!)
+        // La revisión mira el disco al abrirse, no lo que se vio la última vez.
+        let stale = model.pendingRecoveries.first { $0.id == one.id }!
+        precondition(stale.moved == 0 && stale.conflicts == 1, stale.headline)
+        await model.reviewRecovery(stale)
+        precondition(model.reviewedRecovery?.moved == 1 && model.reviewedRecovery?.conflicts == 0)
+        model.recover(model.reviewedRecovery!)
         try await wait("segunda recuperación") { model.completion != nil && model.canRetry }
         precondition(model.completion!.issues.isEmpty && organized(first) == 0)
         precondition(!model.pendingRecoveries.contains { $0.id == one.id })

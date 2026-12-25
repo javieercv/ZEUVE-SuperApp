@@ -282,8 +282,17 @@ public struct OrganizerHistoryPayload: Codable, Sendable, Equatable {
     public let execution: OrganizerExecutionResult
     public let undoDetails: [String]
     public let undoItems: [OrganizerRestorationItem]?
+    /// Solo en organizaciones que no terminaron y se devolvieron enteras a su sitio.
+    public let interruption: Interruption?
 
-    public init(execution: OrganizerExecutionResult, undoDetails: [String] = [], undoItems: [OrganizerRestorationItem]? = nil) {
+    public struct Interruption: Codable, Sendable, Equatable {
+        public let selected: Int
+        public let reason: String?
+    }
+
+    public init(execution: OrganizerExecutionResult, undoDetails: [String] = [], undoItems: [OrganizerRestorationItem]? = nil,
+                interruption: Interruption? = nil) {
+        self.interruption = interruption
         self.execution = execution
         self.undoDetails = undoDetails
         self.undoItems = undoItems

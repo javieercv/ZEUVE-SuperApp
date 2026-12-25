@@ -14,6 +14,9 @@ public struct UniversalDownloadHistoryPayload: Codable, Sendable, Equatable {
     public let durationSeconds: Double
     public let wasCancelled: Bool
     public let errorReferences: [String]
+    /// Solo lo publicado. Ausente en registros anteriores a 0.22.6.0.
+    public let publishedIDs: [String]?
+    public let unprocessed: Int?
 
     public init(result: UniversalDownloadResult) {
         title = result.items.first?.title ?? "Descarga universal"
@@ -27,6 +30,18 @@ public struct UniversalDownloadHistoryPayload: Codable, Sendable, Equatable {
         durationSeconds = result.finishedAt.timeIntervalSince(result.startedAt)
         wasCancelled = result.wasCancelled
         errorReferences = result.items.compactMap(\.errorReference)
+        publishedIDs = result.items.filter { $0.status == .completed }.map(\.canonicalID)
+        unprocessed = result.outcome.unprocessed
+    }
+
+    /// Los registros antiguos no distinguen qué falló: con fallos no se da nada por descargado.
+    func downloadedIDs(status: OperationStatus) -> [String] {
+        if let publishedIDs { return publishedIDs }
+        return status == .completed && failed == 0 ? canonicalIDs : []
+    }
+
+    public var outcome: OperationOutcome {
+        .init(succeeded: completed, skipped: skipped, failed: failed, unprocessed: unprocessed ?? 0)
     }
 }
 
@@ -37,7 +52,6 @@ public final class UniversalDownloadHistoryService: @unchecked Sendable {
     @discardableResult
     public func save(_ result: UniversalDownloadResult) throws -> OperationHistoryRecord {
         let payload = UniversalDownloadHistoryPayload(result: result)
-        let status: OperationStatus = result.wasCancelled ? .cancelled : (result.failedCount > 0 && result.completedCount == 0 ? .failed : .completed)
         let record = OperationHistoryRecord(
             id: result.id,
             moduleID: universalDownloaderModuleIdentifier,
@@ -51,7 +65,7 @@ public final class UniversalDownloadHistoryService: @unchecked Sendable {
             }(),
             baseFolder: result.outputFolder.path,
             createdAt: result.finishedAt,
-            status: status,
+            status: result.outcome.status,
             undoAvailable: false,
             payload: try JSONEncoder().encode(payload)
         )
@@ -67,9 +81,9 @@ public final class UniversalDownloadHistoryService: @unchecked Sendable {
 
     public func downloadedCanonicalIDs(limit: Int = 1_000) throws -> Set<String> {
         var result = Set<String>()
-        for record in try records(limit: limit) where record.status == .completed {
+        for record in try records(limit: limit) {
             guard let payload = try? JSONDecoder().decode(UniversalDownloadHistoryPayload.self, from: record.payload) else { continue }
-            result.formUnion(payload.canonicalIDs)
+            result.formUnion(payload.downloadedIDs(status: record.status))
         }
         return result
     }
@@ -84,9 +98,11 @@ public struct UniversalDownloadHistoryPresenter: ModuleHistoryPresenter {
         }
         return ModuleHistoryPresentation(
             title: payload.title,
-            subtitle: "\(payload.completed) correctos · \(payload.failed) fallidos · \(payload.skipped) omitidos",
+            subtitle: "\(payload.completed) correctos · \(payload.failed) fallidos · \(payload.skipped) omitidos"
+                + (payload.outcome.unprocessed > 0 ? " · \(payload.outcome.unprocessed) sin procesar" : ""),
             details: [payload.formatSummary] + payload.errorReferences.map { "Referencia: \($0)" },
-            outputFolder: record.baseFolder.map { URL(fileURLWithPath: $0, isDirectory: true) }
+            outputFolder: record.baseFolder.map { URL(fileURLWithPath: $0, isDirectory: true) },
+            outcome: payload.outcome
         )
     }
 }

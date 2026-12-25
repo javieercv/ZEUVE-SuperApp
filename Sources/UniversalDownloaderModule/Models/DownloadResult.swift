@@ -1,4 +1,5 @@
 import Foundation
+import ZEUVECore
 
 public enum DownloadItemResultStatus: String, Codable, Sendable, Equatable {
     case completed
@@ -38,13 +39,18 @@ public struct UniversalDownloadResult: Codable, Sendable, Equatable, Identifiabl
     public let auxiliaryFiles: [URL]
     public let warnings: [String]
     public let wasCancelled: Bool
+    /// Elementos del plan, incluidos los que no llegaron a empezar.
+    public let plannedCount: Int?
 
     public var completedCount: Int { items.filter { $0.status == .completed }.count }
     public var skippedCount: Int { items.filter { $0.status == .skipped }.count }
     public var failedCount: Int { items.filter { $0.status == .failed }.count }
+    public var outcome: OperationOutcome {
+        .init(selected: max(plannedCount ?? items.count, items.count), succeeded: completedCount, skipped: skippedCount, failed: failedCount)
+    }
     public var hasTotalFailure: Bool { !wasCancelled && completedCount == 0 && failedCount > 0 }
 
-    public init(id: UUID, startedAt: Date, finishedAt: Date = Date(), outputFolder: URL, mode: DownloadMode, formatSummary: String, items: [UniversalDownloadItemResult], auxiliaryFiles: [URL] = [], warnings: [String] = [], wasCancelled: Bool) {
+    public init(id: UUID, startedAt: Date, finishedAt: Date = Date(), outputFolder: URL, mode: DownloadMode, formatSummary: String, items: [UniversalDownloadItemResult], auxiliaryFiles: [URL] = [], warnings: [String] = [], wasCancelled: Bool, plannedCount: Int? = nil) {
         self.id = id
         self.startedAt = startedAt
         self.finishedAt = finishedAt
@@ -55,5 +61,6 @@ public struct UniversalDownloadResult: Codable, Sendable, Equatable, Identifiabl
         self.auxiliaryFiles = auxiliaryFiles
         self.warnings = warnings
         self.wasCancelled = wasCancelled
+        self.plannedCount = plannedCount
     }
 }

@@ -26,7 +26,8 @@ public final class GlobalHistoryService: @unchecked Sendable {
             if let value = (presenter as? any ModuleHistorySummaryPresenter)?.summary(for: record) { return value }
             let value = presenter.presentation(for: record)
             return OperationHistorySummary(title: value.title, subtitle: value.subtitle,
-                                           details: value.details, outputFolder: value.outputFolder)
+                                           details: value.details, outputFolder: value.outputFolder,
+                                           outcome: value.outcome)
         }
         return records.compactMap { record in
             let manifest = manifestByID[record.moduleID]
@@ -36,7 +37,8 @@ public final class GlobalHistoryService: @unchecked Sendable {
                 moduleName: manifest?.name ?? record.moduleID,
                 moduleIcon: manifest?.presentation.systemImage ?? "puzzlepiece.extension",
                 presentation: ModuleHistoryPresentation(title: summary.title, subtitle: summary.subtitle,
-                                                        details: summary.details, outputFolder: summary.outputFolder)
+                                                        details: summary.details, outputFolder: summary.outputFolder,
+                                                        outcome: summary.outcome)
             )
         }
     }

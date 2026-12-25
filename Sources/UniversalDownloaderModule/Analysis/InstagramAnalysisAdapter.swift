@@ -27,6 +27,8 @@ struct InstagramAnalysisAdapter: Sendable {
         engines: DownloadEnginePaths,
         cookiesFile: URL?,
         cookieHeaderFile: URL?,
+        proxy: String?,
+        proxyCredentials: DownloadProxyCredentials?,
         timeoutSeconds: Int = 20
     ) async throws -> InstagramDirectAnalysisAdapterResult {
         guard let executable = engines.instagramCatalog else {
@@ -41,7 +43,10 @@ struct InstagramAnalysisAdapter: Sendable {
         let stdout = LockedDataCollector(maximumBytes: 32 * 1_048_576)
         let stderr = LockedDataCollector(maximumBytes: 1_048_576)
         let process = try await runner.run(
-            ExternalProcessRequest(executable: executable, arguments: arguments),
+            ExternalProcessRequest(
+                executable: executable, arguments: arguments,
+                environment: try DownloadProxyConfiguration.environment(proxy: proxy, credentials: proxyCredentials)
+            ),
             onStdout: { stdout.append($0) },
             onStderr: { stderr.append($0) }
         )
@@ -58,6 +63,8 @@ struct InstagramAnalysisAdapter: Sendable {
         engines: DownloadEnginePaths,
         cookiesFile: URL?,
         cookieHeaderFile: URL?,
+        proxy: String?,
+        proxyCredentials: DownloadProxyCredentials?,
         limit: Int,
         cursor: String?,
         timeoutSeconds: Int = 20,
@@ -81,7 +88,10 @@ struct InstagramAnalysisAdapter: Sendable {
         let stderr = LockedDataCollector(maximumBytes: 1_048_576)
         let decoder = IncrementalLineDecoder(maximumBufferedBytes: 4_194_304)
         let process = try await runner.run(
-            ExternalProcessRequest(executable: executable, arguments: arguments),
+            ExternalProcessRequest(
+                executable: executable, arguments: arguments,
+                environment: try DownloadProxyConfiguration.environment(proxy: proxy, credentials: proxyCredentials)
+            ),
             onStdout: { [parser] data in
                 stdout.append(data)
                 guard let lines = try? decoder.append(data) else { return }

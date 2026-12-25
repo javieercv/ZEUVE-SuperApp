@@ -1,8 +1,8 @@
-# Limpiador 0.1.6 — ZEUVE 0.22.5.0
+# Limpiador 0.1.7 — ZEUVE 0.22.6.0
 
 ## Estado
 
-`CleanerModule` 0.1.6 forma parte de ZEUVE como módulo built-in, local y sin red. Su identificador estable es `com.zeuve.cleaner`, su ZEUVE mínimo declarado es `0.20.0` y su categoría visible es **Sistema**. El módulo se incorporó en ZEUVE 0.20.0.0.
+`CleanerModule` 0.1.7 forma parte de ZEUVE como módulo built-in, local y sin red. Su identificador estable es `com.zeuve.cleaner`, su ZEUVE mínimo declarado es `0.20.0` y su categoría visible es **Sistema**. El módulo se incorporó en ZEUVE 0.20.0.0.
 
 ## Objetivo
 
@@ -42,6 +42,8 @@ Tanto en el análisis general como al desinstalar se cuentan todas las aplicacio
 
 `Preferences`, `Application Support`, `Containers`, `Group Containers` y scripts/datos persistentes no se preseleccionan aunque la asociación sea alta.
 
+Un elemento de inicio cuyo programa está en un disco desconectado se muestra como aplicación no disponible, con confianza baja, y no se puede seleccionar.
+
 ## Limpieza regenerable
 
 La selección automática segura se limita a categorías regenerables con asociación alta, riesgo bajo y sin guardas. Incluye cachés/logs compatibles y datos regenerables de Xcode. `Archives` de Xcode no se escanea como caché y no se autoselecciona.
@@ -50,7 +52,7 @@ Los instaladores `.dmg`, `.pkg` y `.xip` se detectan inicialmente en `~/Download
 
 ## Desinstalación
 
-`Analizar desinstalación` no modifica archivos. La `.app` permanece disponible durante el análisis para conservar evidencia. Si está abierta se ofrece terminación normal mediante `NSWorkspace`; V1 no usa `kill -9`.
+`Analizar desinstalación` no modifica archivos, trabaja fuera del hilo principal y se puede cancelar sin perder el análisis anterior. La `.app` permanece disponible durante el análisis para conservar evidencia. Si está abierta se ofrece terminación normal mediante `NSWorkspace`; V1 no usa `kill -9`.
 
 Si existe un desinstalador oficial relacionado se ofrece abrirlo. ZEUVE no introduce credenciales ni obtiene privilegios. Después puede reanalizarse el estado.
 
@@ -68,7 +70,7 @@ Al abrir el Limpiador, Deshacer se reconstruye desde las operaciones persistidas
 
 El Undo solo restaura cuando el objeto sigue verificable y la ruta original está libre. Nunca sobrescribe silenciosamente un objeto nuevo. Una restauración parcial mantiene los elementos pendientes para otro intento. Si los archivos se restauran pero falla la actualización secundaria del historial global, la restauración sigue siendo válida y se muestra una advertencia; no se revierte el filesystem. El borrado permanente es opt-in, requiere confirmación en UI y no ofrece Undo.
 
-La confirmación previa enumera las rutas seleccionadas, cantidad, tamaño y modo de eliminación. El resultado distingue eliminados, omitidos y fallidos con detalle por elemento. Tras ejecutar se actualiza el análisis y se deja la nueva selección vacía; «Deshacer» solo aparece si hubo al menos un movimiento recuperable a Papelera.
+La confirmación previa enumera las rutas seleccionadas, cantidad, tamaño y modo de eliminación. El resultado distingue eliminados, omitidos, fallidos y sin procesar con detalle por elemento; al cancelar indica cuántos se retiraron y cuántos quedaron. Una restauración detenida se continúa con «Deshacer». Tras ejecutar se actualiza el análisis y se deja la nueva selección vacía; «Deshacer» solo aparece si hubo al menos un movimiento recuperable a Papelera.
 
 «Conservar» desmarca y bloquea el elemento inmediatamente; la decisión persistida se vuelve a comprobar al ejecutar. Si no se puede registrar Deshacer después de mover a Papelera, se intenta devolver el elemento a su ruta original; si no es posible, el resultado informa del movimiento real y de la restauración manual. Un fallo al guardar el historial global se muestra como aviso sin ocultar una operación de archivos ya completada.
 

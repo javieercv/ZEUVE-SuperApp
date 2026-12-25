@@ -59,11 +59,36 @@ public final class OrganizerHistoryService: @unchecked Sendable {
 
     public static func summary(_ payload: OrganizerHistoryPayload) -> OperationHistorySummary {
         let execution = payload.execution
+        if let interruption = payload.interruption {
+            return OperationHistorySummary(title: execution.baseFolder.lastPathComponent,
+                subtitle: "Los archivos siguen en su sitio original",
+                details: interruption.reason.map { ["Causa: \($0)"] } ?? [], outputFolder: execution.baseFolder,
+                outcome: interruption.reason == nil
+                    ? .init(succeeded: 0, unprocessed: interruption.selected)
+                    : .init(succeeded: 0, failed: interruption.selected))
+        }
         return OperationHistorySummary(title: execution.baseFolder.lastPathComponent,
             subtitle: "\(execution.moved) archivos organizados", details: Array(payload.undoDetails.prefix(5)),
             outputFolder: execution.baseFolder,
             counts: ["moved": execution.moved, "skipped": execution.skipped, "renamed": execution.renamed,
-                     "folders": execution.createdDirectories.count, "undoIssues": payload.undoDetails.count])
+                     "folders": execution.createdDirectories.count, "undoIssues": payload.undoDetails.count],
+            outcome: .init(succeeded: execution.moved, skipped: execution.skipped))
+    }
+
+    /// Deja constancia de una organización que falló o se canceló sin mover nada al final.
+    /// Si quedaron archivos fuera de su sitio manda el diario de recuperación, no este registro.
+    public func saveInterrupted(id: UUID, baseFolder: URL, selected: Int, startedAt: Date, reason: String?) throws {
+        let journal = try journalRepository()
+        let lease = try journal.acquire(id: id)
+        defer { withExtendedLifetime(lease) {} }
+        guard try repository.record(id: id) == nil, try journal.record(id: id) == nil else { return }
+        let payload = OrganizerHistoryPayload(
+            execution: .init(operationID: id, baseFolder: baseFolder, moved: 0, skipped: 0, renamed: 0,
+                             createdDirectories: [], operations: [], startedAt: startedAt, finishedAt: Date()),
+            interruption: .init(selected: selected, reason: reason))
+        try repository.add(OperationHistoryRecord(id: id, moduleID: organizerModuleIdentifier, kind: "organize",
+            baseFolder: baseFolder.path, status: reason == nil ? .cancelled : .failed, undoAvailable: false,
+            payload: try JSONEncoder().encode(payload), summary: Self.summary(payload)))
     }
 
     static func record(for execution: OrganizerExecutionResult) throws -> OperationHistoryRecord {

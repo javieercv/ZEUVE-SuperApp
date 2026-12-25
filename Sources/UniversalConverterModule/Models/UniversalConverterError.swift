@@ -21,6 +21,7 @@ public enum UniversalConverterError: LocalizedError, Equatable {
     case sourceChanged(String)
     case sourceMissing(String)
     case outputConflict(String)
+    case previousResultPreserved(String, String)
     case overwriteNotConfirmed
     case insufficientDiskSpace(required: Int64, available: Int64)
     case engineUnavailable(String)
@@ -54,6 +55,7 @@ public enum UniversalConverterError: LocalizedError, Equatable {
         case .corruptFile(let name): return "«\(name)» está dañado o su contenido no puede leerse de forma fiable."
         case .sourceChanged(let name): return "«\(name)» ha cambiado desde que se preparó la vista previa. Vuelve a analizarlo."
         case .sourceMissing(let name): return "Ya no se encuentra «\(name)»."
+        case .previousResultPreserved(let path, let reason): return "No se ha podido reemplazar el resultado. La versión anterior está a salvo, pero oculta, en «\(path)». Causa: \(reason)"
         case .outputConflict(let name): return "Ya existe un resultado llamado «\(name)»."
         case .overwriteNotConfirmed: return "El reemplazo no se ha confirmado expresamente."
         case .insufficientDiskSpace(let required, let available):

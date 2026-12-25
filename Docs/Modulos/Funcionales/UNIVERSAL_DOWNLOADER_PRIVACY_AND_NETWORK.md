@@ -1,4 +1,4 @@
-# Privacidad y red del Descargador universal 0.7.10
+# Privacidad y red del Descargador universal 0.7.11
 
 ## Entrada rápida desde el navegador
 
@@ -42,6 +42,8 @@ Los dos motores sociales empaquetados con PyInstaller reciben una autorización 
 
 - Opcional y limitado a la operación actual. Exige protocolo, dirección y puerto; si algo falta o no es válido, ZEUVE avisa y no conecta.
 - yt-dlp y gallery-dl lo leen de un archivo 0600 dentro de un directorio 0700 propio, que se elimina al terminar, fallar o cancelar. Los restos de un cierre inesperado se retiran en un uso posterior, pasadas 24 horas.
+- El motor de Instagram (perfiles y publicaciones públicas) lo recibe en su entorno de ejecución. Las descargas directas, el análisis de páginas y la búsqueda histórica de fotos de perfil también lo usan.
+- En HTTPS, las credenciales solo responden al túnel del proxy. En HTTP sin cifrar viajan en la petición que recibe el proxy, como exige ese protocolo.
 - Ni la dirección ni las credenciales aparecen en los argumentos de los procesos, los registros o el historial.
 
 ## Lectura de páginas

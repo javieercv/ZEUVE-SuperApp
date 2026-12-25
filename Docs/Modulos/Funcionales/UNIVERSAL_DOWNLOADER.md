@@ -1,4 +1,4 @@
-# Descargador universal 0.7.10 — ZEUVE 0.22.5.0
+# Descargador universal 0.7.11 — ZEUVE 0.22.6.0
 
 ## Identidad
 
@@ -250,6 +250,10 @@ La versión incluida dentro de la aplicación no se modifica. Puede restaurarse 
 - `instaloader-zeuve 4.16.1-zeuve.1` añade la resolución directa anónima de publicaciones, Reels y sidecars completos sobre Instaloader 4.16.1.
 - La sesión sigue siendo obligatoria para perfiles privados sin acceso, stories, destacadas y enlaces concretos que Instagram proteja expresamente.
 - Los registros indican solo si se aportó y validó una sesión, el motor, el fallback y las secciones restringidas; nunca guardan cookies, tokens ni el usuario de la cuenta iniciada.
+
+## Elementos ya descargados
+
+El historial anota como descargados solo los elementos publicados de verdad, también si la operación se cancela a medias. Los registros anteriores a 0.7.11 con fallos u omisiones no se tienen en cuenta, porque no distinguían cuáles se publicaron. «Ya descargado» sigue siendo una sugerencia y nunca impide descargar.
 
 ## Persistencia secundaria del historial
 

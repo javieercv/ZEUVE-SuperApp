@@ -63,9 +63,9 @@ struct UniversalDownloaderCompletionView: View {
     }
 
     private var completionTitle: String {
-        if result.wasCancelled { return "Descarga cancelada" }
+        if result.wasCancelled { return result.outcome.statusText() }
         if result.hasTotalFailure { return "La descarga ha fallado" }
-        if result.failedCount > 0 { return "Descarga completada con errores" }
+        if result.failedCount > 0 { return result.outcome.statusText() }
         return "Descarga completada"
     }
 }

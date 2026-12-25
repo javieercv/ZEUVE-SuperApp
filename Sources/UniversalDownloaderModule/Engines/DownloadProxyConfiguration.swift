@@ -26,6 +26,16 @@ final class DownloadProxyConfiguration: Sendable {
         return value
     }
 
+    /// El motor de Instagram solo admite el proxy por su entorno. Como el archivo privado,
+    /// solo lo pueden leer procesos del mismo usuario; nunca aparece en los argumentos.
+    static func environment(proxy: String?, credentials: DownloadProxyCredentials?) throws -> [String: String] {
+        guard let value = try proxyURL(proxy, credentials: credentials) else { return [:] }
+        return [
+            "HTTP_PROXY": value, "http_proxy": value, "HTTPS_PROXY": value, "https_proxy": value,
+            "ALL_PROXY": value, "all_proxy": value, "NO_PROXY": "", "no_proxy": "",
+        ]
+    }
+
     static func make(proxy: String?, credentials: DownloadProxyCredentials?, format: Format, parent: URL? = nil) throws -> DownloadProxyConfiguration? {
         guard let value = try proxyURL(proxy, credentials: credentials) else { return nil }
         return try DownloadProxyConfiguration(value: value, format: format, parent: parent)

@@ -25,6 +25,10 @@ public struct UniversalConverterHistoryPayload: Codable, Sendable, Equatable {
     public let recipe: ConverterOperationOptions
     public let warnings: [String]
 
+    public var outcome: OperationOutcome {
+        .init(succeeded: completed, skipped: skipped, failed: failed, unprocessed: cancelled)
+    }
+
     public init(result: UniversalConverterResult, plan: ConversionPlan) {
         operation = plan.options.operation.displayName
         operationID = plan.options.operation.rawValue
@@ -60,14 +64,13 @@ public final class UniversalConverterHistoryService: @unchecked Sendable {
     @discardableResult
     public func save(_ result: UniversalConverterResult, plan: ConversionPlan) throws -> OperationHistoryRecord {
         let payload = UniversalConverterHistoryPayload(result: result, plan: plan)
-        let status: OperationStatus = result.cancelledCount > 0 ? .cancelled : (result.failedCount > 0 && result.completedCount == 0 ? .failed : .completed)
         let record = OperationHistoryRecord(
             id: result.operationID,
             moduleID: universalConverterModuleIdentifier,
             kind: plan.options.operation.rawValue,
             baseFolder: plan.options.saveOutputPathsInHistory ? result.outputFolder.path : nil,
             createdAt: result.finishedAt,
-            status: status,
+            status: result.outcome.status,
             undoAvailable: false,
             payload: try JSONEncoder().encode(payload)
         )
@@ -88,7 +91,8 @@ public struct UniversalConverterHistoryPresenter: ModuleHistoryPresenter {
         let engines = payload.engineKinds.map(\.rawValue).joined(separator: ", ")
         return ModuleHistoryPresentation(
             title: payload.operation,
-            subtitle: "\(payload.completed) correctos · \(payload.failed) fallidos · \(payload.skipped) omitidos",
+            subtitle: "\(payload.completed) correctos · \(payload.failed) fallidos · \(payload.skipped) omitidos"
+                + (payload.cancelled > 0 ? " · \(payload.cancelled) sin procesar" : ""),
             details: [
                 sources.isEmpty ? nil : "Entradas: \(sources)",
                 payload.targetFormat.map { "Salida: \($0.displayName)" },
@@ -98,7 +102,8 @@ public struct UniversalConverterHistoryPresenter: ModuleHistoryPresenter {
                 "\(payload.generated) resultados",
                 String(format: "Duración: %.1f s", payload.durationSeconds),
             ].compactMap { $0 },
-            outputFolder: record.baseFolder.map { URL(fileURLWithPath: $0, isDirectory: true) }
+            outputFolder: record.baseFolder.map { URL(fileURLWithPath: $0, isDirectory: true) },
+            outcome: payload.outcome
         )
     }
 }

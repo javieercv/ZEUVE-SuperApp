@@ -116,7 +116,7 @@ public struct VisibleFrameOutputCoordinator: Sendable {
         if fileManager.fileExists(atPath: destination.path) {
             switch session.conflictPolicy {
             case .replaceConfirmed:
-                try replaceDirectory(at: destination, with: session.workingURL, fileManager: fileManager)
+                try ConverterSafeReplacement.replace(destination, with: session.workingURL, fileManager: fileManager)
             case .renameAutomatically:
                 destination = try automaticRename(destination, fileManager: fileManager, protectedPaths: protectedCanonicalPaths)
                 try fileManager.moveItem(at: session.workingURL, to: destination)
@@ -199,20 +199,6 @@ public struct VisibleFrameOutputCoordinator: Sendable {
             if !fileManager.fileExists(atPath: candidate.path) { return candidate }
         }
         throw UniversalConverterError.outputConflict(preferred.lastPathComponent)
-    }
-
-    private func replaceDirectory(at destination: URL, with replacement: URL, fileManager: FileManager) throws {
-        let parent = destination.deletingLastPathComponent()
-        let backup = parent.appendingPathComponent(".zeuve-backup-\(UUID().uuidString)", isDirectory: true)
-        try fileManager.moveItem(at: destination, to: backup)
-        do {
-            try fileManager.moveItem(at: replacement, to: destination)
-            try? fileManager.removeItem(at: backup)
-        } catch {
-            if fileManager.fileExists(atPath: destination.path) { try? fileManager.removeItem(at: destination) }
-            try? fileManager.moveItem(at: backup, to: destination)
-            throw error
-        }
     }
 
     private func canonicalPath(_ url: URL) -> String {

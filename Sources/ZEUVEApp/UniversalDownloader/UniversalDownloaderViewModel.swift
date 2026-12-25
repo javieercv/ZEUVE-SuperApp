@@ -1222,10 +1222,15 @@ final class UniversalDownloaderViewModel: ObservableObject {
         archivedProfilePictures = []
         archiveSearchMessage = "La búsqueda histórica consulta archivos web públicos y puede no encontrar ninguna fotografía."
         archiveSearchInProgress = true
+        let proxy = proxyEnabled ? proxyAddress : nil
+        let credentials = proxyEnabled && !proxyUsername.isEmpty
+            ? DownloadProxyCredentials(username: proxyUsername, password: proxyPassword) : nil
         Task { [weak self] in
             guard let self else { return }
             do {
-                let results = try await InstagramProfilePictureArchiveService().searchInstagramProfile(username: username)
+                let results = try await InstagramProfilePictureArchiveService().searchInstagramProfile(
+                    username: username, proxy: proxy, proxyCredentials: credentials
+                )
                 self.archivedProfilePictures = results
                 self.archiveSearchMessage = "Se han encontrado \(results.count) referencias archivadas. Revisa la fecha y la fuente antes de descargar."
             } catch {

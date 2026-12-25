@@ -1,4 +1,5 @@
 import Foundation
+import ZEUVECore
 
 public struct MultimediaOutputPublisher: Sendable {
     private let names: MultimediaFilenamePolicy
@@ -14,8 +15,9 @@ public struct MultimediaOutputPublisher: Sendable {
         guard !protected.contains(MultimediaFilenamePolicy.canonical(destination)) else { throw MultimediaInspectorError.outputMatchesOriginal }
         let values = try temporary.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
         guard values.isRegularFile == true, values.isSymbolicLink != true, (values.fileSize ?? 0) > 0 else { throw MultimediaInspectorError.invalidOutput("el resultado temporal está vacío") }
-        let staging = parent.appendingPathComponent(".zeuve-publish-\(UUID().uuidString)", isDirectory: false)
-        defer { try? fileManager.removeItem(at: staging) }
+        let ticket = PublicationTemporaryRegistry.shared.reserve(in: parent, fileManager: fileManager)
+        let staging = ticket.url
+        defer { try? fileManager.removeItem(at: staging); ticket.close(fileManager: fileManager) }
         try fileManager.copyItem(at: temporary, to: staging)
         guard !fileManager.fileExists(atPath: destination.path) else { throw MultimediaInspectorError.invalidOutput("el destino cambió durante la publicación") }
         try fileManager.moveItem(at: staging, to: destination)

@@ -273,6 +273,10 @@ public struct MultimediaBatchRunSummary: Sendable, Equatable {
         self.spectrogramsGenerated = spectrogramsGenerated
         self.durationSeconds = durationSeconds
     }
+
+    public var outcome: OperationOutcome {
+        .init(selected: total, succeeded: completed + warnings, skipped: skipped, failed: failed)
+    }
 }
 
 public enum MultimediaBatchProcessOutcome: Sendable {

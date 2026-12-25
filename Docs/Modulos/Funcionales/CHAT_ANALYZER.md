@@ -1,10 +1,10 @@
-# Analizador de chats 0.1.8 — ZEUVE 0.22.5.0
+# Analizador de chats 0.1.9 — ZEUVE 0.22.6.0
 
 ## Identidad
 
 - Nombre visible: `Analizador de chats`.
 - Identificador: `com.zeuve.chat-analyzer`.
-- Versión del módulo: `0.1.8`.
+- Versión del módulo: `0.1.9`.
 - ZEUVE mínimo declarado: `0.5.0`.
 - Tecnología: Swift 6 y SwiftUI.
 - Modo: módulo oficial `builtIn`.
@@ -248,6 +248,8 @@ La búsqueda conserva las opciones aprobadas de frase, palabras, mayúsculas, di
 ## Fallo exclusivo de historial
 
 El análisis completado no se invalida si falla únicamente su registro en el historial local. La sesión y los resultados permanecen disponibles, se muestra un aviso y el registro técnico del fallo se limita al tipo de error, sin mensajes, participantes, consultas, rutas ni contenido de las conversaciones. `OperationCoordinator` se libera igualmente.
+
+Si el análisis falla y tampoco se puede guardar ese fallo en el historial, también se avisa.
 
 ## Organización interna de fuentes — Fase 4
 

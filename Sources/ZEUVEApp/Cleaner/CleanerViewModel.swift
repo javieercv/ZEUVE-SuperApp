@@ -28,12 +28,12 @@ final class CleanerViewModel: ObservableObject {
     private let analysisService: CleanerAnalysisService
     private let executionService: CleanerExecutionService
     private let undoService: CleanerUndoService?
-    private let uninstallAnalyzer: CleanerUninstallAnalyzer
     private let identityProvider: SystemCleanerAppIdentityProvider
     private let storageScanner = CleanerStorageScanner()
     private let repositoryInitializationError: String?
     private var isShuttingDown = false
     private var spaceScanTask: Task<CleanerStorageNode?, Never>?
+    private var backgroundCancellation: (@Sendable () -> Void)?
 
     init(coordinator: OperationCoordinator, storage: StorageContainer?) {
         self.coordinator = coordinator
@@ -61,7 +61,6 @@ final class CleanerViewModel: ObservableObject {
         } else {
             self.undoService = nil
         }
-        self.uninstallAnalyzer = CleanerUninstallAnalyzer()
         self.spaceRoot = FileManager.default.homeDirectoryForCurrentUser
         if let repo {
             do { self.conservedPaths = try repo.keptPaths().sorted() }
@@ -109,6 +108,7 @@ final class CleanerViewModel: ObservableObject {
     func cancel() { Task { await requestCancellation() } }
     private func requestCancellation() async {
         spaceScanTask?.cancel()
+        backgroundCancellation?()
         if let current = await coordinator.current(), current.moduleID == cleanerModuleIdentifier {
             try? await coordinator.requestCancellation(id: current.id)
         }
@@ -174,7 +174,26 @@ final class CleanerViewModel: ObservableObject {
         } catch { errorMessage = error.localizedDescription }
     }
 
-    func analyzeUninstall(_ application: CleanerAppInventoryItem, preservingResult: Bool = false) {
+    /// Medir el paquete y buscar sus elementos puede tardar: nunca en el hilo principal.
+    func analyzeUninstall(_ application: CleanerAppInventoryItem, preservingResult: Bool = false) async {
+        await analyzeUninstall(preservingResult: preservingResult) { application }
+    }
+
+    func analyzeDroppedApplication(_ url: URL) async {
+        await analyzeUninstall(preservingResult: false) { try Self.inventoryItem(at: url) }
+    }
+
+    nonisolated private static func inventoryItem(at url: URL) throws -> CleanerAppInventoryItem {
+        guard let identity = SystemCleanerAppIdentityProvider().identity(for: url) else { throw CleanerInvalidApplication() }
+        let size = CleanerFileInspection.recursiveSize(at: url, shouldCancel: { Task.isCancelled }).logical
+        try Task.checkCancellation()
+        return CleanerAppInventoryItem(identity: identity, logicalSize: size)
+    }
+
+    private func analyzeUninstall(
+        preservingResult: Bool, application: @escaping @Sendable () throws -> CleanerAppInventoryItem
+    ) async {
+        guard !isShuttingDown, !isBusy else { return }
         if !preservingResult { resultMessage = nil; executionSummary = nil }
         guard let repository else {
             errorMessage = repositoryInitializationError ?? "La persistencia del Limpiador no está disponible."
@@ -182,26 +201,45 @@ final class CleanerViewModel: ObservableObject {
             plan = .init(candidates: [])
             return
         }
+        isBusy = true
+        defer { isBusy = false }
+        let safeSelection = preferences.safeSelectionEnabled
         do {
-            let historical = try repository.loadInventory()
-            let kept = try repository.keptPaths()
-            let output = uninstallAnalyzer.analyze(application: application, historicalApps: historical, keptPaths: kept, safeSelection: preferences.safeSelectionEnabled)
+            let output = try await runInBackground(name: "Analizando desinstalación") {
+                let item = try application()
+                let historical = try repository.loadInventory()
+                let kept = try repository.keptPaths()
+                let output = CleanerUninstallAnalyzer().analyze(
+                    application: item, historicalApps: historical, keptPaths: kept, safeSelection: safeSelection
+                )
+                try Task.checkCancellation()
+                return output
+            }
             uninstallAnalysis = output
             plan = output.plan
+        } catch is CancellationError {
+            // Cancelar conserva lo que ya estaba en pantalla.
+            if !preservingResult { resultMessage = "Análisis de la aplicación cancelado." }
+        } catch let error as CleanerInvalidApplication {
+            errorMessage = error.localizedDescription
         } catch {
-            errorMessage = "No se pudo cargar la persistencia del Limpiador: \(error.localizedDescription)"
+            errorMessage = "No se pudo analizar la aplicación: \(error.localizedDescription)"
             uninstallAnalysis = nil
             plan = .init(candidates: [])
         }
     }
 
-    func analyzeDroppedApplication(_ url: URL) {
-        guard let identity = identityProvider.identity(for: url) else {
-            errorMessage = "El elemento soltado no es un bundle .app válido."
-            return
-        }
-        let size = CleanerFileInspection.recursiveSize(at: url).logical
-        analyzeUninstall(CleanerAppInventoryItem(identity: identity, logicalSize: size))
+    /// Ejecuta trabajo de disco fuera del hilo principal, visible y cancelable en el coordinador.
+    private func runInBackground<T: Sendable>(name: String, _ work: @escaping @Sendable () throws -> T) async throws -> T {
+        let operationID = try await coordinator.begin(moduleID: cleanerModuleIdentifier, name: name)
+        let task = Task.detached(priority: .userInitiated) { try work() }
+        backgroundCancellation = { task.cancel() }
+        let result = await task.result
+        backgroundCancellation = nil
+        let cancelled = await coordinator.shouldCancel(id: operationID)
+        try? await coordinator.finish(id: operationID)
+        if cancelled || isShuttingDown { throw CancellationError() }
+        return try result.get()
     }
 
     func closeApplicationAndReanalyze() {
@@ -210,7 +248,9 @@ final class CleanerViewModel: ObservableObject {
         apps.forEach { _ = $0.terminate() }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(700))
-            self.analyzeUninstall(uninstallAnalysis.application)
+            // Si mientras tanto se eligió otra cosa, este resultado ya no corresponde.
+            guard self.uninstallAnalysis?.application.id == uninstallAnalysis.application.id else { return }
+            await self.analyzeUninstall(uninstallAnalysis.application)
         }
     }
 
@@ -228,7 +268,7 @@ final class CleanerViewModel: ObservableObject {
             let summary = output.summary
             if output.undoAvailable && undoService != nil { lastHistoryID = output.historyID }
             executionSummary = summary
-            resultMessage = "\(summary.removedCount) eliminados · \(summary.skippedCount) omitidos · \(summary.failedCount) fallidos."
+            resultMessage = "\(summary.outcome.statusText(succeededWord: ("retirado", "retirados"))). \(CleanerExecutionSummary.text(summary.outcome))."
             if let warning = output.historyWarning { resultMessage = "\(resultMessage ?? "") \(warning)" }
             plan = CleanerRemovalPlan(candidates: [])
             analysis = nil
@@ -239,10 +279,8 @@ final class CleanerViewModel: ObservableObject {
         isBusy = false
         await refreshUndoAvailability()
         guard errorMessage == nil else { return }
-        if let applicationURL, FileManager.default.fileExists(atPath: applicationURL.path),
-           let identity = identityProvider.identity(for: applicationURL) {
-            let item = CleanerAppInventoryItem(identity: identity, logicalSize: CleanerFileInspection.recursiveSize(at: applicationURL).logical)
-            analyzeUninstall(item, preservingResult: true)
+        if let applicationURL, FileManager.default.fileExists(atPath: applicationURL.path) {
+            await analyzeUninstall(preservingResult: true) { try Self.inventoryItem(at: applicationURL) }
             deselectAll()
         } else {
             await analyze(preservingResult: true)
@@ -255,7 +293,11 @@ final class CleanerViewModel: ObservableObject {
         do {
             let output = try await undoService.undo(historyID: historyID)
             let summary = output.summary
-            resultMessage = "\(summary.restoredCount) elementos restaurados; \(summary.skippedCount + summary.failedCount) no se pudieron restaurar."
+            let missed = summary.skippedCount + summary.failedCount
+            resultMessage = summary.unprocessedCount > 0
+                ? "Restauración detenida: \(summary.restoredCount) restaurados, \(summary.unprocessedCount) sin procesar. Pulsa Deshacer para continuar."
+                : "\(summary.restoredCount) elementos restaurados; \(missed) no se pudieron restaurar."
+            if summary.unprocessedCount > 0, missed > 0 { resultMessage = "\(resultMessage ?? "") \(missed) no se pudieron restaurar." }
             if let warning = output.historyWarning { resultMessage = "\(resultMessage ?? "") \(warning)" }
             executionSummary = nil
             lastHistoryID = try await undoService.latestRecoverableHistoryID()
@@ -309,16 +351,27 @@ final class CleanerViewModel: ObservableObject {
     }
 
     func locateApplication(for candidate: CleanerCandidate, at url: URL) async {
+        guard !isShuttingDown, !isBusy else { return }
         guard let identity = identityProvider.identity(for: url) else { errorMessage = "La ruta seleccionada no contiene una aplicación válida."; return }
         if let expected = candidate.associatedBundleID, identity.bundleID != expected {
             errorMessage = "La aplicación seleccionada no coincide con el Bundle ID esperado (\(expected))."; return
         }
+        isBusy = true
         do {
-            let item = CleanerAppInventoryItem(identity: identity, logicalSize: CleanerFileInspection.recursiveSize(at: url).logical)
-            try repository?.upsertInventory([item])
-            resultMessage = "Ubicación de la aplicación actualizada."
+            let repository = self.repository
+            try await runInBackground(name: "Comprobando la aplicación") {
+                try repository?.upsertInventory([try Self.inventoryItem(at: url)])
+            }
+            isBusy = false
             await analyze()
-        } catch { errorMessage = error.localizedDescription }
+            if errorMessage == nil { resultMessage = "Ubicación de la aplicación actualizada." }
+        } catch is CancellationError {
+            isBusy = false
+            resultMessage = "Comprobación cancelada."
+        } catch {
+            isBusy = false
+            errorMessage = error.localizedDescription
+        }
     }
 
     func clearInventoryHistory() {
@@ -367,4 +420,8 @@ final class CleanerViewModel: ObservableObject {
         guard node.logicalSize >= minimum || !children.isEmpty else { return nil }
         return CleanerStorageNode(url: node.url, logicalSize: node.logicalSize, allocatedSize: node.allocatedSize, isDirectory: node.isDirectory, children: children)
     }
+}
+
+private struct CleanerInvalidApplication: LocalizedError {
+    var errorDescription: String? { "El elemento soltado no es un bundle .app válido." }
 }

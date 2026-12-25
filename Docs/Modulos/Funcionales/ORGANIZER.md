@@ -2,7 +2,7 @@
 
 ## Estado
 
-`OrganizerModule` 0.1.8 forma parte de ZEUVE como módulo built-in para macOS. Su identificador estable es `com.zeuve.organizer`, su versión mínima de ZEUVE es `0.1.0`, pertenece a la categoría visible **Archivos** y su atajo de fábrica es `⌘1`. El usuario puede personalizar o desactivar ese atajo desde la navegación central.
+`OrganizerModule` 0.1.9 forma parte de ZEUVE como módulo built-in para macOS. Su identificador estable es `com.zeuve.organizer`, su versión mínima de ZEUVE es `0.1.0`, pertenece a la categoría visible **Archivos** y su atajo de fábrica es `⌘1`. El usuario puede personalizar o desactivar ese atajo desde la navegación central.
 
 El módulo trabaja sobre una carpeta elegida explícitamente por el usuario. Genera primero una vista previa completa y solo mueve los elementos seleccionados después de una confirmación.
 
@@ -170,7 +170,7 @@ Antes de mover el primer archivo se guarda de forma duradera el plan completo. S
 
 Si ZEUVE se cierra a la fuerza o se corta la corriente, al abrir de nuevo se avisa sin mover nada:
 
-- **Revisar** muestra todos los archivos por devolver y el motivo de los que no se pueden verificar;
+- **Revisar** muestra todos los archivos por devolver y el motivo de los que no se pueden verificar. Mira el disco cada vez que se abre, y «Comprobar de nuevo» lo repite tras resolver un conflicto;
 - **Restaurar los verificables** devuelve los que siguen siendo los mismos y tienen libre su sitio original;
 - **Más tarde** conserva el aviso dentro del Organizador;
 - **Dejar los archivos como están** pasa la operación al Historial, desde donde se puede deshacer.
@@ -185,7 +185,7 @@ Cancelar no convierte un plan parcial en resultado válido ni elimina elementos 
 
 ## Historial y deshacer
 
-Las operaciones completadas se integran en el historial de ZEUVE mediante `OrganizerHistoryService`.
+Las operaciones completadas se integran en el historial de ZEUVE mediante `OrganizerHistoryService`. Las que fallan o se cancelan también quedan anotadas, con su causa y sin Deshacer, porque los archivos ya se devolvieron.
 
 El Undo es verificable:
 

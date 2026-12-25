@@ -222,16 +222,22 @@ public actor ChatAnalyzerService {
             store.closeAndDelete()
             try? workspace.cleanup()
             let cancelled = error is CancellationError || (error as? ChatAnalyzerError) == .cancelled
-            _ = try? history.save(
+            let interruptedSummary = summary
+            let historyFailure = ZEUVEHistoryPersistence.attempt { try history.save(
                 id: operationID,
                 startedAt: startedAt,
                 finishedAt: Date(),
-                summary: summary,
+                summary: interruptedSummary,
                 messageCount: partialStatistics?.messages ?? 0,
                 participantCount: partialStatistics?.participants ?? 0,
                 platforms: partialStatistics?.platforms ?? [],
                 status: cancelled ? .cancelled : .failed
-            )
+            ) }
+            if let historyFailure {
+                onWarning("El análisis no ha terminado y tampoco se ha podido anotar en el historial.")
+                _ = try? await logger?.write(.warning, category: "chat-analyzer",
+                    message: "No se ha podido guardar el historial", metadata: historyFailure.logMetadata)
+            }
             _ = try? await logger?.write(
                 cancelled ? .info : .error,
                 category: "chat-analyzer",

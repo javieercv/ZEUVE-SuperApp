@@ -28,6 +28,7 @@ public struct DirectHTTPDownloadService: Sendable {
         cookiesFile: URL? = nil,
         cookieHeaderFile: URL? = nil,
         proxy: String? = nil,
+        proxyCredentials: DownloadProxyCredentials? = nil,
         timeout: TimeInterval = 60
     ) async throws -> URL {
         guard let media = item.resolvedMedia,
@@ -49,9 +50,8 @@ public struct DirectHTTPDownloadService: Sendable {
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        if let proxyDictionary = try Self.proxyDictionary(from: proxy) {
-            configuration.connectionProxyDictionary = proxyDictionary
-        }
+        let sessionProxy = try DownloadSessionProxy(proxy, credentials: proxyCredentials)
+        sessionProxy?.apply(to: configuration)
 
         var request = URLRequest(url: mediaURL)
         request.httpMethod = "GET"
@@ -69,13 +69,13 @@ public struct DirectHTTPDownloadService: Sendable {
         guard let initialRequest = headerPolicy.applying(to: request) else {
             throw UniversalDownloaderError.malformedURL(mediaURL.absoluteString)
         }
-        let redirects = DirectHTTPRedirectDelegate(headerPolicy: headerPolicy)
+        let redirects = DirectHTTPRedirectDelegate(headerPolicy: headerPolicy, proxy: sessionProxy)
         let session = URLSession(configuration: configuration, delegate: redirects, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         let temporaryURL: URL
         let response: URLResponse
         do {
-            (temporaryURL, response) = try await session.download(for: initialRequest)
+            (temporaryURL, response) = try await session.download(for: sessionProxy?.authorizing(initialRequest) ?? initialRequest)
         } catch {
             if error is CancellationError || (error as? URLError)?.code == .cancelled || Task.isCancelled {
                 throw CancellationError()
@@ -160,21 +160,6 @@ public struct DirectHTTPDownloadService: Sendable {
         let lower = name.lowercased()
         return !["host", "content-length", "connection", "proxy-authorization"].contains(lower)
     }
-
-    private static func proxyDictionary(from value: String?) throws -> [AnyHashable: Any]? {
-        guard let value = try DownloadPathValidator.validateProxy(value) else { return nil }
-        guard let url = URLComponents(string: value), let host = url.host, let port = url.port else {
-            throw UniversalDownloaderError.invalidProxy
-        }
-        return [
-            "HTTPEnable": true,
-            "HTTPProxy": host,
-            "HTTPPort": port,
-            "HTTPSEnable": true,
-            "HTTPSProxy": host,
-            "HTTPSPort": port
-        ]
-    }
 }
 
 private final class SendableFileManager: @unchecked Sendable {
@@ -241,7 +226,20 @@ struct DirectHTTPHeaderPolicy: Sendable {
 private final class DirectHTTPRedirectDelegate: NSObject, URLSessionTaskDelegate {
     private let headerPolicy: DirectHTTPHeaderPolicy
 
-    init(headerPolicy: DirectHTTPHeaderPolicy) { self.headerPolicy = headerPolicy }
+    private let proxy: DownloadSessionProxy?
+
+    init(headerPolicy: DirectHTTPHeaderPolicy, proxy: DownloadSessionProxy?) {
+        self.headerPolicy = headerPolicy
+        self.proxy = proxy
+    }
+
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        let (disposition, credential) = DownloadSessionProxy.respond(to: challenge, credentials: proxy?.credentials)
+        completionHandler(disposition, credential)
+    }
 
     func urlSession(
         _ session: URLSession,
@@ -250,6 +248,7 @@ private final class DirectHTTPRedirectDelegate: NSObject, URLSessionTaskDelegate
         newRequest request: URLRequest,
         completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
-        completionHandler(headerPolicy.applying(to: request))
+        let allowed = headerPolicy.applying(to: request)
+        completionHandler(allowed.map { proxy?.authorizing($0) ?? $0 })
     }
 }

@@ -1,4 +1,8 @@
-# Pruebas y validación — ZEUVE 0.22.5.0
+# Pruebas y validación — ZEUVE 0.22.6.0
+
+## Resultados veraces 0.22.6.0
+
+Cobertura automática nueva: regla común de estados; limpieza y restauración canceladas a medias; sustitución de carpeta con doble fallo; lotes del Inspector; elementos realmente publicados por el Descargador; temporales abandonados, en uso y en discos ausentes; proxy local que exige credenciales, sin salir a internet; y análisis de desinstalación con el ViewModel real, midiendo que la interfaz siga respondiendo. `run_tests.sh` usa una carpeta de datos temporal. Evidencia y límites: [TEST_RESULTS_0.22.6.0](../Historico/Pruebas/TEST_RESULTS_0.22.6.0.md).
 
 ## Recuperación y Deshacer 0.22.5.0
 

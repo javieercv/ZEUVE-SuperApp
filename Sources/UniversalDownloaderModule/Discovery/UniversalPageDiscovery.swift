@@ -364,13 +364,8 @@ public actor UniversalPageDiscoveryService {
         configuration.httpShouldSetCookies = false
         configuration.timeoutIntervalForRequest = TimeInterval(max(1, min(timeoutSeconds, 300)))
         configuration.timeoutIntervalForResource = TimeInterval(max(1, min(timeoutSeconds * 2, 600)))
-        if let proxy = try DownloadPathValidator.validateProxy(proxy), let components = URLComponents(string: proxy), let host = components.host {
-            let port = components.port!
-            configuration.connectionProxyDictionary = [
-                "HTTPEnable": 1, "HTTPProxy": host, "HTTPPort": port,
-                "HTTPSEnable": 1, "HTTPSProxy": host, "HTTPSPort": port,
-            ]
-        }
+        let sessionProxy = try DownloadSessionProxy(proxy, credentials: proxyCredentials)
+        sessionProxy?.apply(to: configuration)
         let session = URLSession(configuration: configuration)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: pageURL)
@@ -382,15 +377,12 @@ public actor UniversalPageDiscoveryService {
            let header = NetscapeCookieFile.cookieHeader(for: pageURL, cookies: cookies) {
             request.setValue(header, forHTTPHeaderField: "Cookie")
         }
-        if let credentials = proxyCredentials, !credentials.username.isEmpty,
-           let auth = "\(credentials.username):\(credentials.password)".data(using: .utf8)?.base64EncodedString() {
-            request.setValue("Basic \(auth)", forHTTPHeaderField: "Proxy-Authorization")
-        }
         let (data, response): (Data, URLResponse)
         do {
             (data, response) = try await LimitedHTTPDataReader.read(
                 request: request, session: session, maximumBytes: maximumHTMLBytes,
-                limitError: UniversalDownloaderError.analysisFailed("La página HTML supera el límite de inspección segura de 16 MB.")
+                limitError: UniversalDownloaderError.analysisFailed("La página HTML supera el límite de inspección segura de 16 MB."),
+                proxy: sessionProxy
             ) { response in
                 guard let http = response as? HTTPURLResponse, (200...399).contains(http.statusCode) else {
                     throw UniversalDownloaderError.analysisFailed("La página no ha respondido correctamente.")

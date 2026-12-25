@@ -18,7 +18,7 @@ struct OrganizerRecoveryBanner: View {
                         Text(entry.headline).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Revisar…") { model.reviewedRecovery = entry }
+                    Button("Revisar…") { Task { await model.reviewRecovery(entry) } }
                         .disabled(model.state.isBusy)
                 }
                 .padding(8)
@@ -50,6 +50,7 @@ private struct OrganizerRecoverySheet: View {
                 Button("Más tarde") { model.reviewedRecovery = nil }
                     .keyboardShortcut(.cancelAction)
                 Button("Mostrar carpeta") { model.openFolder(entry.baseFolder) }
+                Button("Comprobar de nuevo") { Task { await model.reviewRecovery(entry) } }
                 Spacer()
                 Button("Dejar los archivos como están…") { confirmKeep = true }
                 Button("Restaurar los verificables") { model.recover(entry) }
@@ -133,7 +134,7 @@ struct OrganizerPresentations: ViewModifier {
                 get: { model.recoveryPrompt != nil },
                 set: { if !$0 { model.recoveryPrompt = nil } }
             ), presenting: model.recoveryPrompt) { entry in
-                Button("Revisar") { model.reviewedRecovery = entry }
+                Button("Revisar") { Task { await model.reviewRecovery(entry) } }
                 if entry.moved > 0 { Button("Restaurar los verificables") { model.recover(entry) } }
                 Button("Más tarde", role: .cancel) { }
             } message: { entry in

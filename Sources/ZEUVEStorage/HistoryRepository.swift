@@ -108,12 +108,14 @@ public final class HistoryRepository: @unchecked Sendable {
         )
         return try rows.map { row in
             var record = try decode(row)
-            if record.summary == nil {
+            if record.summary?.revision != OperationHistorySummary.currentRevision {
                 // Release each large payload before fetching the next. Re-read inside the
                 // transaction so a concurrent undo cannot install a stale summary.
                 record = try database.transaction {
                     guard let full = try self.record(id: record.id) else { return record }
-                    let summary = try full.summary ?? makeSummary(full)
+                    let summary: OperationHistorySummary
+                    if let saved = full.summary, saved.revision == OperationHistorySummary.currentRevision { summary = saved }
+                    else { summary = try makeSummary(full) }
                     try database.execute("UPDATE operation_history SET summary = ? WHERE id = ?",
                                          bindings: [.blob(try JSONEncoder().encode(summary)), .text(full.id.uuidString)])
                     return OperationHistoryRecord(id: full.id, moduleID: full.moduleID, kind: full.kind,

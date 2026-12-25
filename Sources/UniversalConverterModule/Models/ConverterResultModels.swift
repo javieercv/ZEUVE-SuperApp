@@ -58,6 +58,9 @@ public struct UniversalConverterResult: Codable, Sendable, Equatable {
     public var skippedCount: Int { items.filter { $0.status == .skipped }.count }
     public var failedCount: Int { items.filter { $0.status == .failed }.count }
     public var cancelledCount: Int { items.filter { $0.status == .cancelled }.count }
+    public var outcome: OperationOutcome {
+        .init(succeeded: completedCount, skipped: skippedCount, failed: failedCount, unprocessed: cancelledCount)
+    }
     public var generatedFiles: [URL] { items.flatMap(\.outputURLs) + (archiveURL.map { [$0] } ?? []) }
     public var duration: TimeInterval { finishedAt.timeIntervalSince(startedAt) }
 }

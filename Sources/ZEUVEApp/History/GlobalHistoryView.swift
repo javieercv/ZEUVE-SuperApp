@@ -173,14 +173,14 @@ private struct GlobalHistoryContent: View {
         let record = entry.record
         let isOrganizer = record.moduleID == organizerModuleIdentifier
         return HStack(alignment: .top, spacing: 14) {
-            Image(systemName: entry.moduleIcon).font(.title2).frame(width: 32).foregroundStyle(statusColor(record.status))
+            Image(systemName: entry.moduleIcon).font(.title2).frame(width: 32).foregroundStyle(statusColor(record))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(entry.presentation.title).font(.headline)
                     Text(entry.moduleName).font(.caption.weight(.medium)).padding(.horizontal, 7).padding(.vertical, 2).background(.quaternary, in: Capsule())
                 }
-                Text("\(statusText(record)) · \(record.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                Text("\(record.statusText) · \(record.createdAt.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption.weight(.medium))
                 Text(entry.presentation.subtitle).font(.caption).foregroundStyle(.secondary)
                 ForEach(entry.presentation.details, id: \.self) { detail in Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
@@ -206,21 +206,9 @@ private struct GlobalHistoryContent: View {
         }.padding(.vertical, 7)
     }
 
-    private func statusText(_ record: OperationHistoryRecord) -> String {
-        switch record.status {
-        case .completed: return "Completada"
-        case .cancelled: return "Cancelada"
-        case .failed: return "Fallida"
-        case .undone: return "Deshecha"
-        case .partiallyUndone: return "Deshecha en parte"
-        case .undoUnavailable: return record.undoAvailable ? "Pendiente de deshacer" : "No se puede deshacer"
-        case .queued, .running, .cancelling: return "Sin terminar"
-        }
-    }
-
-    private func statusColor(_ status: OperationStatus) -> Color {
-        switch status {
-        case .completed: return .green
+    private func statusColor(_ record: OperationHistoryRecord) -> Color {
+        switch record.displayStatus {
+        case .completed: return record.summary?.outcome?.hasPartialFailure == true ? .orange : .green
         case .cancelled: return .orange
         case .failed, .undoUnavailable: return .red
         case .undone: return .blue
@@ -234,7 +222,7 @@ struct OrganizerGlobalHistoryPresenter: ModuleHistorySummaryPresenter {
     let moduleID = organizerModuleIdentifier
 
     func summary(for record: OperationHistoryRecord) -> OperationHistorySummary? {
-        if let summary = record.summary { return summary }
+        if let summary = record.summary, summary.revision == OperationHistorySummary.currentRevision { return summary }
         guard let payload = try? JSONDecoder().decode(OrganizerHistoryPayload.self, from: record.payload) else { return nil }
         return OrganizerHistoryService.summary(payload)
     }

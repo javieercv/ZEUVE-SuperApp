@@ -1,9 +1,9 @@
-# Conversor universal 0.3.4 — ZEUVE 0.22.5.0
+# Conversor universal 0.3.5 — ZEUVE 0.22.6.0
 
 ## Identidad
 
 - Identificador: `com.zeuve.universal-converter`.
-- Versión del módulo: `0.3.4`.
+- Versión del módulo: `0.3.5`.
 - ZEUVE mínimo declarado: `0.7.0`.
 - Funcionamiento local; no declara acceso de red.
 
@@ -50,6 +50,7 @@ Calibre y Ghostscript no figuran en `engines.json`, no se localizan en ejecució
 - Los originales se abren en lectura y nunca se sustituyen sin autorización.
 - Los resultados normales se generan en temporales, se validan y se publican de forma segura.
 - Vídeo a fotogramas usa una carpeta visible controlada en el destino para evitar una copia completa final y conserva resultados incompletos según la decisión aprobada.
+- Sustituir una carpeta de fotogramas usa la sustitución segura del sistema. Si falla, la anterior vuelve a su sitio; si tampoco se puede, el aviso indica su ruta exacta y ZEUVE intenta devolverla al abrir de nuevo.
 - Los formatos retirados dentro de un ZIP se rechazan y no se extraen para convertirlos.
 
 ## CSV

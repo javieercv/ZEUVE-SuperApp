@@ -1,4 +1,5 @@
 import Foundation
+import ZEUVECore
 
 public struct ConverterOutputPublisher: Sendable {
     private let filenamePolicy: ConverterFilenamePolicy
@@ -56,15 +57,14 @@ public struct ConverterOutputPublisher: Sendable {
         }
 
         let parent = destination.deletingLastPathComponent()
-        let staging = parent.appendingPathComponent(".zeuve-publish-\(UUID().uuidString)")
-        try fileManager.copyItem(at: source, to: staging)
+        let ticket = PublicationTemporaryRegistry.shared.reserve(in: parent, fileManager: fileManager)
+        defer { ticket.close(fileManager: fileManager) }
+        let staging = ticket.url
         do {
+            try fileManager.copyItem(at: source, to: staging)
             if fileManager.fileExists(atPath: destination.path) {
                 guard policy == .replaceConfirmed else { throw UniversalConverterError.overwriteNotConfirmed }
-                let backupName = ".zeuve-backup-\(UUID().uuidString)"
-                _ = try fileManager.replaceItemAt(destination, withItemAt: staging, backupItemName: backupName, options: [])
-                let backup = parent.appendingPathComponent(backupName)
-                try? fileManager.removeItem(at: backup)
+                try ConverterSafeReplacement.replace(destination, with: staging, fileManager: fileManager)
             } else {
                 try fileManager.moveItem(at: staging, to: destination)
             }

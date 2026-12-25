@@ -186,7 +186,7 @@ public final class CleanerExecutionService: @unchecked Sendable {
                 }
             }
 
-            let summary = CleanerExecutionSummary(results: results, deletedLogicalBytes: deletedBytes, deletionMode: mode)
+            let summary = CleanerExecutionSummary(results: results, deletedLogicalBytes: deletedBytes, deletionMode: mode, selectedCount: selected.count)
             let undoAvailable = mode == .trash && recordedUndoItems > 0
             var historyWarning: String?
             do { try saveHistory(id: operationID, kind: kind, summary: summary, undo: undoAvailable) }
@@ -207,14 +207,15 @@ public final class CleanerExecutionService: @unchecked Sendable {
             skipped: summary.skippedCount,
             failed: summary.failedCount,
             logicalBytes: summary.deletedLogicalBytes,
-            undoAvailable: undo
+            undoAvailable: undo,
+            unprocessed: summary.unprocessedCount
         )
         try history.add(.init(
             id: id,
             moduleID: cleanerModuleIdentifier,
             kind: kind,
             baseFolder: nil,
-            status: .completed,
+            status: summary.outcome.status,
             undoAvailable: undo,
             payload: try JSONEncoder().encode(payload)
         ))

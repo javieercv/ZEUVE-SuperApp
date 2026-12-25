@@ -1,8 +1,20 @@
 # Decisiones aprobadas de ZEUVE
 
-Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.5.0 el 25 de diciembre de 2026.
+Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.6.0 el 25 de diciembre de 2026.
 
 > **Cómo leer este documento:** las secciones con número de versión conservan la decisión aprobada en el momento en que se tomó. Cuando una decisión histórica fue sustituida, manda la decisión posterior y la documentación viva de `Docs/Fundamentos/`, `Docs/Modulos/` o `Docs/Motores/`. Este archivo no debe usarse como descripción cronológica del estado actual sin contrastar esas fuentes.
+
+## Resultados veraces — 25/12/2026 — ZEUVE 0.22.6.0
+
+El usuario aprueba los criterios y autoriza ejecutar todas las fases del plan sin presentar uno nuevo para cada una:
+
+- **Estados:** completada, completada con errores, fallida y cancelada se deciden igual en todos los módulos, con cifras. Los registros antiguos se corrigen al mostrarlos, sin cambiar los datos guardados.
+- **Temporales:** se anotan antes de crearlos y solo se limpian los anotados; nunca se barre por nombre. Los publicadores comparten ese registro y nada más.
+- **Sustitución de carpetas:** sustitución segura del sistema y, si falla, decir dónde quedó la anterior.
+- **Ya descargado:** se anota solo lo publicado, también al cancelar; sigue siendo una sugerencia.
+- **Proxy:** se aplica a todas las conexiones del Descargador, incluidas las de Instagram.
+
+Metadata Apple 0.22.6, revisión 0/build 86; Organizador 0.1.9, Descargador 0.7.11, Analizador 0.1.9, Conversor 0.3.5, Inspector 0.7.7 y Limpiador 0.1.7. Sin dependencias, motores, permisos ni servicios nuevos.
 
 ## Recuperación y Deshacer — 25/12/2026 — ZEUVE 0.22.5.0
 

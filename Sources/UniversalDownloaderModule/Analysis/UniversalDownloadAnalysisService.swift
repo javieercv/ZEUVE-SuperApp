@@ -104,6 +104,8 @@ public actor UniversalDownloadAnalysisService {
                     engines: engines,
                     cookiesFile: cookiesFile,
                     cookieHeaderFile: cookieHeaderFile,
+                    proxy: proxy,
+                    proxyCredentials: proxyCredentials,
                     limit: catalogLimit,
                     cursor: paginationCursor,
                     timeoutSeconds: connectionTimeoutSeconds,
@@ -266,6 +268,8 @@ public actor UniversalDownloadAnalysisService {
                             engines: engines,
                             cookiesFile: cookiesFile,
                             cookieHeaderFile: cookieHeaderFile,
+                            proxy: proxy,
+                            proxyCredentials: proxyCredentials,
                             timeoutSeconds: connectionTimeoutSeconds
                         )]
                         for entry in values.flatMap(\.playlistEntries) { onPlaylistEntry(entry) }
@@ -476,6 +480,8 @@ public actor UniversalDownloadAnalysisService {
                 engines: engines,
                 cookiesFile: nil,
                 cookieHeaderFile: nil,
+                proxy: proxy,
+                proxyCredentials: proxyCredentials,
                 timeoutSeconds: timeoutSeconds
             )
             for entry in value.playlistEntries { onPlaylistEntry(entry) }
@@ -560,6 +566,8 @@ public actor UniversalDownloadAnalysisService {
         engines: DownloadEnginePaths,
         cookiesFile: URL?,
         cookieHeaderFile: URL?,
+        proxy: String?,
+        proxyCredentials: DownloadProxyCredentials?,
         timeoutSeconds: Int = 20
     ) async throws -> DownloadAnalysis {
         let started = Date()
@@ -568,6 +576,8 @@ public actor UniversalDownloadAnalysisService {
             engines: engines,
             cookiesFile: cookiesFile,
             cookieHeaderFile: cookieHeaderFile,
+            proxy: proxy,
+            proxyCredentials: proxyCredentials,
             timeoutSeconds: timeoutSeconds
         )
         await logTiming("Resolución directa específica de Instagram", startedAt: started, input: input, extra: [
@@ -589,6 +599,8 @@ public actor UniversalDownloadAnalysisService {
         engines: DownloadEnginePaths,
         cookiesFile: URL?,
         cookieHeaderFile: URL?,
+        proxy: String?,
+        proxyCredentials: DownloadProxyCredentials?,
         limit: Int,
         cursor: String?,
         timeoutSeconds: Int = 20,
@@ -600,6 +612,8 @@ public actor UniversalDownloadAnalysisService {
             engines: engines,
             cookiesFile: cookiesFile,
             cookieHeaderFile: cookieHeaderFile,
+            proxy: proxy,
+            proxyCredentials: proxyCredentials,
             limit: limit,
             cursor: cursor,
             timeoutSeconds: timeoutSeconds,

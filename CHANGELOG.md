@@ -1,5 +1,17 @@
 # Historial de cambios de ZEUVE
 
+## 0.22.6.0 — 2026-12-25
+
+- Resultados: todos los módulos y el Historial usan la misma regla. Una operación con fallos dice cuántos hubo, y una cancelada, cuánto quedó sin procesar.
+- Limpiador 0.1.7: analizar una desinstalación ya no bloquea la ventana y se puede cancelar; los archivos sueltos muestran su tamaño, y un programa en un disco desconectado no se ofrece como residuo.
+- Conversor 0.3.5: sustituir una carpeta de fotogramas conserva la anterior si algo falla e indica dónde está.
+- Inspector 0.7.7: un lote en el que falla todo figura como fallido.
+- Descargador 0.7.11: solo se recuerdan como descargados los elementos publicados. El proxy se aplica también a Instagram y a la búsqueda histórica de fotos de perfil, y las descargas directas se identifican ante él.
+- Organizador 0.1.9: las organizaciones fallidas o canceladas quedan anotadas en el Historial. El aviso de una organización a medias sale antes al abrir, y su revisión se actualiza cuando se resuelve un conflicto.
+- Analizador de chats 0.1.9: avisa si no puede guardar en el Historial un análisis fallido.
+- Publicación de archivos: los temporales de un cierre inesperado se retiran al abrir, solo si los anotó ZEUVE.
+- Metadata Apple 0.22.6, revisión 0/build 86. Sin dependencias, motores ni permisos nuevos. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.6.0.md).
+
 ## 0.22.5.0 — 2026-12-25
 
 - Organizador 0.1.8: diario de recuperación. Si ZEUVE se cierra a medias de una organización, al abrir avisa y permite revisar, restaurar lo verificable o dejarlo como está. Sin diario no se mueve nada.

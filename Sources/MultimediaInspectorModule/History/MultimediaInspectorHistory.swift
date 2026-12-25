@@ -110,7 +110,7 @@ public final class MultimediaInspectorHistoryService: @unchecked Sendable {
             kind: "batch-analysis",
             baseFolder: nil,
             createdAt: finishedAt,
-            status: summary.cancelled == summary.total ? .cancelled : .completed,
+            status: summary.outcome.status,
             undoAvailable: false,
             payload: try JSONEncoder().encode(payload)
         ))
@@ -137,15 +137,16 @@ public struct MultimediaInspectorHistoryPresenter: ModuleHistoryPresenter {
             let warnings = payload.batchWarnings ?? 0
             let skipped = payload.batchSkipped ?? 0
             let failed = payload.batchFailed ?? 0
-            let cancelled = payload.batchCancelled ?? 0
+            let outcome = OperationOutcome(selected: total, succeeded: completed + warnings, skipped: skipped, failed: failed)
             return .init(
                 title: "Lote de análisis multimedia",
-                subtitle: "\(total) archivos · \(completed) correctos",
+                subtitle: "\(total) archivos · \(completed + warnings) correctos",
                 details: [
-                    "Avisos: \(warnings) · omitidos: \(skipped) · fallidos: \(failed) · cancelados: \(cancelled)",
+                    "Con avisos: \(warnings) · omitidos: \(skipped) · fallidos: \(failed) · sin procesar: \(outcome.unprocessed)",
                     "Informes: \(payload.reportsGenerated ?? 0) · espectrogramas: \(payload.spectrogramsGenerated ?? 0)",
                     String(format: "Duración: %.1f s", payload.durationSeconds),
-                ]
+                ],
+                outcome: outcome
             )
         }
         var details = ["\(payload.convertedSubtitleTracks) subtítulos convertidos de forma auxiliar"]

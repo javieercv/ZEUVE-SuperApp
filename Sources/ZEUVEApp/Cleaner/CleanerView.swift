@@ -40,7 +40,7 @@ struct CleanerView: View {
         .sheet(isPresented: $confirmExecution) { executionReview }
         .dropDestination(for: URL.self) { urls, _ in
             guard let app = urls.first(where: { $0.pathExtension.lowercased() == "app" }) else { return false }
-            model.analyzeDroppedApplication(app); area = .applications; return true
+            Task { await model.analyzeDroppedApplication(app) }; area = .applications; return true
         }
     }
 
@@ -128,7 +128,7 @@ struct CleanerView: View {
                     }
                     Spacer()
                     Button("Mostrar en Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: app.identity.path)]) }
-                    Button("Analizar desinstalación") { model.analyzeUninstall(app) }
+                    Button("Analizar desinstalación") { Task { await model.analyzeUninstall(app) } }.disabled(model.isBusy)
                 }
                 .padding(.vertical, 4)
             }
@@ -155,7 +155,7 @@ struct CleanerView: View {
                 }
             }.padding(16)
             if let result = model.executionSummary {
-                DisclosureGroup("Resultado: \(result.removedCount) eliminados · \(result.skippedCount) omitidos · \(result.failedCount) fallidos") {
+                DisclosureGroup("Resultado: \(CleanerExecutionSummary.text(result.outcome))") {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(result.results) { item in
@@ -235,7 +235,7 @@ struct CleanerView: View {
     private func uninstallBanner(_ uninstall: CleanerUninstallAnalysis) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack { Text("Desinstalación: \(uninstall.application.identity.name)").font(.headline); Spacer(); Text("\(uninstall.plan.candidates.count) elementos revisables").foregroundStyle(.secondary) }
-            if uninstall.isRunning { Button("Cerrar aplicación y continuar") { model.closeApplicationAndReanalyze() } }
+            if uninstall.isRunning { Button("Cerrar aplicación y continuar") { model.closeApplicationAndReanalyze() }.disabled(model.isBusy) }
             if let official = uninstall.officialUninstaller {
                 HStack {
                     Text("Se ha detectado un desinstalador oficial relacionado.")

@@ -8,8 +8,10 @@ public struct CleanerLaunchScanResult: Sendable {
 public final class CleanerLaunchItemScanner: @unchecked Sendable {
     private let fileManager: FileManager
     private let roots: [URL]
+    private let volumesRoot: URL
 
-    public init(fileManager: FileManager = .default, roots: [URL]? = nil) {
+    public init(fileManager: FileManager = .default, roots: [URL]? = nil, volumesRoot: URL = URL(fileURLWithPath: "/Volumes")) {
+        self.volumesRoot = volumesRoot
         self.fileManager = fileManager
         self.roots = roots ?? [
             fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents"),
@@ -36,22 +38,35 @@ public final class CleanerLaunchItemScanner: @unchecked Sendable {
                 let associated = (dictionary["AssociatedBundleIdentifiers"] as? [String])?.first
                 let fingerprint = CleanerFileInspection.fingerprint(at: url, fileManager: fileManager)
                 let systemLocation = root.path.hasPrefix("/Library/")
+                let disconnected = isOnDisconnectedVolume(program)
                 candidates.append(.init(
                     url: url,
                     category: .launchItem,
                     associatedBundleID: associated,
-                    evidences: [.init(strength: .strong, explanation: "La entrada de inicio apunta a un ejecutable absoluto que ya no existe.")],
-                    confidence: .high,
-                    status: .possibleResidue,
+                    evidences: [disconnected
+                        ? .init(strength: .heuristic, explanation: "La entrada de inicio apunta a un disco que ahora no está conectado.")
+                        : .init(strength: .strong, explanation: "La entrada de inicio apunta a un ejecutable absoluto que ya no existe.")],
+                    confidence: disconnected ? .low : .high,
+                    status: disconnected ? .applicationUnavailable : .possibleResidue,
                     risk: systemLocation ? .high : .medium,
                     logicalSize: fingerprint?.logicalSize,
                     allocatedSize: fingerprint?.allocatedSize,
                     requiresAdministrator: systemLocation,
-                    consequence: "Entrada de inicio rota. Revisa el servicio antes de retirarlo.",
+                    consequence: disconnected
+                        ? "No se puede comprobar hasta que conectes el disco. No se ofrece para retirar."
+                        : "Entrada de inicio rota. Revisa el servicio antes de retirarlo.",
                     fingerprint: fingerprint
                 ))
             }
         }
         return .init(candidates: candidates, inaccessible: inaccessible)
+    }
+
+    /// Un programa ausente en un volumen sin montar no demuestra que sobre la entrada.
+    private func isOnDisconnectedVolume(_ program: String) -> Bool {
+        let base = volumesRoot.standardizedFileURL.pathComponents
+        let components = URL(fileURLWithPath: program).standardizedFileURL.pathComponents
+        guard components.count > base.count, Array(components.prefix(base.count)) == base else { return false }
+        return !fileManager.fileExists(atPath: volumesRoot.appendingPathComponent(components[base.count]).path)
     }
 }

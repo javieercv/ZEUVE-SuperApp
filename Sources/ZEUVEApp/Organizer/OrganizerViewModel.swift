@@ -455,6 +455,7 @@ final class OrganizerViewModel: ObservableObject {
         shutdownWarning = nil
         warningMessage = nil
         let selected = selectedIDs
+        let startedAt = Date()
         operationTask?.cancel()
         operationTask = Task { [weak self] in
             guard let self else { return }
@@ -541,8 +542,10 @@ final class OrganizerViewModel: ObservableObject {
                     undoRecordID: savedRecordID
                 )
             } catch is CancellationError {
+                await recordInterruption(plan: plan, selected: selected.count, startedAt: startedAt, error: nil)
                 await finishCancelledOperation(coordinator)
             } catch {
+                await recordInterruption(plan: plan, selected: selected.count, startedAt: startedAt, error: error)
                 await finishFailedOperation(coordinator, error: error)
             }
         }
@@ -601,6 +604,12 @@ final class OrganizerViewModel: ObservableObject {
                                          metadata: ["tipo": String(reflecting: type(of: error))])
             if prompt { warningMessage = "No se ha podido comprobar si quedó alguna organización a medias." }
         }
+    }
+
+    /// Vuelve a mirar el disco: un conflicto puede haberse resuelto fuera de ZEUVE.
+    func reviewRecovery(_ entry: OrganizerRecoveryEntry) async {
+        await loadRecoveries()
+        reviewedRecovery = pendingRecoveries.first { $0.id == entry.id }
     }
 
     func recover(_ entry: OrganizerRecoveryEntry) {
@@ -771,6 +780,21 @@ final class OrganizerViewModel: ObservableObject {
 
     func openFolder(_ url: URL) {
         NSWorkspace.shared.open(url)
+    }
+
+    private func recordInterruption(plan: OrganizerPlan, selected: Int, startedAt: Date, error: Error?) async {
+        guard let history, let id = currentOperationID, !(error is OrganizerRollbackFailure) else { return }
+        let folder = plan.baseFolder
+        let reason = error?.localizedDescription
+        do {
+            try await Task.detached {
+                try history.saveInterrupted(id: id, baseFolder: folder, selected: selected, startedAt: startedAt, reason: reason)
+            }.value
+            historyRevision += 1
+        } catch {
+            _ = try? await logger?.write(.warning, category: "organizador", message: "No se ha podido guardar el historial",
+                                         metadata: ["tipo": String(reflecting: type(of: error))])
+        }
     }
 
     private func finishCancelledOperation(_ coordinator: OperationCoordinator) async {

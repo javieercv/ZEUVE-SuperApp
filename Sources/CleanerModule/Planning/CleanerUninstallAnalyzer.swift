@@ -15,7 +15,7 @@ public struct CleanerUninstallAnalyzer{
             installedApps: presentApps, historicalApps: knownApps, keptPaths: keptPaths,
             runningBundleIDs: runningBundleIDs, preferredApplication: application
         )
-        let appURL=URL(fileURLWithPath:application.identity.path);let fp=CleanerFileInspection.fingerprint(at:appURL,fileManager:fileManager)
+        let appURL=URL(fileURLWithPath:application.identity.path);let fp=CleanerFileInspection.fingerprint(at:appURL,fileManager:fileManager,shouldCancel:{Task.isCancelled})
         let needsAdmin = !fileManager.isWritableFile(atPath:appURL.deletingLastPathComponent().path)
         let appCandidate=CleanerCandidate(url:appURL,category:.application,associatedAppName:application.identity.name,associatedBundleID:bundle,evidences:[.init(strength:.strong,explanation:"Es la aplicación seleccionada para desinstalar.")],confidence:.high,status:.notResidue,risk:.medium,logicalSize:fp?.logicalSize,allocatedSize:fp?.allocatedSize,requiresAdministrator:needsAdmin,applicationRunning:running,consequence:"Eliminará la aplicación. Sus datos relacionados se revisan por separado.",selected:!running && !needsAdmin,fingerprint:fp)
         var related=association.candidates.filter{ candidate in

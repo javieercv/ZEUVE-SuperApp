@@ -498,13 +498,13 @@ struct UniversalConverterView: View {
     private func resultView(_ result: UniversalConverterResult) -> some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 14) {
-                Label("Conversión terminada", systemImage: result.failedCount == 0 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .font(.title2.bold()).foregroundStyle(result.failedCount == 0 ? Color.green : Color.orange)
+                Label(result.outcome.statusText(), systemImage: result.outcome.status == .completed && result.failedCount == 0 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .font(.title2.bold()).foregroundStyle(result.outcome.status == .completed && result.failedCount == 0 ? Color.green : Color.orange)
                 HStack(spacing: 18) {
                     summary("Correctos", result.completedCount, .green)
                     summary("Omitidos", result.skippedCount, .orange)
                     summary("Fallidos", result.failedCount, .red)
-                    summary("Cancelados", result.cancelledCount, .secondary)
+                    summary("Sin procesar", result.cancelledCount, .secondary)
                 }
                 ForEach(result.items) { item in
                     HStack(alignment: .top) {

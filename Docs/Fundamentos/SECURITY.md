@@ -1,4 +1,4 @@
-# Seguridad y privacidad — ZEUVE 0.22.5.0
+# Seguridad y privacidad — ZEUVE 0.22.6.0
 
 ## Principio general
 
@@ -20,7 +20,7 @@ Los motores se ejecutan con executable y argumentos separados/validados mediante
 
 ## Motores y firma
 
-La configuración Release no incorpora `com.apple.security.get-task-allow`; `build_macos.sh` rechaza una app final que lo contenga. Los argumentos de los motores son visibles para otros procesos del usuario, así que la dirección y las credenciales del proxy nunca se incluyen en ellos.
+La configuración Release no incorpora `com.apple.security.get-task-allow`; `build_macos.sh` rechaza una app final que lo contenga. Los argumentos de los motores son visibles para otros procesos del usuario, así que la dirección y las credenciales del proxy nunca se incluyen en ellos. yt-dlp y gallery-dl la leen de un archivo privado temporal; el motor de Instagram la recibe en su entorno de ejecución. Las conexiones propias de ZEUVE solo entregan las credenciales al proxy, nunca al servidor de destino.
 
 `Resources/Engines/engines.json` es la fuente de la instantánea empaquetable actual. Los motores obligatorios son yt-dlp, Deno, FFmpeg, FFprobe, gallery-dl e instaloader-zeuve. Pandoc puede ser opcional. Deno conserva su firma oficial y entitlements JIT; las políticas concretas de firma y verificación están en `Docs/Motores/` y scripts de build.
 
@@ -74,7 +74,7 @@ Las importaciones deben impedir path traversal, rutas absolutas, colisiones norm
 
 ## Plataforma
 
-La app usa Hardened Runtime. No está dentro de App Sandbox en 0.22.5.0; por ello las protecciones de alcance, validación, permisos internos y UI no pueden delegarse al sandbox.
+La app usa Hardened Runtime. No está dentro de App Sandbox en 0.22.6.0; por ello las protecciones de alcance, validación, permisos internos y UI no pueden delegarse al sandbox.
 
 ## Estado de permisos tras la retirada
 

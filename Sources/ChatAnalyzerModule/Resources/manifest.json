@@ -3,7 +3,7 @@
   "identifier": "com.zeuve.chat-analyzer",
   "name": "Analizador de chats",
   "summary": "Analiza conversaciones exportadas de WhatsApp e Instagram de forma privada y local.",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "minimumZEUVEVersion": "0.5.0",
   "moduleAPI": "1.0",
   "technology": "swift",

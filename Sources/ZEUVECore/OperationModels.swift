@@ -97,9 +97,15 @@ public struct OperationHistorySummary: Codable, Sendable, Equatable {
     public let details: [String]
     public let outputFolder: URL?
     public let counts: [String: Int]
+    public let outcome: OperationOutcome?
+    /// Permite rehacer una vez los resúmenes guardados antes de que existiera `outcome`.
+    public let revision: Int?
+    public static let currentRevision = 1
 
     public init(title: String, subtitle: String, details: [String] = [],
-                outputFolder: URL? = nil, counts: [String: Int] = [:]) {
+                outputFolder: URL? = nil, counts: [String: Int] = [:], outcome: OperationOutcome? = nil) {
+        self.outcome = outcome
+        revision = Self.currentRevision
         self.title = title
         self.subtitle = subtitle
         self.details = details

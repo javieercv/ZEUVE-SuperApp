@@ -247,6 +247,12 @@ public actor UniversalDownloadService {
             }
         }
 
+        let wantsPlaylistMetadata = containsDirectItems && plan.items.contains { plan.settings(for: $0).metadata.savePlaylistMetadata }
+        let cancelled = cancellationRequested || Task.isCancelled
+        let unfinished = itemResults.count < plan.items.count || itemResults.contains { $0.status == .cancelled }
+        if cancelled, !unfinished, wantsPlaylistMetadata, auxiliaryFiles.isEmpty {
+            warnings.append("La descarga terminó, pero no se guardaron los datos de la lista porque pediste cancelar.")
+        }
         let result = UniversalDownloadResult(
             id: plan.id,
             startedAt: started,
@@ -256,7 +262,8 @@ public actor UniversalDownloadService {
             items: itemResults,
             auxiliaryFiles: auxiliaryFiles,
             warnings: warnings,
-            wasCancelled: cancellationRequested || Task.isCancelled
+            wasCancelled: cancelled && unfinished,
+            plannedCount: plan.items.count
         )
         if let history, let failure = ZEUVEHistoryPersistence.attempt({ try history.save(result) }) {
             onWarning(failure.warning)
@@ -447,6 +454,7 @@ public actor UniversalDownloadService {
                         cookiesFile: cookies,
                         cookieHeaderFile: cookieHeaderFile,
                         proxy: proxy,
+                        proxyCredentials: proxyCredentials,
                         timeout: TimeInterval(settings.network.connectionTimeoutSeconds)
                     )
                 }

@@ -225,6 +225,9 @@ final class AppModel: ObservableObject {
         if !registrationErrors.isEmpty {
             appendStartupIssue("No se han podido registrar todos los módulos:\n" + registrationErrors.joined(separator: "\n"))
         }
+        // Antes del diagnóstico de motores, que puede tardar varios segundos.
+        await organizer.loadRecoveries(prompt: true)
+        await Task.detached(priority: .utility) { PublicationTemporaryRegistry.shared.cleanAbandoned() }.value
         await universalDownloader.start()
         guard !Task.isCancelled else { return }
         universalConverter.start()
@@ -238,7 +241,6 @@ final class AppModel: ObservableObject {
             }
         }
         didFinishStarting = true
-        await organizer.loadRecoveries(prompt: true)
     }
 
 

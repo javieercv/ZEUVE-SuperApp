@@ -1,4 +1,5 @@
 import Foundation
+import ZEUVECore
 
 public enum CleanerDeletionMode: String, Codable, CaseIterable, Sendable, Identifiable {
     case trash, permanent
@@ -32,6 +33,12 @@ public struct CleanerFileFingerprint: Codable, Sendable, Equatable {
     public let inode: UInt64?
     public init(isDirectory: Bool, isSymbolicLink: Bool, logicalSize: Int64, allocatedSize: Int64? = nil, modificationDate: Date? = nil, inode: UInt64? = nil) {
         self.isDirectory=isDirectory; self.isSymbolicLink=isSymbolicLink; self.logicalSize=logicalSize; self.allocatedSize=allocatedSize; self.modificationDate=modificationDate; self.inode=inode
+    }
+    /// El espacio asignado es informativo: el sistema puede cambiarlo sin que cambie el
+    /// contenido y los registros de Deshacer anteriores no lo guardaban para archivos sueltos.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.isDirectory == rhs.isDirectory && lhs.isSymbolicLink == rhs.isSymbolicLink
+            && lhs.logicalSize == rhs.logicalSize && lhs.modificationDate == rhs.modificationDate && lhs.inode == rhs.inode
     }
 }
 
@@ -137,11 +144,23 @@ public struct CleanerItemExecutionResult: Codable, Sendable, Equatable, Identifi
 }
 public struct CleanerExecutionSummary: Codable, Sendable, Equatable {
     public let results: [CleanerItemExecutionResult]; public let deletedLogicalBytes: Int64; public let deletionMode: CleanerDeletionMode
-    public init(results: [CleanerItemExecutionResult], deletedLogicalBytes: Int64, deletionMode: CleanerDeletionMode) { self.results=results; self.deletedLogicalBytes=deletedLogicalBytes; self.deletionMode=deletionMode }
+    /// Elementos seleccionados que no llegaron a tratarse porque se canceló.
+    public let unprocessedCount: Int
+    public init(results: [CleanerItemExecutionResult], deletedLogicalBytes: Int64, deletionMode: CleanerDeletionMode, selectedCount: Int? = nil) {
+        self.results = results; self.deletedLogicalBytes = deletedLogicalBytes; self.deletionMode = deletionMode
+        unprocessedCount = max(0, (selectedCount ?? results.count) - results.count)
+    }
     public var removedCount: Int { results.filter { $0.status == .removed }.count }
     public var restoredCount: Int { results.filter { $0.status == .restored }.count }
     public var failedCount: Int { results.filter { $0.status == .failed }.count }
     public var skippedCount: Int { results.filter { [.skippedChanged,.permissionDenied,.unavailable,.restoreConflict].contains($0.status) }.count }
+    public var outcome: OperationOutcome {
+        .init(succeeded: removedCount + restoredCount, skipped: skippedCount, failed: failedCount, unprocessed: unprocessedCount)
+    }
+    public static func text(_ outcome: OperationOutcome) -> String {
+        "\(outcome.succeeded) retirados · \(outcome.skipped) omitidos · \(outcome.failed) fallidos"
+            + (outcome.unprocessed > 0 ? " · \(outcome.unprocessed) sin procesar" : "")
+    }
 }
 
 public struct CleanerUndoItem: Codable, Sendable, Equatable, Identifiable {

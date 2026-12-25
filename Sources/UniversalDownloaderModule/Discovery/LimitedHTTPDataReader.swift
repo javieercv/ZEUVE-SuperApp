@@ -15,7 +15,10 @@ final class LimitedHTTPDataReader: NSObject, URLSessionDataDelegate, @unchecked 
     private var data = Data()
     private var cancelled = false
 
-    private init(maximumBytes: Int, limitError: any Error & Sendable, accepts: @escaping @Sendable (URLResponse) throws -> Bool) {
+    private let proxy: DownloadSessionProxy?
+
+    private init(maximumBytes: Int, limitError: any Error & Sendable, proxy: DownloadSessionProxy?, accepts: @escaping @Sendable (URLResponse) throws -> Bool) {
+        self.proxy = proxy
         self.maximumBytes = maximumBytes
         self.limitError = limitError
         self.accepts = accepts
@@ -26,9 +29,10 @@ final class LimitedHTTPDataReader: NSObject, URLSessionDataDelegate, @unchecked 
         session: URLSession,
         maximumBytes: Int,
         limitError: any Error & Sendable,
+        proxy: DownloadSessionProxy? = nil,
         accepts: @escaping @Sendable (URLResponse) throws -> Bool
     ) async throws -> (Data, URLResponse) {
-        let reader = LimitedHTTPDataReader(maximumBytes: maximumBytes, limitError: limitError, accepts: accepts)
+        let reader = LimitedHTTPDataReader(maximumBytes: maximumBytes, limitError: limitError, proxy: proxy, accepts: accepts)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 reader.start(request: request, session: session, continuation: continuation)
@@ -44,7 +48,7 @@ final class LimitedHTTPDataReader: NSObject, URLSessionDataDelegate, @unchecked 
             return
         }
         self.continuation = continuation
-        let task = session.dataTask(with: request)
+        let task = session.dataTask(with: proxy?.authorizing(request) ?? request)
         task.delegate = self
         self.task = task
         task.resume()
@@ -68,6 +72,21 @@ final class LimitedHTTPDataReader: NSObject, URLSessionDataDelegate, @unchecked 
         data = Data()
         lock.unlock()
         continuation?.resume(with: result)
+    }
+
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        completionHandler(proxy?.authorizing(request) ?? request)
+    }
+
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        let (disposition, credential) = DownloadSessionProxy.respond(to: challenge, credentials: proxy?.credentials)
+        completionHandler(disposition, credential)
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse, completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void) {

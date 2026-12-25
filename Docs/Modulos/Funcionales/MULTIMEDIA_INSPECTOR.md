@@ -1,10 +1,10 @@
-# Inspector multimedia 0.7.6 — ZEUVE 0.22.5.0
+# Inspector multimedia 0.7.7 — ZEUVE 0.22.6.0
 
 ## Identidad y alcance
 
 - ID: `com.zeuve.multimedia-inspector`.
 - Target: `MultimediaInspectorModule`.
-- Versión: `0.7.6`.
+- Versión: `0.7.7`.
 - ZEUVE mínimo: `0.13.0`.
 - Categoría: Multimedia.
 - Atajo por defecto: ⌘6.
@@ -181,6 +181,8 @@ El lote ofrece **Cancelar preflight**. La tarea estructural cancelada se espera 
 Con múltiples pistas de audio el módulo no elige silenciosamente una para análisis dependiente de una sola pista. Un fallo aislado no debe invalidar resultados ya publicados de otros elementos; la cancelación conserva únicamente salidas publicadas correctamente y detiene pendientes.
 
 Los resultados pesados de cada elemento se liberan al terminar para evitar crecimiento de memoria en lotes largos.
+
+Un lote en el que falla todo figura como fallido; si hay aciertos y fallos, como completado con errores y sus cifras.
 
 ## Presets, reglas y favoritos
 

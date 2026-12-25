@@ -1,4 +1,4 @@
-# Arquitectura de ZEUVE 0.22.5.0
+# Arquitectura de ZEUVE 0.22.6.0
 
 Este documento describe la arquitectura vigente. La evolución por versiones se conserva en `CHANGELOG.md` y `Docs/Historico/`.
 
@@ -61,13 +61,13 @@ Contrato, recursos, permisos y límites reales: [Utilidades rápidas](../Utilida
 
 | Módulo | Target | Versión | Ajustes |
 | --- | --- | ---: | ---: |
-| Organizador | `OrganizerModule` | 0.1.8 | orden 10 |
-| Descargador universal | `UniversalDownloaderModule` | 0.7.10 | orden 20 |
-| Analizador de chats | `ChatAnalyzerModule` | 0.1.8 | orden 30 |
-| Conversor universal | `UniversalConverterModule` | 0.3.4 | orden 40 |
+| Organizador | `OrganizerModule` | 0.1.9 | orden 10 |
+| Descargador universal | `UniversalDownloaderModule` | 0.7.11 | orden 20 |
+| Analizador de chats | `ChatAnalyzerModule` | 0.1.9 | orden 30 |
+| Conversor universal | `UniversalConverterModule` | 0.3.5 | orden 40 |
 | Comparador de seguidores de Instagram | `InstagramFollowersModule` | 0.1.0 | sin sección propia |
-| Inspector multimedia | `MultimediaInspectorModule` | 0.7.6 | orden 50 |
-| Limpiador | `CleanerModule` | 0.1.6 | orden 60 |
+| Inspector multimedia | `MultimediaInspectorModule` | 0.7.7 | orden 50 |
+| Limpiador | `CleanerModule` | 0.1.7 | orden 60 |
 
 Los manifests bajo `Sources/*Module/Resources/manifest.json` describen identidad, versión, versión mínima, permisos, capacidades y presentación. `BuiltInModuleCatalog` registra los siete módulos en la app.
 
@@ -89,6 +89,8 @@ Las operaciones relevantes publican registros mediante la capa de Storage. El hi
 
 El listado del Historial lee un resumen guardado junto a cada registro, sin cargar el detalle completo. El detalle solo se lee al deshacer o al consultar los pendientes.
 
+El estado se decide igual en todos los módulos (`OperationOutcome`): todo correcto es «Completada»; aciertos y fallos, «Completada con errores» con sus cifras; solo fallos, «Fallida»; y cancelar con trabajo pendiente, «Cancelada» con lo hecho y lo que quedó sin procesar. Cancelar cuando ya había terminado todo cuenta como completada. Lo seleccionado siempre es la suma de correctos, omitidos, fallidos y sin procesar. Los registros antiguos se corrigen al mostrarlos, sin reescribir su estado guardado.
+
 El Organizador guarda además un diario de recuperación (`organizer_journal`): el plan completo se escribe de forma duradera antes de mover el primer archivo y se retira en la misma transacción que guarda el historial. Tras un corte, el estado se deduce comparando el plan con el disco; ZEUVE nunca mueve nada por su cuenta al abrirse.
 
 Undo solo existe cuando el módulo puede verificarlo de forma segura. Organizador y Limpiador tienen semánticas diferentes y no deben compartir una falsa abstracción destructiva.
@@ -105,6 +107,8 @@ El patrón general para generar resultados es:
 6. resolver conflictos;
 7. publicar de forma segura;
 8. limpiar únicamente temporales verificablemente propios.
+
+Los publicadores del Descargador, el Conversor y el Inspector comparten solo `PublicationTemporaryRegistry`: anota cada temporal oculto antes de crearlo. Al abrir, ZEUVE retira únicamente los anotados que nadie mantiene en uso y devuelve a su sitio una versión anterior que quedó apartada. Nunca busca archivos por su nombre y conserva la anotación si el disco no está conectado.
 
 Organizador es una excepción deliberada porque su función consiste en mover originales tras preview/selección. Limpiador puede inspeccionar ubicaciones locales documentadas mediante `scanLocalStorage`, pero cualquier retirada exige `removeLocalItems`, plan visible, selección y revalidación.
 

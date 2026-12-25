@@ -121,7 +121,7 @@ public final class CleanerUndoService: @unchecked Sendable {
             catch { historyWarning = "Los archivos se restauraron, pero no se pudo actualizar el historial global." }
             try await coordinator.finish(id: operationID)
             return .init(
-                summary: .init(results: results, deletedLogicalBytes: 0, deletionMode: .trash),
+                summary: .init(results: results, deletedLogicalBytes: 0, deletionMode: .trash, selectedCount: items.count),
                 historyWarning: historyWarning
             )
         } catch {
