@@ -65,6 +65,7 @@ public struct OperationHistoryRecord: Codable, Sendable, Equatable, Identifiable
     public var status: OperationStatus
     public var undoAvailable: Bool
     public let payload: Data
+    public let summary: OperationHistorySummary?
 
     public init(
         id: UUID = UUID(),
@@ -74,7 +75,8 @@ public struct OperationHistoryRecord: Codable, Sendable, Equatable, Identifiable
         createdAt: Date = Date(),
         status: OperationStatus,
         undoAvailable: Bool,
-        payload: Data
+        payload: Data,
+        summary: OperationHistorySummary? = nil
     ) {
         self.id = id
         self.moduleID = moduleID
@@ -84,5 +86,28 @@ public struct OperationHistoryRecord: Codable, Sendable, Equatable, Identifiable
         self.status = status
         self.undoAvailable = undoAvailable
         self.payload = payload
+        self.summary = summary
     }
+}
+
+/// Small, presentation-ready metadata. File-level details remain in the payload.
+public struct OperationHistorySummary: Codable, Sendable, Equatable {
+    public let title: String
+    public let subtitle: String
+    public let details: [String]
+    public let outputFolder: URL?
+    public let counts: [String: Int]
+
+    public init(title: String, subtitle: String, details: [String] = [],
+                outputFolder: URL? = nil, counts: [String: Int] = [:]) {
+        self.title = title
+        self.subtitle = subtitle
+        self.details = details
+        self.outputFolder = outputFolder
+        self.counts = counts
+    }
+}
+
+public protocol ModuleHistorySummaryPresenter: ModuleHistoryPresenter {
+    func summary(for record: OperationHistoryRecord) -> OperationHistorySummary?
 }

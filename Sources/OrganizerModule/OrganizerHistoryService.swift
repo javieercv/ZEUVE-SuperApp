@@ -6,8 +6,9 @@ import ZEUVEStorage
 
 public struct OrganizerHistoryEntry: Sendable, Equatable, Identifiable {
     public let record: OperationHistoryRecord
-    public let payload: OrganizerHistoryPayload
+    public let summary: OperationHistorySummary
     public var id: UUID { record.id }
+    public var baseFolder: URL { summary.outputFolder ?? URL(fileURLWithPath: record.baseFolder ?? "/") }
 }
 
 public final class OrganizerHistoryService: @unchecked Sendable {
@@ -19,98 +20,176 @@ public final class OrganizerHistoryService: @unchecked Sendable {
         self.fileManager = fileManager
     }
 
+    public func journalRepository() throws -> OrganizerJournalRepository { try repository.journalRepository() }
+
+    /// Production entry point: retain the kernel lock through the history commit.
+    /// A secondary history failure leaves the plan durable and returns a receipt.
+    public func execute(
+        plan: OrganizerPlan, selectedIDs: Set<UUID>? = nil, operationID: UUID = UUID(),
+        fileManager: FileManager = .default, progress: OrganizerProgressHandler? = nil,
+        checkpoint: (@Sendable (OrganizerExecutionCheckpoint) -> Void)? = nil
+    ) throws -> OrganizerExecutionReceipt {
+        let journal = try journalRepository()
+        var historyError: (any Error)?
+        let execution = try OrganizerExecutor(journal: journal, fileManager: fileManager).executeJournaled(
+            plan: plan, selectedIDs: selectedIDs, operationID: operationID, progress: progress, checkpoint: checkpoint,
+            finalize: { result in
+                do { try journal.finish(record: Self.record(for: result)) }
+                catch { historyError = error }
+            })
+        return OrganizerExecutionReceipt(execution: execution, historyError: historyError)
+    }
+
     @discardableResult
     public func save(_ execution: OrganizerExecutionResult) throws -> OperationHistoryRecord {
-        let payload = OrganizerHistoryPayload(execution: execution)
-        let record = OperationHistoryRecord(
-            id: execution.operationID,
-            moduleID: organizerModuleIdentifier,
-            kind: "organize",
-            baseFolder: execution.baseFolder.path,
-            createdAt: execution.finishedAt,
-            status: .completed,
-            undoAvailable: !execution.operations.isEmpty,
-            payload: try JSONEncoder().encode(payload)
-        )
-        try repository.add(record)
+        let journal = try journalRepository()
+        let lease = try journal.acquire(id: execution.operationID)
+        defer { withExtendedLifetime(lease) {} }
+        if let existing = try repository.record(id: execution.operationID) {
+            guard existing.moduleID == organizerModuleIdentifier, existing.kind == "organize" else {
+                throw OrganizerError.noHistoryRecord
+            }
+            return existing
+        }
+        guard try journal.record(id: execution.operationID) != nil else { throw OrganizerError.noHistoryRecord }
+        let record = try Self.record(for: execution)
+        try journal.finish(record: record)
         return record
     }
 
+    public static func summary(_ payload: OrganizerHistoryPayload) -> OperationHistorySummary {
+        let execution = payload.execution
+        return OperationHistorySummary(title: execution.baseFolder.lastPathComponent,
+            subtitle: "\(execution.moved) archivos organizados", details: Array(payload.undoDetails.prefix(5)),
+            outputFolder: execution.baseFolder,
+            counts: ["moved": execution.moved, "skipped": execution.skipped, "renamed": execution.renamed,
+                     "folders": execution.createdDirectories.count, "undoIssues": payload.undoDetails.count])
+    }
+
+    static func record(for execution: OrganizerExecutionResult) throws -> OperationHistoryRecord {
+        let payload = OrganizerHistoryPayload(execution: execution)
+        return OperationHistoryRecord(id: execution.operationID, moduleID: organizerModuleIdentifier,
+            kind: "organize", baseFolder: execution.baseFolder.path, createdAt: execution.finishedAt,
+            status: .completed, undoAvailable: !execution.operations.isEmpty,
+            payload: try JSONEncoder().encode(payload), summary: summary(payload))
+    }
+
     public func entries(limit: Int = 100) throws -> [OrganizerHistoryEntry] {
-        try repository.records(moduleID: organizerModuleIdentifier, limit: limit).compactMap { record in
-            guard let payload = try? JSONDecoder().decode(OrganizerHistoryPayload.self, from: record.payload) else { return nil }
-            return OrganizerHistoryEntry(record: record, payload: payload)
+        try repository.summaries(moduleID: organizerModuleIdentifier, limit: limit) { record in
+            Self.summary(try JSONDecoder().decode(OrganizerHistoryPayload.self, from: record.payload))
+        }.compactMap { record in
+            guard let summary = record.summary else { return nil }
+            return OrganizerHistoryEntry(record: record, summary: summary)
         }
     }
 
-    public func undo(recordID: UUID) throws -> OrganizerUndoResult {
-        guard let record = try repository.record(id: recordID) else { throw OrganizerError.noHistoryRecord }
+    public func detail(recordID: UUID) throws -> OrganizerHistoryPayload {
+        let record = try organizerRecord(recordID)
+        return try JSONDecoder().decode(OrganizerHistoryPayload.self, from: record.payload)
+    }
+
+    /// Explicit, per-ID probe for legacy records that incorrectly disabled Undo.
+    /// Never runs as a side effect of listing history.
+    public func hasRecoverableItems(recordID: UUID) throws -> Bool {
+        let journal = try journalRepository()
+        let lease = try journal.acquire(id: recordID)
+        defer { withExtendedLifetime(lease) {} }
+        let payload = try detail(recordID: recordID)
+        let engine = OrganizerRestorationEngine(fileManager: fileManager)
+        return payload.execution.operations.contains {
+            switch engine.inspect($0, baseFolder: payload.execution.baseFolder) {
+            case .restorable, .conflict, .volumeUnavailable, .permissionDenied: return true
+            default: return false
+            }
+        }
+    }
+
+    @discardableResult
+    public func revalidateUndo(recordID: UUID) throws -> Bool {
+        let journal = try journalRepository()
+        let lease = try journal.acquire(id: recordID)
+        defer { withExtendedLifetime(lease) {} }
+        let record = try organizerRecord(recordID)
+        let payload = try JSONDecoder().decode(OrganizerHistoryPayload.self, from: record.payload)
+        let engine = OrganizerRestorationEngine(fileManager: fileManager)
+        let available = payload.execution.operations.contains {
+            switch engine.inspect($0, baseFolder: payload.execution.baseFolder) {
+            case .restorable, .conflict, .volumeUnavailable, .permissionDenied: return true
+            default: return false
+            }
+        }
+        // Clear legacy terminal outcomes only on this explicit revalidation.
+        let updated = OrganizerHistoryPayload(execution: payload.execution, undoDetails: payload.undoDetails)
+        try repository.updateUndoState(id: recordID, status: record.status, undoAvailable: available,
+                                       payload: JSONEncoder().encode(updated), summary: Self.summary(updated))
+        return available
+    }
+
+    public func undo(recordID: UUID, progress: OrganizerProgressHandler? = nil) throws -> OrganizerUndoResult {
+        let journal = try journalRepository()
+        let lease = try journal.acquire(id: recordID)
+        defer { withExtendedLifetime(lease) {} }
+        let record = try organizerRecord(recordID)
         guard record.undoAvailable else { throw OrganizerError.undoUnavailable }
         let payload = try JSONDecoder().decode(OrganizerHistoryPayload.self, from: record.payload)
-        let result = undo(payload.execution)
-        let updatedPayload = OrganizerHistoryPayload(execution: payload.execution, undoDetails: result.details)
-        try repository.updateUndoState(
-            id: recordID,
-            status: result.status,
-            undoAvailable: false,
-            payload: try JSONEncoder().encode(updatedPayload)
-        )
+        let engine = OrganizerRestorationEngine(fileManager: fileManager)
+        let previous = Dictionary((payload.undoItems ?? []).map { ($0.source, $0) }, uniquingKeysWith: { first, _ in first })
+        var outcomes: [OrganizerRestorationItem] = []
+        var restored = 0
+        var skipped = 0
+        var moved = 0
+        for (index, item) in payload.execution.operations.reversed().enumerated() {
+            // Successfully saved completions need no new attempt. After SIGKILL or
+            // failed persistence there is no saved completion: in-source counts restored.
+            if let previous = previous[item.source],
+               previous.outcome == .restored || previous.outcome == .alreadyInSource {
+                outcomes.append(previous)
+            } else {
+                let outcome = engine.restore(item, baseFolder: payload.execution.baseFolder)
+                outcomes.append(.init(source: item.source, destination: item.destination, outcome: outcome))
+                if outcome == .restored || outcome == .alreadyInSource { restored += 1 }
+                else { skipped += 1 }
+                if outcome == .restored { moved += 1 }
+            }
+            progress?(.init(completed: index + 1, total: payload.execution.operations.count,
+                            phase: "Deshaciendo organización", currentItem: item.source.lastPathComponent))
+        }
+        engine.removeEmptyDirectories(payload.execution.createdDirectories, operationID: recordID,
+            baseFolder: payload.execution.baseFolder, legacy: !OrganizerExecutor.tagsOwner(payload.execution.operations.map(\.identity)))
+        let details = outcomes.compactMap(Self.message)
+        let complete = outcomes.allSatisfy { $0.outcome == .restored || $0.outcome == .alreadyInSource }
+        let anyRestored = outcomes.contains { $0.outcome == .restored || $0.outcome == .alreadyInSource }
+        let status: OperationStatus = complete ? .undone : (anyRestored ? .partiallyUndone : .undoUnavailable)
+        let result = OrganizerUndoResult(restored: restored, skipped: skipped, status: status, details: details,
+                                         items: outcomes, movedThisAttempt: moved)
+        let updated = OrganizerHistoryPayload(execution: payload.execution, undoDetails: details, undoItems: outcomes)
+        do {
+            try repository.updateUndoState(id: recordID, status: status, undoAvailable: result.undoAvailable,
+                payload: JSONEncoder().encode(updated), summary: Self.summary(updated))
+        } catch { throw OrganizerUndoPersistenceFailure(result: result) }
         return result
     }
 
     public func undoLatest(baseFolder: URL) throws -> OrganizerUndoResult {
-        guard let record = try repository.latestUndoable(
-            moduleID: organizerModuleIdentifier,
-            baseFolder: baseFolder.standardizedFileURL.path
-        ) else { throw OrganizerError.noHistoryRecord }
+        guard let record = try repository.latestUndoable(moduleID: organizerModuleIdentifier,
+            baseFolder: baseFolder.standardizedFileURL.path) else { throw OrganizerError.noHistoryRecord }
         return try undo(recordID: record.id)
     }
 
-    private func undo(_ execution: OrganizerExecutionResult) -> OrganizerUndoResult {
-        var restored = 0
-        var skipped = 0
-        var details: [String] = []
-
-        for item in execution.operations.reversed() {
-            if !fileManager.fileExists(atPath: item.destination.path) {
-                skipped += 1
-                details.append("No encontrado en destino: \(item.destination.lastPathComponent)")
-                continue
-            }
-            if fileManager.fileExists(atPath: item.source.path) {
-                skipped += 1
-                details.append("Ya existe un archivo en la ubicación original: \(item.source.lastPathComponent)")
-                continue
-            }
-            if !item.destinationFingerprint.matches(item.destination, fileManager: fileManager) {
-                skipped += 1
-                details.append("El archivo fue modificado después de organizarlo: \(item.destination.lastPathComponent)")
-                continue
-            }
-            do {
-                try fileManager.createDirectory(
-                    at: item.source.deletingLastPathComponent(),
-                    withIntermediateDirectories: true
-                )
-                try fileManager.moveItem(at: item.destination, to: item.source)
-                restored += 1
-            } catch {
-                skipped += 1
-                details.append("No se pudo restaurar \(item.destination.lastPathComponent): \(error.localizedDescription)")
-            }
-        }
-
-        removeEmptyDirectories(execution.createdDirectories)
-        let status: OperationStatus = skipped == 0
-            ? .undone
-            : (restored > 0 ? .partiallyUndone : .undoUnavailable)
-        return OrganizerUndoResult(restored: restored, skipped: skipped, status: status, details: details)
+    private func organizerRecord(_ id: UUID) throws -> OperationHistoryRecord {
+        guard let record = try repository.record(id: id), record.moduleID == organizerModuleIdentifier,
+              record.kind == "organize" else { throw OrganizerError.noHistoryRecord }
+        return record
     }
 
-    private func removeEmptyDirectories(_ directories: [URL]) {
-        for directory in directories.sorted(by: { $0.pathComponents.count > $1.pathComponents.count }) {
-            guard let contents = try? fileManager.contentsOfDirectory(atPath: directory.path), contents.isEmpty else { continue }
-            try? fileManager.removeItem(at: directory)
+    private static func message(_ item: OrganizerRestorationItem) -> String? {
+        switch item.outcome {
+        case .restored, .alreadyInSource: return nil
+        case .retryableConflict: return "Ya existe un archivo en la ubicación original: \(item.source.lastPathComponent)"
+        case .modified: return "El archivo fue modificado después de organizarlo: \(item.destination.lastPathComponent)"
+        case .missing: return "No encontrado en destino: \(item.destination.lastPathComponent)"
+        case .volumeUnavailable: return "Volumen no disponible: \(item.destination.lastPathComponent)"
+        case .permissionDenied: return "No se pudo restaurar \(item.destination.lastPathComponent): No hay permisos suficientes."
         }
     }
 }

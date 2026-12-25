@@ -93,6 +93,19 @@ public enum StorageMigrations {
                     bindings: [.text(ISO8601DateFormatter().string(from: Date()))]
                 )
             }
+            if version < 4 {
+                try database.execute("ALTER TABLE operation_history ADD COLUMN summary BLOB")
+                try database.execute("""
+                    CREATE TABLE organizer_journal (
+                        id TEXT PRIMARY KEY, base_folder TEXT NOT NULL,
+                        created_at TEXT NOT NULL, payload BLOB NOT NULL
+                    )
+                    """)
+                try database.execute(
+                    "INSERT INTO schema_migrations(version, applied_at) VALUES(4, ?)",
+                    bindings: [.text(ISO8601DateFormatter().string(from: Date()))]
+                )
+            }
         }
     }
 }

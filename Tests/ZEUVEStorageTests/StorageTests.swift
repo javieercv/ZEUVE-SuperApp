@@ -99,7 +99,8 @@ final class StorageTests: XCTestCase {
         XCTAssertTrue(names.contains("history_module_created"))
         XCTAssertTrue(names.contains("history_created"))
         let versions = try database.query("SELECT MAX(version) AS version FROM schema_migrations")
-        XCTAssertEqual(try versions[0].integer("version"), 3)
+        // The original v3 assertion is retained in JournalStorageTests before migration.
+        XCTAssertEqual(try versions[0].integer("version"), 4)
         let cleanerTables = Set(try database.query("SELECT name FROM sqlite_master WHERE type=\'table\'").map { try $0.string("name") })
         XCTAssertTrue(cleanerTables.contains("cleaner_app_inventory"))
         XCTAssertTrue(cleanerTables.contains("cleaner_undo_items"))

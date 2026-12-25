@@ -22,7 +22,7 @@ final class OrganizerExecutionTests: OrganizerTestCase {
         let plan = try OrganizerPlanner().buildPlan(folder: root)
         let manager = FailingMoveFileManager()
         manager.failDestinationFingerprint = true
-        XCTAssertThrowsError(try OrganizerExecutor(fileManager: manager).execute(plan: plan)) { error in
+        XCTAssertThrowsError(try makeExecutor(fileManager: manager).execute(plan: plan)) { error in
             XCTAssertFalse(error is OrganizerRollbackFailure)
         }
         XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "original")
@@ -35,7 +35,7 @@ final class OrganizerExecutionTests: OrganizerTestCase {
         let manager = FailingMoveFileManager()
         manager.failDestinationFingerprint = true
         manager.failRestoration = true
-        XCTAssertThrowsError(try OrganizerExecutor(fileManager: manager).execute(plan: plan)) { error in
+        XCTAssertThrowsError(try makeExecutor(fileManager: manager).execute(plan: plan)) { error in
             guard let failure = error as? OrganizerRollbackFailure else { return XCTFail("Falta el diagnóstico de restauración") }
             XCTAssertEqual((failure.originalError as NSError).code, 123)
             XCTAssertEqual(failure.unrestored.map(\.currentURL), [plan.operations[0].destination])
@@ -51,7 +51,7 @@ final class OrganizerExecutionTests: OrganizerTestCase {
         let manager = FailingMoveFileManager()
         manager.failDestinationFingerprint = true
         manager.reoccupySource = true
-        XCTAssertThrowsError(try OrganizerExecutor(fileManager: manager).execute(plan: plan)) { error in
+        XCTAssertThrowsError(try makeExecutor(fileManager: manager).execute(plan: plan)) { error in
             XCTAssertEqual((error as? OrganizerRollbackFailure)?.unrestored.count, 1)
         }
         XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "ajeno")
@@ -64,8 +64,9 @@ final class OrganizerExecutionTests: OrganizerTestCase {
         let plan = try OrganizerPlanner().buildPlan(folder: root)
         let manager = FailingMoveFileManager()
         manager.failRestoration = true
+        let executor = try makeExecutor(fileManager: manager)
         let task = Task.detached {
-            try OrganizerExecutor(fileManager: manager).execute(plan: plan) { update in
+            try executor.execute(plan: plan) { update in
                 if update.completed == 1 { withUnsafeCurrentTask { $0?.cancel() } }
             }
         }
@@ -84,7 +85,7 @@ final class OrganizerExecutionTests: OrganizerTestCase {
         let options = OrganizerOptions(customRules: ["xyz": .init(category: "Modelos", formatFolder: "XYZ")])
         let plan = try OrganizerPlanner().buildPlan(folder: root, options: options)
         try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("Modelos"), withDestinationURL: outside)
-        XCTAssertThrowsError(try OrganizerExecutor().execute(plan: plan))
+        XCTAssertThrowsError(try makeExecutor().execute(plan: plan))
         XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "original")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: outside.path), [])
     }
@@ -94,7 +95,7 @@ final class OrganizerExecutionTests: OrganizerTestCase {
         let second = try write("b.pdf", contents: "b")
         let plan = try OrganizerPlanner().buildPlan(folder: root)
         let selected = Set(plan.operations.filter { $0.source.lastPathComponent == "a.pdf" }.map(\.id))
-        let result = try OrganizerExecutor().execute(plan: plan, selectedIDs: selected)
+        let result = try makeExecutor().execute(plan: plan, selectedIDs: selected)
         XCTAssertEqual(result.moved, 1)
         XCTAssertFalse(FileManager.default.fileExists(atPath: first.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: second.path))
@@ -111,7 +112,7 @@ final class OrganizerExecutionTests: OrganizerTestCase {
         let second = try write("b.pdf", contents: "b")
         let plan = try OrganizerPlanner().buildPlan(folder: root)
         try Data("changed-size".utf8).write(to: second)
-        XCTAssertThrowsError(try OrganizerExecutor().execute(plan: plan))
+        XCTAssertThrowsError(try makeExecutor().execute(plan: plan))
         XCTAssertTrue(FileManager.default.fileExists(atPath: first.path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: second.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Documentos").path))
@@ -123,14 +124,14 @@ final class OrganizerExecutionTests: OrganizerTestCase {
         let destination = try XCTUnwrap(plan.operations.first?.destination)
         try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("foreign".utf8).write(to: destination)
-        XCTAssertThrowsError(try OrganizerExecutor().execute(plan: plan))
+        XCTAssertThrowsError(try makeExecutor().execute(plan: plan))
         XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "foreign")
         XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("foto.png").path))
     }
 
     func testUndoSkipsModifiedDestination() throws {
         let original = try write("manual.pdf", contents: "x")
-        let result = try OrganizerExecutor().execute(plan: OrganizerPlanner().buildPlan(folder: root))
+        let result = try makeExecutor().execute(plan: OrganizerPlanner().buildPlan(folder: root))
         let history = try makeHistory()
         try history.save(result)
         let destination = try XCTUnwrap(result.operations.first?.destination)
@@ -144,7 +145,7 @@ final class OrganizerExecutionTests: OrganizerTestCase {
 
     func testUndoKeepsFoldersWithForeignContent() throws {
         let original = try write("manual.pdf")
-        let result = try OrganizerExecutor().execute(plan: OrganizerPlanner().buildPlan(folder: root))
+        let result = try makeExecutor().execute(plan: OrganizerPlanner().buildPlan(folder: root))
         let targetFolder = root.appendingPathComponent("Documentos/PDF")
         try Data("keep".utf8).write(to: targetFolder.appendingPathComponent("ajeno.txt"))
         let history = try makeHistory()
@@ -158,9 +159,10 @@ final class OrganizerExecutionTests: OrganizerTestCase {
     func testCancelledExecutionDoesNotMoveAnything() async throws {
         try write("a.pdf")
         let plan = try OrganizerPlanner().buildPlan(folder: root)
+        let executor = try makeExecutor()
         let task = Task.detached { () throws -> OrganizerExecutionResult in
             withUnsafeCurrentTask { $0?.cancel() }
-            return try OrganizerExecutor().execute(plan: plan)
+            return try executor.execute(plan: plan)
         }
         do {
             _ = try await task.value
@@ -177,8 +179,9 @@ final class OrganizerExecutionTests: OrganizerTestCase {
         try write("a.pdf")
         try write("b.pdf")
         let plan = try OrganizerPlanner().buildPlan(folder: root)
+        let executor = try makeExecutor()
         let task = Task.detached { () throws -> OrganizerExecutionResult in
-            try OrganizerExecutor().execute(plan: plan) { update in
+            try executor.execute(plan: plan) { update in
                 if update.completed == 1 {
                     withUnsafeCurrentTask { $0?.cancel() }
                 }

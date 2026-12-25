@@ -1,23 +1,58 @@
 import Foundation
 #if SWIFT_PACKAGE
 import ZEUVECore
+import ZEUVEStorage
 #endif
 
-public struct OrganizerExecutor {
+// FileManager's synchronous file operations may run on workers. This value has
+// no mutable state; injected managers must obey the same thread-safety contract.
+public struct OrganizerExecutor: @unchecked Sendable {
     private let fileManager: FileManager
+    private let journal: OrganizerJournalRepository
 
-    public init(fileManager: FileManager = .default) {
+    public init(journal: OrganizerJournalRepository, fileManager: FileManager = .default) {
         self.fileManager = fileManager
+        self.journal = journal
     }
 
     public func execute(
         plan: OrganizerPlan,
         selectedIDs: Set<UUID>? = nil,
-        progress: OrganizerProgressHandler? = nil
+        operationID: UUID = UUID(),
+        progress: OrganizerProgressHandler? = nil,
+        checkpoint: (@Sendable (OrganizerExecutionCheckpoint) -> Void)? = nil
+    ) throws -> OrganizerExecutionResult {
+        try executeJournaled(plan: plan, selectedIDs: selectedIDs, operationID: operationID,
+                             progress: progress, checkpoint: checkpoint, finalize: nil)
+    }
+
+    func executeJournaled(
+        plan: OrganizerPlan, selectedIDs: Set<UUID>?, operationID: UUID,
+        progress: OrganizerProgressHandler?, checkpoint: (@Sendable (OrganizerExecutionCheckpoint) -> Void)?,
+        finalize: ((OrganizerExecutionResult) -> Void)?
     ) throws -> OrganizerExecutionResult {
         let selected = plan.selectedOperations(selectedIDs)
         let startedAt = Date()
-        try preflight(selected, baseFolder: plan.baseFolder)
+        let lease = try journal.acquire(id: operationID)
+        defer { withExtendedLifetime(lease) {} }
+        checkpoint?(.beforePlan)
+        let identities = try preflight(selected, baseFolder: plan.baseFolder)
+        let plannedDirectories = directoriesToCreate(selected, baseFolder: plan.baseFolder)
+        let engine = OrganizerRestorationEngine(fileManager: fileManager)
+        let tagsOwner = Self.tagsOwner(identities)
+        let plannedItems = zip(selected, identities).map { operation, identity in
+            OrganizerExecutionItem(source: operation.source, destination: operation.destination,
+                                   destinationFingerprint: operation.sourceFingerprint, identity: identity)
+        }
+        let blueprint = OrganizerExecutionResult(operationID: operationID, baseFolder: plan.baseFolder,
+            moved: selected.count, skipped: max(plan.operations.count - selected.count, 0),
+            renamed: selected.filter(\.conflict).count, createdDirectories: plannedDirectories,
+            operations: plannedItems, startedAt: startedAt, finishedAt: startedAt)
+        do {
+            try journal.savePlan(id: operationID, baseFolder: plan.baseFolder, createdAt: startedAt,
+                                 payload: JSONEncoder().encode(OrganizerJournalPlan(execution: blueprint)))
+        } catch { throw OrganizerJournalError.planNotSaved }
+        checkpoint?(.planSaved)
 
         var createdDirectories = Set<URL>()
         var completed: [OrganizerExecutionItem] = []
@@ -26,29 +61,37 @@ public struct OrganizerExecutor {
         do {
             for (index, operation) in selected.enumerated() {
                 try Task.checkCancellation()
-                guard operation.sourceFingerprint.matches(operation.source, fileManager: fileManager) else {
+                let sourceAttributes = try fileManager.attributesOfItem(atPath: operation.source.path)
+                guard engine.matches(plannedItems[index], attributes: sourceAttributes) else {
                     throw OrganizerError.planInvalidated(operation.source.lastPathComponent)
                 }
                 guard !fileManager.fileExists(atPath: operation.destination.path) else {
                     throw OrganizerError.destinationAppeared(operation.destination.lastPathComponent)
                 }
-                try validateDestination(operation.destination, baseFolder: plan.baseFolder)
+                try engine.validatePath(operation.destination, baseFolder: plan.baseFolder)
 
                 try createDirectoryTree(
                     operation.destination.deletingLastPathComponent(),
                     baseFolder: plan.baseFolder,
+                    operationID: operationID,
+                    tagsOwner: tagsOwner,
+                    engine: engine,
                     created: &createdDirectories
                 )
-                try fileManager.moveItem(at: operation.source, to: operation.destination)
+                try engine.move(
+                    from: operation.source, to: operation.destination, baseFolder: plan.baseFolder
+                )
                 moved.append(operation)
                 let fingerprint = try FileFingerprint.read(from: operation.destination, fileManager: fileManager)
                 completed.append(
                     OrganizerExecutionItem(
                         source: operation.source,
                         destination: operation.destination,
-                        destinationFingerprint: fingerprint
+                        destinationFingerprint: fingerprint,
+                        identity: identities[index]
                     )
                 )
+                checkpoint?(.moved(index + 1))
                 progress?(
                     OperationProgress(
                         completed: index + 1,
@@ -59,16 +102,24 @@ public struct OrganizerExecutor {
                 )
             }
         } catch {
-            let unrestored = rollback(moved)
-            removeEmptyDirectories(createdDirectories)
+            // Include the last moved file even if reading its destination fingerprint failed.
+            let movedSources = Set(moved.map(\.source))
+            let unrestored = plannedItems.reversed().filter { movedSources.contains($0.source) }.compactMap { item -> OrganizerUnrestoredItem? in
+                let outcome = engine.restore(item, baseFolder: plan.baseFolder)
+                return outcome == .restored || outcome == .alreadyInSource ? nil
+                    : OrganizerUnrestoredItem(source: item.source, currentURL: item.destination)
+            }
+            engine.removeEmptyDirectories(Array(createdDirectories), operationID: operationID, baseFolder: plan.baseFolder, legacy: !tagsOwner)
             if !unrestored.isEmpty {
                 throw OrganizerRollbackFailure(originalError: error, unrestored: unrestored)
             }
+            try journal.remove(id: operationID)
             throw error
         }
 
-        return OrganizerExecutionResult(
-            operationID: UUID(),
+        checkpoint?(.beforeHistory)
+        let result = OrganizerExecutionResult(
+            operationID: operationID,
             baseFolder: plan.baseFolder,
             moved: completed.count,
             skipped: max(plan.operations.count - selected.count, 0),
@@ -78,40 +129,48 @@ public struct OrganizerExecutor {
             startedAt: startedAt,
             finishedAt: Date()
         )
+        finalize?(result)
+        return result
     }
 
-    private func preflight(_ operations: [OrganizerMoveOperation], baseFolder: URL) throws {
+    static func tagsOwner(_ identities: [OrganizerFileIdentity?]) -> Bool {
+        identities.allSatisfy { $0?.reliableInodes == true }
+    }
+
+    private func preflight(_ operations: [OrganizerMoveOperation], baseFolder: URL) throws -> [OrganizerFileIdentity] {
+        let engine = OrganizerRestorationEngine(fileManager: fileManager)
+        var volumes: [UInt64: OrganizerFileIdentity] = [:]
+        var identities: [OrganizerFileIdentity] = []
         for operation in operations {
             try Task.checkCancellation()
-            try validateDestination(operation.destination, baseFolder: baseFolder)
-            guard fileManager.fileExists(atPath: operation.source.path) else {
-                throw OrganizerError.planInvalidated(operation.source.lastPathComponent)
-            }
-            guard operation.sourceFingerprint.matches(operation.source, fileManager: fileManager) else {
+            try engine.validatePath(operation.destination, baseFolder: baseFolder)
+            try engine.validatePath(operation.source, baseFolder: baseFolder)
+            let attributes = try fileManager.attributesOfItem(atPath: operation.source.path)
+            guard engine.fingerprint(attributes) == operation.sourceFingerprint else {
                 throw OrganizerError.planInvalidated(operation.source.lastPathComponent)
             }
             guard !fileManager.fileExists(atPath: operation.destination.path) else {
                 throw OrganizerError.destinationAppeared(operation.destination.lastPathComponent)
             }
+            identities.append(try engine.captureIdentity(operation.source, attributes: attributes, volumes: &volumes))
         }
+        return identities
     }
 
-    private func validateDestination(_ destination: URL, baseFolder: URL) throws {
-        let base = baseFolder.standardizedFileURL
-        var cursor = destination.standardizedFileURL
-        guard cursor.path.hasPrefix(base.path + "/") else { throw OrganizerError.planInvalidated(destination.lastPathComponent) }
-        while true {
-            // lstat mediante resourceValues también detecta enlaces colgantes.
-            if let values = try? cursor.resourceValues(forKeys: [.isSymbolicLinkKey]), values.isSymbolicLink == true {
-                throw OrganizerError.planInvalidated(destination.lastPathComponent)
+    private func directoriesToCreate(_ operations: [OrganizerMoveOperation], baseFolder: URL) -> [URL] {
+        var checked = Set<URL>()
+        var missing = Set<URL>()
+        for operation in operations {
+            var folder = operation.destination.deletingLastPathComponent()
+            while folder.path.hasPrefix(baseFolder.path + "/"), checked.insert(folder).inserted {
+                if !fileManager.fileExists(atPath: folder.path) { missing.insert(folder) }
+                folder.deleteLastPathComponent()
             }
-            if cursor == base { break }
-            cursor.deleteLastPathComponent()
         }
-        guard base.resolvingSymlinksInPath() == base else { throw OrganizerError.planInvalidated(destination.lastPathComponent) }
+        return missing.sorted { $0.pathComponents.count < $1.pathComponents.count }
     }
 
-    private func createDirectoryTree(_ directory: URL, baseFolder: URL, created: inout Set<URL>) throws {
+    private func createDirectoryTree(_ directory: URL, baseFolder: URL, operationID: UUID, tagsOwner: Bool, engine: OrganizerRestorationEngine, created: inout Set<URL>) throws {
         var missing: [URL] = []
         var cursor = directory.standardizedFileURL
         let base = baseFolder.standardizedFileURL
@@ -123,34 +182,13 @@ public struct OrganizerExecutor {
             cursor = parent
         }
         for folder in missing.reversed() {
-            try fileManager.createDirectory(at: folder, withIntermediateDirectories: false)
+            try engine.createDirectory(folder, baseFolder: baseFolder, operationID: operationID, tagsOwner: tagsOwner)
             created.insert(folder)
         }
     }
 
-    private func rollback(_ moved: [OrganizerMoveOperation]) -> [OrganizerUnrestoredItem] {
-        var unrestored: [OrganizerUnrestoredItem] = []
-        for item in moved.reversed() {
-            do {
-                guard !fileManager.fileExists(atPath: item.source.path) else {
-                    throw OrganizerError.destinationAppeared(item.source.lastPathComponent)
-                }
-                try fileManager.createDirectory(
-                    at: item.source.deletingLastPathComponent(), withIntermediateDirectories: true
-                )
-                // moveItem no sustituye un origen que haya reaparecido entre la comprobación y el movimiento.
-                try fileManager.moveItem(at: item.destination, to: item.source)
-            } catch {
-                unrestored.append(.init(source: item.source, currentURL: item.destination))
-            }
-        }
-        return unrestored
-    }
+}
 
-    private func removeEmptyDirectories(_ directories: Set<URL>) {
-        for directory in directories.sorted(by: { $0.pathComponents.count > $1.pathComponents.count }) {
-            guard let contents = try? fileManager.contentsOfDirectory(atPath: directory.path), contents.isEmpty else { continue }
-            try? fileManager.removeItem(at: directory)
-        }
-    }
+public enum OrganizerExecutionCheckpoint: Sendable {
+    case beforePlan, planSaved, moved(Int), beforeHistory
 }

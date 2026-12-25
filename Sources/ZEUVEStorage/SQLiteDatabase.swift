@@ -54,6 +54,7 @@ public final class SQLiteDatabase: @unchecked Sendable {
             throw SQLiteDatabaseError.openFailed(message)
         }
         self.handle = database
+        sqlite3_busy_timeout(database, 5_000)
         try execute("PRAGMA foreign_keys = ON")
         try execute("PRAGMA journal_mode = WAL")
         try execute("PRAGMA synchronous = NORMAL")
@@ -133,6 +134,27 @@ public final class SQLiteDatabase: @unchecked Sendable {
                 return value
             } catch {
                 try? execute("ROLLBACK")
+                throw error
+            }
+        }
+    }
+
+    /// PRAGMAs must change outside BEGIN/COMMIT and under the same connection lock.
+    public func durableTransaction<T>(_ body: () throws -> T) throws -> T {
+        try lock.withLock {
+            let synchronous = try query("PRAGMA synchronous")[0].integer("synchronous")
+            let fullfsync = try query("PRAGMA fullfsync")[0].integer("fullfsync")
+            do {
+                try execute("PRAGMA synchronous = FULL")
+                try execute("PRAGMA fullfsync = ON")
+                let result = try transaction(body)
+                try execute("PRAGMA fullfsync = \(fullfsync)")
+                try execute("PRAGMA synchronous = \(synchronous)")
+                return result
+            } catch {
+                // Also restore after BEGIN, body or COMMIT failure.
+                try? execute("PRAGMA fullfsync = \(fullfsync)")
+                try? execute("PRAGMA synchronous = \(synchronous)")
                 throw error
             }
         }

@@ -21,14 +21,22 @@ public final class GlobalHistoryService: @unchecked Sendable {
     ) throws -> [GlobalHistoryEntry] {
         let manifestByID = Dictionary(uniqueKeysWithValues: manifests.map { ($0.identifier, $0) })
         let presenterByID = Dictionary(uniqueKeysWithValues: presenters.map { ($0.moduleID, $0) })
-        return try repository.records(moduleID: moduleID, limit: limit).map { record in
-            let manifest = manifestByID[record.moduleID]
+        let records = try repository.summaries(moduleID: moduleID, limit: limit) { record in
             let presenter = presenterByID[record.moduleID] ?? GenericModuleHistoryPresenter(moduleID: record.moduleID)
+            if let value = (presenter as? any ModuleHistorySummaryPresenter)?.summary(for: record) { return value }
+            let value = presenter.presentation(for: record)
+            return OperationHistorySummary(title: value.title, subtitle: value.subtitle,
+                                           details: value.details, outputFolder: value.outputFolder)
+        }
+        return records.compactMap { record in
+            let manifest = manifestByID[record.moduleID]
+            guard let summary = record.summary else { return nil }
             return GlobalHistoryEntry(
                 record: record,
                 moduleName: manifest?.name ?? record.moduleID,
                 moduleIcon: manifest?.presentation.systemImage ?? "puzzlepiece.extension",
-                presentation: presenter.presentation(for: record)
+                presentation: ModuleHistoryPresentation(title: summary.title, subtitle: summary.subtitle,
+                                                        details: summary.details, outputFolder: summary.outputFolder)
             )
         }
     }

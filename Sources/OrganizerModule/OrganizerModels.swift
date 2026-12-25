@@ -244,6 +244,15 @@ public struct OrganizerExecutionItem: Codable, Sendable, Equatable {
     public let source: URL
     public let destination: URL
     public let destinationFingerprint: FileFingerprint
+    public let identity: OrganizerFileIdentity?
+
+    public init(source: URL, destination: URL, destinationFingerprint: FileFingerprint,
+                identity: OrganizerFileIdentity? = nil) {
+        self.source = source
+        self.destination = destination
+        self.destinationFingerprint = destinationFingerprint
+        self.identity = identity
+    }
 }
 
 public struct OrganizerExecutionResult: Codable, Sendable, Equatable {
@@ -263,15 +272,21 @@ public struct OrganizerUndoResult: Codable, Sendable, Equatable {
     public let skipped: Int
     public let status: OperationStatus
     public let details: [String]
+    public let items: [OrganizerRestorationItem]
+    public let movedThisAttempt: Int
+
+    public var undoAvailable: Bool { items.contains { $0.outcome.isRetryable } }
 }
 
 public struct OrganizerHistoryPayload: Codable, Sendable, Equatable {
     public let execution: OrganizerExecutionResult
     public let undoDetails: [String]
+    public let undoItems: [OrganizerRestorationItem]?
 
-    public init(execution: OrganizerExecutionResult, undoDetails: [String] = []) {
+    public init(execution: OrganizerExecutionResult, undoDetails: [String] = [], undoItems: [OrganizerRestorationItem]? = nil) {
         self.execution = execution
         self.undoDetails = undoDetails
+        self.undoItems = undoItems
     }
 }
 
@@ -321,4 +336,73 @@ public enum OrganizerError: LocalizedError, Equatable {
         case .invalidCustomRule(let detail): return "La regla personalizada no es válida: \(detail)."
         }
     }
+}
+
+/// Volume metadata is captured once per volume, with each file retaining its own identity.
+public struct OrganizerFileIdentity: Codable, Sendable, Equatable {
+    public let inode: UInt64
+    public let device: UInt64
+    public let volumeUUID: String?
+    public let volumeRoot: URL
+    public let reliableInodes: Bool
+}
+
+public struct OrganizerJournalPlan: Codable, Sendable, Equatable {
+    public let execution: OrganizerExecutionResult
+}
+
+public enum OrganizerFileState: String, Codable, Sendable {
+    case inSource, restorable, conflict, missing, volumeUnavailable, permissionDenied, uncertainIdentity, modified
+}
+
+public enum OrganizerRestorationOutcome: String, Codable, Sendable {
+    case restored, alreadyInSource, retryableConflict, modified, missing, volumeUnavailable, permissionDenied
+
+    public var isRetryable: Bool {
+        switch self {
+        case .restored, .alreadyInSource, .modified, .missing: return false
+        case .retryableConflict, .volumeUnavailable, .permissionDenied: return true
+        }
+    }
+}
+
+public struct OrganizerRestorationItem: Codable, Sendable, Equatable {
+    public let source: URL
+    public let destination: URL
+    public let outcome: OrganizerRestorationOutcome
+}
+
+public struct OrganizerRecoveryFile: Sendable, Equatable {
+    public let item: OrganizerExecutionItem
+    public let state: OrganizerFileState
+}
+
+public struct OrganizerRecoveryEntry: Sendable, Identifiable {
+    public let id: UUID
+    public let baseFolder: URL
+    public let files: [OrganizerRecoveryFile]
+    public var inSource: Int { files.filter { $0.state == .inSource }.count }
+    public var moved: Int { files.filter { $0.state == .restorable }.count }
+    public var conflicts: Int { files.filter { $0.state == .conflict }.count }
+    public var unverifiable: Int { files.count - inSource - moved - conflicts }
+}
+
+public struct OrganizerRecoveryResult: Sendable {
+    public let restored: Int
+    public let alreadyInSource: Int
+    public let closed: Bool
+    public let files: [OrganizerRecoveryFile]
+}
+
+public struct OrganizerUndoPersistenceFailure: LocalizedError {
+    public let result: OrganizerUndoResult
+    public var errorDescription: String? {
+        "La restauración ha terminado, pero no se ha podido guardar su estado en el historial. Puedes reintentar Deshacer; los archivos ya restaurados se reconocerán en su sitio."
+    }
+}
+
+public struct OrganizerExecutionReceipt: Sendable {
+    public let execution: OrganizerExecutionResult
+    public let historyError: (any Error)?
+    public var historySaved: Bool { historyError == nil }
 }

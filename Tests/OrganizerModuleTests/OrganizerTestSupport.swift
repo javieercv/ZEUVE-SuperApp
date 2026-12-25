@@ -30,6 +30,10 @@ class OrganizerTestCase: XCTestCase {
         })
     }
 
+    func makeExecutor(fileManager: FileManager = .default) throws -> OrganizerExecutor {
+        try OrganizerExecutor(journal: makeHistory().journalRepository(), fileManager: fileManager)
+    }
+
     func makeHistory() throws -> OrganizerHistoryService {
         let database = try SQLiteDatabase(url: root.appendingPathComponent("data/history.sqlite"))
         return OrganizerHistoryService(repository: try HistoryRepository(database: database))

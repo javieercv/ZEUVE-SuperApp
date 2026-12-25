@@ -87,7 +87,7 @@ final class OrganizerViewModel: ObservableObject {
     private var currentOperationID: UUID?
     @Published private var operationTask: Task<Void, Never>?
     private var planningWorker: Task<OrganizerPlan, Error>?
-    private var executionWorker: Task<OrganizerExecutionResult, Error>?
+    private var executionWorker: Task<OrganizerExecutionReceipt, Error>?
     private var undoWorker: Task<OrganizerUndoResult, Error>?
 
     init(
@@ -390,9 +390,11 @@ final class OrganizerViewModel: ObservableObject {
                         coalescer.cancel()
                         pair.continuation.finish()
                     }
-                    return try services.executor.execute(
+                    return try history.execute(
                         plan: plan,
                         selectedIDs: selected,
+                        operationID: operationID,
+                        fileManager: services.fileManager,
                         progress: { coalescer.submit($0) }
                     )
                 }
@@ -406,12 +408,13 @@ final class OrganizerViewModel: ObservableObject {
                 }
                 let outcome = await worker.result
                 await progressTask.value
-                let result = try outcome.get()
+                let receipt = try outcome.get()
+                let result = receipt.execution
                 executionWorker = nil
                 let savedRecordID: UUID?
                 do {
-                    let record = try await Task.detached { try history.save(result) }.value
-                    savedRecordID = record.id
+                    if let error = receipt.historyError { throw error }
+                    savedRecordID = result.operationID
                 } catch {
                     savedRecordID = nil
                     let failure = ZEUVEHistoryPersistence.attempt { throw error }
@@ -539,7 +542,7 @@ final class OrganizerViewModel: ObservableObject {
                 completion = OrganizerCompletion(
                     title: result.status == .undone ? "Organización deshecha" : "Deshacer incompleto",
                     message: "Se han restaurado \(result.restored) archivos y se han omitido \(result.skipped).",
-                    folder: entry.payload.execution.baseFolder
+                    folder: entry.baseFolder
                 )
                 await loadHistory()
             } catch is CancellationError {
@@ -619,10 +622,10 @@ struct OrganizerSelectionGroup: Sendable, Identifiable {
 /// y el ViewModel solo ejecuta uno a la vez; una inyección debe respetar ese mismo contrato.
 private struct OrganizerWorkerServices: @unchecked Sendable {
     let planner: OrganizerPlanner
-    let executor: OrganizerExecutor
+    let fileManager: FileManager
 
     init(fileManager: FileManager) {
         planner = OrganizerPlanner(fileManager: fileManager)
-        executor = OrganizerExecutor(fileManager: fileManager)
+        self.fileManager = fileManager
     }
 }

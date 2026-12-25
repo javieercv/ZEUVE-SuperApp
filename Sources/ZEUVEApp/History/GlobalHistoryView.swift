@@ -159,10 +159,20 @@ struct GlobalHistoryView: View {
     }
 }
 
-struct OrganizerGlobalHistoryPresenter: ModuleHistoryPresenter {
+struct OrganizerGlobalHistoryPresenter: ModuleHistorySummaryPresenter {
     let moduleID = organizerModuleIdentifier
 
+    func summary(for record: OperationHistoryRecord) -> OperationHistorySummary? {
+        if let summary = record.summary { return summary }
+        guard let payload = try? JSONDecoder().decode(OrganizerHistoryPayload.self, from: record.payload) else { return nil }
+        return OrganizerHistoryService.summary(payload)
+    }
+
     func presentation(for record: OperationHistoryRecord) -> ModuleHistoryPresentation {
+        if let summary = summary(for: record) {
+            return ModuleHistoryPresentation(title: summary.title, subtitle: summary.subtitle,
+                                             details: summary.details, outputFolder: summary.outputFolder)
+        }
         guard let payload = try? JSONDecoder().decode(OrganizerHistoryPayload.self, from: record.payload) else {
             return GenericModuleHistoryPresenter(moduleID: moduleID).presentation(for: record)
         }

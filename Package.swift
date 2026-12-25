@@ -16,6 +16,11 @@ var products: [Product] = [
 ]
 
 var targets: [Target] = [
+    .executableTarget(
+        name: "OrganizerCrashHelper",
+        dependencies: ["OrganizerModule", "ZEUVEStorage", "ZEUVECore", "ZEUVEOperations"],
+        path: "Tests/OrganizerCrashHelper"
+    ),
     .systemLibrary(name: "CSQLite", path: "Sources/CSQLite"),
     .systemLibrary(name: "CLibArchive", path: "Sources/CLibArchive"),
     .target(
@@ -85,7 +90,7 @@ var targets: [Target] = [
     .testTarget(name: "ZEUVEStorageTests", dependencies: ["ZEUVEStorage", "ZEUVECore"], path: "Tests/ZEUVEStorageTests"),
     .testTarget(name: "ZEUVEOperationsTests", dependencies: ["ZEUVEOperations", "ZEUVECore"], path: "Tests/ZEUVEOperationsTests"),
     .testTarget(name: "ZEUVEEnginesTests", dependencies: ["ZEUVEEngines"], path: "Tests/ZEUVEEnginesTests"),
-    .testTarget(name: "OrganizerModuleTests", dependencies: ["OrganizerModule", "ZEUVEStorage", "ZEUVECore"], path: "Tests/OrganizerModuleTests"),
+    .testTarget(name: "OrganizerModuleTests", dependencies: ["OrganizerModule", "ZEUVEStorage", "ZEUVECore", "ZEUVEOperations", "OrganizerCrashHelper", "UniversalDownloaderModule", "ChatAnalyzerModule", "UniversalConverterModule", "InstagramFollowersModule", "MultimediaInspectorModule", "CleanerModule"], path: "Tests/OrganizerModuleTests"),
     .testTarget(
         name: "UniversalDownloaderModuleTests",
         dependencies: ["UniversalDownloaderModule", "ZEUVEEngines", "ZEUVEStorage", "ZEUVECore"],

@@ -34,20 +34,20 @@ struct OrganizerHistoryView: View {
                 .foregroundStyle(statusColor(entry.record.status))
                 .frame(width: 32)
             VStack(alignment: .leading, spacing: 4) {
-                Text(entry.payload.execution.baseFolder.lastPathComponent)
+                Text(entry.baseFolder.lastPathComponent)
                     .font(.headline)
-                Text("\(entry.payload.execution.moved) archivos · \(entry.record.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                Text("\((entry.summary.counts["moved"] ?? 0)) archivos · \(entry.record.createdAt.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                if !entry.payload.undoDetails.isEmpty {
-                    Text(entry.payload.undoDetails.joined(separator: " · "))
+                if !entry.summary.details.isEmpty {
+                    Text(entry.summary.details.joined(separator: " · "))
                         .font(.caption2)
                         .foregroundStyle(.orange)
                         .lineLimit(2)
                 }
             }
             Spacer()
-            Button("Abrir") { model.openFolder(entry.payload.execution.baseFolder) }
+            Button("Abrir") { model.openFolder(entry.baseFolder) }
             if entry.record.undoAvailable {
                 Button("Deshacer") { model.undo(entry) }
                     .disabled(model.state.isBusy)
