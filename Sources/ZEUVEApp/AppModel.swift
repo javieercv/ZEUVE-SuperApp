@@ -225,8 +225,6 @@ final class AppModel: ObservableObject {
         if !registrationErrors.isEmpty {
             appendStartupIssue("No se han podido registrar todos los módulos:\n" + registrationErrors.joined(separator: "\n"))
         }
-        await organizer.loadHistory()
-        guard !Task.isCancelled else { return }
         await universalDownloader.start()
         guard !Task.isCancelled else { return }
         universalConverter.start()
@@ -240,6 +238,7 @@ final class AppModel: ObservableObject {
             }
         }
         didFinishStarting = true
+        await organizer.loadRecoveries(prompt: true)
     }
 
 

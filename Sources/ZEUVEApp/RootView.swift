@@ -41,6 +41,7 @@ struct RootView: View {
         .alert("ZEUVE no ha podido iniciarse completamente", isPresented: Binding(get: { app.startupError != nil }, set: { if !$0 { app.startupError = nil } })) {
             Button("Aceptar", role: .cancel) { app.startupError = nil }
         } message: { Text(app.startupError ?? "Error desconocido") }
+        .modifier(OrganizerPresentations(model: app.organizer))
     }
 
     private func navigationRow(_ destination: AppDestination) -> some View {

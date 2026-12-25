@@ -62,7 +62,7 @@ final class AppLifecycleDelegate: NSObject, NSApplicationDelegate {
             if let operation = await model.coordinator.current() {
                 let alert = NSAlert()
                 alert.messageText = "Hay una operación en curso: \(operation.name)"
-                alert.informativeText = "Al cancelar, los archivos que se estén organizando vuelven a su sitio. Las restauraciones en curso terminan antes de salir."
+                alert.informativeText = "Al cancelar, los archivos que se estén organizando vuelven a su sitio. Deshacer una organización termina antes de salir. Una restauración del Limpiador se detiene y podrás continuarla después."
                 alert.addButton(withTitle: "Seguir en ZEUVE")
                 alert.addButton(withTitle: "Cancelar y salir")
                 alert.buttons[0].keyEquivalent = "\r"

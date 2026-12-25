@@ -20,6 +20,7 @@ struct OrganizerView: View {
                                 description: Text(unavailable)
                             )
                         } else {
+                            OrganizerRecoveryBanner()
                             folderSelection
                             optionsCard
                             actionBar
@@ -44,30 +45,6 @@ struct OrganizerView: View {
             }
         }
         .navigationTitle("Organizador")
-        .alert("No se ha podido completar la operación", isPresented: Binding(
-            get: { model.errorMessage != nil },
-            set: { if !$0 { model.errorMessage = nil } }
-        )) {
-            Button("Aceptar", role: .cancel) { model.errorMessage = nil }
-        } message: {
-            Text(model.errorMessage ?? "Error desconocido")
-        }
-        .alert("Aviso", isPresented: Binding(
-            get: { model.warningMessage != nil },
-            set: { if !$0 { model.warningMessage = nil } }
-        )) {
-            Button("Aceptar", role: .cancel) { model.warningMessage = nil }
-        } message: {
-            Text(model.warningMessage ?? "")
-        }
-        .sheet(item: $model.completion) { completion in
-            OrganizerCompletionView(
-                completion: completion,
-                openFolder: { folder in model.openFolder(folder) },
-                undo: { recordID in model.undoCompletion(recordID: recordID) },
-                close: { model.completion = nil }
-            )
-        }
         .confirmationDialog(
             "¿Organizar los archivos seleccionados?",
             isPresented: $confirmExecution,
@@ -239,7 +216,7 @@ struct OrganizerView: View {
 }
 
 
-private struct OrganizerCompletionView: View {
+struct OrganizerCompletionView: View {
     let completion: OrganizerCompletion
     let openFolder: (URL) -> Void
     let undo: (UUID) -> Void
@@ -247,9 +224,10 @@ private struct OrganizerCompletionView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            Image(systemName: "checkmark.circle.fill")
+            Image(systemName: completion.issues.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .font(.system(size: 52))
-                .foregroundStyle(.green)
+                .foregroundStyle(completion.issues.isEmpty ? .green : .orange)
+                .accessibilityHidden(true)
             VStack(spacing: 6) {
                 Text(completion.title).font(.title2.bold())
                 Text(completion.message)
@@ -263,11 +241,22 @@ private struct OrganizerCompletionView: View {
                     CompletionMetric(value: completion.renamed ?? 0, title: "Renombrados")
                 }
             }
+            if !completion.issues.isEmpty {
+                DisclosureGroup("Ver \(ZEUVEPlural.files(completion.issues.count)) sin restaurar") {
+                    List(completion.issues) { issue in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(issue.name)
+                            Text(issue.reason).font(.caption).foregroundStyle(.secondary)
+                        }.accessibilityElement(children: .combine)
+                    }
+                    .frame(height: 200)
+                }
+            }
             HStack {
                 Button("Cerrar", action: close)
                 Spacer()
                 if let recordID = completion.undoRecordID {
-                    Button("Deshacer") { undo(recordID) }
+                    Button(completion.issues.isEmpty ? "Deshacer" : "Reintentar") { undo(recordID) }
                 }
                 if let folder = completion.folder {
                     Button("Abrir carpeta") { openFolder(folder) }

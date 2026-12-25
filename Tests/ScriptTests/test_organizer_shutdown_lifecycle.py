@@ -131,13 +131,12 @@ struct ShutdownRegression {
         let undoFolder = root.appendingPathComponent("undo")
         try fm.createDirectory(at: undoFolder, withIntermediateDirectories: true)
         for index in 0..<80 { try Data("undo-\(index)".utf8).write(to: undoFolder.appendingPathComponent("\(index).pdf")) }
-        let result = try OrganizerExecutor().execute(plan: OrganizerPlanner().buildPlan(folder: undoFolder))
+        let result = try OrganizerExecutor(journal: history.journalRepository()).execute(plan: OrganizerPlanner().buildPlan(folder: undoFolder))
         let undoFM = SlowFileManager()
         let undoHistory = OrganizerHistoryService(repository: repository, fileManager: undoFM)
         try undoHistory.save(result)
-        let entry = try undoHistory.entries().first { $0.id == result.operationID }!
         let undoModel = OrganizerViewModel(coordinator: coordinator, settings: settings, history: undoHistory)
-        undoModel.undo(entry)
+        undoModel.undo(recordID: result.operationID)
         try await waitUntil { undoFM.count >= 2 }
         await undoModel.cancelAndWait()
         precondition(undoFM.count == 80 && undoModel.progress == nil)
@@ -550,6 +549,7 @@ import ZEUVEOperations
                  str(ROOT / "Sources/ZEUVEApp/Organizer/OrganizerViewModel.swift"),
                  str(ROOT / "Sources/ZEUVEApp/Organizer/OrganizerHelp.swift"),
                  str(ROOT / "Sources/ZEUVEApp/Components/ContextualHelp.swift"),
+                 str(ROOT / "Sources/ZEUVEApp/Organizer/OrganizerRecoveryView.swift"),
                  str(organizer_source),
                  str(view_source), str(source), *objects, "-o", str(binary)],
                 capture_output=True, text=True, timeout=120,
@@ -614,10 +614,20 @@ import ZEUVEOperations
     @MainActor static func buttons(_ view: NSView) -> [NSButton] {
         (view as? NSButton).map { [$0] } ?? view.subviews.flatMap { buttons($0) }
     }
-    @MainActor static func main() async throws {
+    // Como en la app real, el bucle es el de NSApplication. Con «async main» el bucle
+    // exterior podía terminar al cerrar una alerta y el arnés salía sin comprobar nada.
+    @MainActor static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
-        app.finishLaunching()
+        Task { @MainActor in
+            do { try await check(app) } catch { fatalError("\(error)") }
+            fflush(stdout)
+            exit(0)
+        }
+        app.run()
+        fatalError("El bucle de la aplicación terminó antes que las comprobaciones")
+    }
+    @MainActor static func check(_ app: NSApplication) async throws {
         let replyMethod = class_getInstanceMethod(NSApplication.self, #selector(NSApplication.reply(toApplicationShouldTerminate:)))!
         let reply: @convention(block) (NSApplication, Bool) -> Void = { _, value in
             MainActor.assumeIsolated { ReplyProbe.replies.append(value) }
@@ -630,9 +640,12 @@ import ZEUVEOperations
         let id = try await model.coordinator.begin(moduleID: "test", name: "Organizando prueba")
         var response = 0
         var alertVisits = 0
+        var answered: NSWindow?
         let timer = Timer(timeInterval: 0.02, repeats: true) { _ in
             MainActor.assumeIsolated {
-                guard let modal = app.modalWindow else { return }
+                // Una respuesta por alerta: la modal no termina hasta procesar el evento.
+                guard let modal = app.modalWindow, modal !== answered else { return }
+                answered = modal
                 alertVisits += 1
                 // Volver a pedir salir durante la alerta no puede crear otra tarea/alerta.
                 precondition(delegate.applicationShouldTerminate(app) == .terminateLater)
@@ -643,11 +656,14 @@ import ZEUVEOperations
                     let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
                         windowNumber: modal.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key,
                         isARepeat: false, keyCode: escape ? 53 : 36)!
-                    app.sendEvent(event)
+                    // Por la cola, como una tecla real, y no desde el propio temporizador.
+                    app.postEvent(event, atStart: false)
                 } else {
                     let title = response == 2 ? "Cancelar y salir" : "Salir"
                     let button = buttons(modal.contentView!).first { $0.title == title }!
                     button.performClick(nil)
+                    app.postEvent(NSEvent.otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [],
+                        timestamp: 0, windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)!, atStart: false)
                 }
                 response += 1
             }

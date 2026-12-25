@@ -24,6 +24,85 @@ enum OrganizerUIState: Equatable {
     }
 }
 
+/// Archivo que ha quedado pendiente y motivo, para poder consultarlos todos.
+struct OrganizerIssue: Identifiable, Sendable, Equatable {
+    let id: Int
+    let name: String
+    let location: String
+    let reason: String
+
+    static func list(from files: [OrganizerRecoveryFile]) -> [Self] {
+        files.filter { $0.state != .inSource }.enumerated().map { index, file in
+            Self(id: index, name: file.item.source.lastPathComponent,
+                 location: file.state == .conflict || file.state == .restorable || file.state == .modified
+                    ? file.item.destination.path : file.item.source.path,
+                 reason: file.state.explanation)
+        }
+    }
+
+    static func list(from payload: OrganizerHistoryPayload) -> [Self] {
+        guard let items = payload.undoItems else {
+            return payload.undoDetails.enumerated().map { Self(id: $0, name: $1, location: "", reason: "") }
+        }
+        return list(from: items)
+    }
+
+    static func list(from items: [OrganizerRestorationItem]) -> [Self] {
+        items.filter { $0.outcome != .restored && $0.outcome != .alreadyInSource }.enumerated().map { index, item in
+            Self(id: index, name: item.source.lastPathComponent, location: item.destination.path, reason: item.outcome.explanation)
+        }
+    }
+}
+
+struct OrganizerIssueList: Identifiable {
+    let id = UUID()
+    let title: String
+    let issues: [OrganizerIssue]
+}
+
+extension OrganizerFileState {
+    var explanation: String {
+        switch self {
+        case .inSource: return "Está en su sitio original."
+        case .restorable: return "Se movió y puede volver a su sitio."
+        case .conflict: return "Ya hay otro archivo en su sitio original."
+        case .missing: return "No aparece ni en el origen ni en el destino."
+        case .volumeUnavailable: return "El disco no está conectado."
+        case .permissionDenied: return "Faltan permisos para moverlo."
+        case .uncertainIdentity: return "No es seguro que sea el mismo archivo."
+        case .modified: return "Ha cambiado después de moverse."
+        }
+    }
+}
+
+extension OrganizerRestorationOutcome {
+    var explanation: String {
+        switch self {
+        case .restored: return "Restaurado."
+        case .alreadyInSource: return "Ya estaba en su sitio."
+        case .retryableConflict: return "Ya hay otro archivo en su sitio original. Muévelo o cámbiale el nombre y reintenta."
+        case .modified: return "Ha cambiado después de organizarse. No se mueve."
+        case .missing: return "Ya no está donde se dejó."
+        case .volumeUnavailable: return "El disco no está conectado. Conéctalo y reintenta."
+        case .permissionDenied: return "Faltan permisos para moverlo. Corrígelos y reintenta."
+        }
+    }
+}
+
+extension OrganizerRecoveryEntry {
+    var headline: String {
+        var parts = ["\(ZEUVEPlural.files(moved)) por devolver", "\(inSource) en su sitio"]
+        if conflicts > 0 { parts.append(conflicts == 1 ? "1 conflicto" : "\(conflicts) conflictos") }
+        if unverifiable > 0 { parts.append("\(unverifiable) por revisar") }
+        return parts.joined(separator: " · ")
+    }
+}
+
+enum ZEUVEPlural {
+    static func files(_ count: Int) -> String { count == 1 ? "1 archivo" : "\(count.formatted()) archivos" }
+    static func operations(_ count: Int) -> String { count == 1 ? "1 operación" : "\(count.formatted()) operaciones" }
+}
+
 struct OrganizerCompletion: Identifiable {
     let id = UUID()
     let title: String
@@ -33,6 +112,7 @@ struct OrganizerCompletion: Identifiable {
     let foldersCreated: Int?
     let renamed: Int?
     let undoRecordID: UUID?
+    let issues: [OrganizerIssue]
 
     init(
         title: String,
@@ -41,8 +121,10 @@ struct OrganizerCompletion: Identifiable {
         moved: Int? = nil,
         foldersCreated: Int? = nil,
         renamed: Int? = nil,
-        undoRecordID: UUID? = nil
+        undoRecordID: UUID? = nil,
+        issues: [OrganizerIssue] = []
     ) {
+        self.issues = issues
         self.title = title
         self.message = message
         self.folder = folder
@@ -75,7 +157,12 @@ final class OrganizerViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var warningMessage: String?
     @Published var completion: OrganizerCompletion?
-    @Published var historyEntries: [OrganizerHistoryEntry] = []
+    @Published private(set) var pendingRecoveries: [OrganizerRecoveryEntry] = []
+    @Published var recoveryPrompt: OrganizerRecoveryEntry?
+    @Published var reviewedRecovery: OrganizerRecoveryEntry?
+    @Published var issueList: OrganizerIssueList?
+    /// Cambia cuando el historial guardado ya no coincide con lo que muestran las vistas.
+    @Published private(set) var historyRevision = 0
     @Published var recentFolders: [URL] = []
 
     let unavailableMessage: String?
@@ -88,7 +175,7 @@ final class OrganizerViewModel: ObservableObject {
     @Published private var operationTask: Task<Void, Never>?
     private var planningWorker: Task<OrganizerPlan, Error>?
     private var executionWorker: Task<OrganizerExecutionReceipt, Error>?
-    private var undoWorker: Task<OrganizerUndoResult, Error>?
+    private var undoWorker: Task<(OrganizerUndoResult, URL?), Error>?
 
     init(
         coordinator: OperationCoordinator,
@@ -432,7 +519,12 @@ final class OrganizerViewModel: ObservableObject {
                 selectedIDs.removeAll()
                 progress = nil
                 state = .idle
-                if savedRecordID != nil { await loadHistory() }
+                historyRevision += 1
+                if savedRecordID == nil {
+                    await loadRecoveries()
+                    warningMessage = (warningMessage.map { $0 + "\n\n" } ?? "")
+                        + "Los movimientos se conservan en el diario de recuperación. Puedes devolverlos o pasarlos al Historial desde el aviso del Organizador."
+                }
                 _ = try? await logger?.write(
                     .info,
                     category: "organizador",
@@ -495,39 +587,127 @@ final class OrganizerViewModel: ObservableObject {
         }
     }
 
-    func loadHistory() async {
-        guard let history else { return }
+    /// Solo consulta: abrir ZEUVE nunca mueve archivos.
+    func loadRecoveries(prompt: Bool = false) async {
+        guard let history, let coordinator, !isShuttingDown else { return }
         do {
-            historyEntries = try await Task.detached { try history.entries() }.value
+            let service = OrganizerRecoveryService(journal: try history.journalRepository(), coordinator: coordinator)
+            let entries = try await Task.detached(priority: .utility) { try service.abandonedOperations() }.value
+            guard !isShuttingDown else { return }
+            pendingRecoveries = entries
+            if prompt { recoveryPrompt = entries.first }
         } catch {
-            errorMessage = "No se ha podido cargar el historial: \(error.localizedDescription)"
+            _ = try? await logger?.write(.warning, category: "organizador", message: "No se ha podido leer el diario de recuperación",
+                                         metadata: ["tipo": String(reflecting: type(of: error))])
+            if prompt { warningMessage = "No se ha podido comprobar si quedó alguna organización a medias." }
         }
     }
 
-    func undo(_ entry: OrganizerHistoryEntry) {
-        guard !isShuttingDown, !state.isBusy, operationTask == nil, entry.record.undoAvailable, let coordinator, let history else { return }
+    func recover(_ entry: OrganizerRecoveryEntry) {
+        runRecovery(phase: "Recuperando organización") { service, report in
+            let result = try await service.restore(operationID: entry.id, progress: report)
+            let issues = OrganizerIssue.list(from: result.files)
+            return OrganizerCompletion(
+                title: result.closed ? "Archivos restaurados" : "Quedan archivos por resolver",
+                message: "\(ZEUVEPlural.files(result.restored + result.alreadyInSource)) en su sitio original."
+                    + (result.closed ? "" : " \(ZEUVEPlural.files(issues.count)) sin mover. El aviso seguirá en el Organizador."),
+                folder: entry.baseFolder,
+                issues: issues
+            )
+        }
+    }
+
+    func keepRecovery(_ entry: OrganizerRecoveryEntry) {
+        runRecovery(phase: "Guardando en el historial") { service, _ in
+            let record = try await service.keepAsIs(operationID: entry.id)
+            return OrganizerCompletion(
+                title: "Archivos conservados",
+                message: "No se ha movido nada. La operación está en el Historial.",
+                folder: entry.baseFolder,
+                undoRecordID: record.undoAvailable ? record.id : nil
+            )
+        }
+    }
+
+    private func runRecovery(
+        phase: String,
+        _ body: @escaping @Sendable (OrganizerRecoveryService, @escaping OrganizerProgressHandler) async throws -> OrganizerCompletion
+    ) {
+        recoveryPrompt = nil
+        reviewedRecovery = nil
+        guard !isShuttingDown, !state.isBusy, operationTask == nil, let coordinator, let history else { return }
+        // Como Deshacer, no se cancela: al salir se espera a que termine.
         state = .undoing
-        operationTask?.cancel()
+        progress = OperationProgress(completed: 0, total: nil, phase: phase)
+        operationTask = Task { [weak self] in
+            guard let self else { return }
+            defer { operationTask = nil }
+            let pair = AsyncStream<OperationProgress>.makeStream(bufferingPolicy: .bufferingNewest(1))
+            let coalescer = LatestValueCoalescer<OperationProgress> { pair.continuation.yield($0) }
+            let progressTask = Task { [weak self] in
+                for await update in pair.stream { self?.progress = update }
+            }
+            let outcome: Result<OrganizerCompletion, Error>
+            do {
+                let service = OrganizerRecoveryService(journal: try history.journalRepository(), coordinator: coordinator)
+                outcome = .success(try await body(service, { coalescer.submit($0) }))
+            } catch { outcome = .failure(error) }
+            coalescer.flush()
+            coalescer.cancel()
+            pair.continuation.finish()
+            await progressTask.value
+            progress = nil
+            state = plan == nil ? .idle : .ready
+            historyRevision += 1
+            await loadRecoveries()
+            switch outcome {
+            case .success(let value):
+                completion = value
+                if isShuttingDown, !value.issues.isEmpty { shutdownWarning = value.message }
+            case .failure(let error): await finishFailedOperation(coordinator, error: error)
+            }
+        }
+    }
+
+    func undo(recordID: UUID) {
+        guard !isShuttingDown, !state.isBusy, operationTask == nil, let coordinator, let history else { return }
+        state = .undoing
         operationTask = Task { [weak self] in
             guard let self else { return }
             defer { operationTask = nil }
             do {
-                state = .undoing
                 progress = OperationProgress(completed: 0, total: nil, phase: "Deshaciendo organización")
                 let operationID = try await coordinator.begin(
                     moduleID: organizerModuleIdentifier,
                     name: "Deshaciendo organización"
                 )
                 currentOperationID = operationID
+                let pair = AsyncStream<OperationProgress>.makeStream(bufferingPolicy: .bufferingNewest(1))
                 let worker = Task.detached(priority: .userInitiated) {
-                    try history.undo(recordID: entry.id)
+                    let coalescer = LatestValueCoalescer<OperationProgress> { pair.continuation.yield($0) }
+                    defer {
+                        coalescer.flush()
+                        coalescer.cancel()
+                        pair.continuation.finish()
+                    }
+                    let result = try history.undo(recordID: recordID, progress: { coalescer.submit($0) })
+                    return (result, try? history.detail(recordID: recordID).execution.baseFolder)
                 }
                 undoWorker = worker
-                let result = try await worker.value
+                let progressTask = Task { [weak self] in
+                    for await update in pair.stream {
+                        guard let self, currentOperationID == operationID else { return }
+                        progress = update
+                        try? await coordinator.update(id: operationID, progress: update)
+                    }
+                }
+                let outcome = await worker.result
+                await progressTask.value
+                let (result, folder) = try outcome.get()
                 try await coordinator.finish(id: operationID)
                 currentOperationID = nil
                 undoWorker = nil
-                state = .idle
+                state = plan == nil ? .idle : .ready
                 progress = nil
                 _ = try? await logger?.write(
                     result.status == .undone ? .info : .warning,
@@ -536,30 +716,57 @@ final class OrganizerViewModel: ObservableObject {
                     metadata: ["restaurados": "\(result.restored)", "omitidos": "\(result.skipped)"]
                 )
                 if isShuttingDown, result.skipped > 0 {
-                    shutdownWarning = "Deshacer no ha podido restaurar \(result.skipped) archivos.\n"
+                    shutdownWarning = "Deshacer no ha podido restaurar \(ZEUVEPlural.files(result.skipped)).\n"
                         + result.details.prefix(5).joined(separator: "\n")
+                        + "\nPuedes consultarlos todos desde el Historial."
                 }
                 completion = OrganizerCompletion(
                     title: result.status == .undone ? "Organización deshecha" : "Deshacer incompleto",
-                    message: "Se han restaurado \(result.restored) archivos y se han omitido \(result.skipped).",
-                    folder: entry.baseFolder
+                    message: result.status == .undone
+                        ? "\(ZEUVEPlural.files(result.restored)) de vuelta en su sitio."
+                        : "\(ZEUVEPlural.files(result.restored)) de vuelta en su sitio y \(ZEUVEPlural.files(result.skipped)) sin restaurar."
+                            + (result.undoAvailable ? " Puedes resolver los conflictos y reintentar." : ""),
+                    folder: folder,
+                    undoRecordID: result.undoAvailable ? recordID : nil,
+                    issues: OrganizerIssue.list(from: result.items)
                 )
-                await loadHistory()
+                historyRevision += 1
             } catch is CancellationError {
                 await finishCancelledOperation(coordinator)
             } catch {
+                historyRevision += 1
                 await finishFailedOperation(coordinator, error: error)
             }
         }
     }
 
     func undoCompletion(recordID: UUID) {
-        guard let entry = historyEntries.first(where: { $0.id == recordID }) else {
-            errorMessage = "La operación todavía no está disponible en el historial."
-            return
-        }
         completion = nil
-        undo(entry)
+        undo(recordID: recordID)
+    }
+
+    func showIssues(recordID: UUID) {
+        guard let history else { return }
+        Task { [weak self] in
+            do {
+                let issues = try await Task.detached { OrganizerIssue.list(from: try history.detail(recordID: recordID)) }.value
+                self?.issueList = OrganizerIssueList(title: "Archivos sin restaurar", issues: issues)
+            } catch { self?.errorMessage = error.localizedDescription }
+        }
+    }
+
+    /// Historiales antiguos bloqueados: se comprueban uno a uno y solo a petición.
+    func revalidateUndo(recordID: UUID) {
+        guard let history, !state.isBusy else { return }
+        Task { [weak self] in
+            do {
+                let available = try await Task.detached { try history.revalidateUndo(recordID: recordID) }.value
+                self?.historyRevision += 1
+                self?.warningMessage = available
+                    ? "Quedan archivos que se pueden devolver. Ya puedes usar Deshacer en esta operación."
+                    : "No queda ningún archivo que se pueda devolver con seguridad."
+            } catch { self?.errorMessage = error.localizedDescription }
+        }
     }
 
     func openFolder(_ url: URL) {
@@ -588,7 +795,9 @@ final class OrganizerViewModel: ObservableObject {
         state = plan == nil ? .idle : .ready
         errorMessage = error.localizedDescription
         // Fuera del cierre ya se muestra como error; no debe repetirse al salir más tarde.
-        if isShuttingDown, let failure = error as? OrganizerRollbackFailure { shutdownWarning = failure.localizedDescription }
+        if let failure = error as? OrganizerRollbackFailure {
+            if isShuttingDown { shutdownWarning = failure.localizedDescription } else { await loadRecoveries() }
+        }
         _ = try? await logger?.write(.error, category: "organizador", message: "La operación ha fallado", metadata: ["tipo": String(reflecting: type(of: error))])
     }
 }
