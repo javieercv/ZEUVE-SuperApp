@@ -29,9 +29,23 @@ public actor MultimediaArtworkService {
     private let engines: MultimediaEngineLocator
     private let runner = ExternalProcessRunner()
     private let publisher = MultimediaOutputPublisher()
+    private let workspaceFactory: @Sendable (UUID, String) throws -> MultimediaWorkspace
     private var activeOperationID: UUID?
 
     public init(coordinator: OperationCoordinator, engineRegistry: EngineRegistry, diagnostics: EngineDiagnosticService? = nil) {
+        self.init(
+            coordinator: coordinator, engineRegistry: engineRegistry, diagnostics: diagnostics,
+            workspaceFactory: { try MultimediaWorkspace(operationID: $0, extension: $1) }
+        )
+    }
+
+    init(
+        coordinator: OperationCoordinator,
+        engineRegistry: EngineRegistry,
+        diagnostics: EngineDiagnosticService? = nil,
+        workspaceFactory: @escaping @Sendable (UUID, String) throws -> MultimediaWorkspace
+    ) {
+        self.workspaceFactory = workspaceFactory
         self.coordinator = coordinator
         self.engines = MultimediaEngineLocator(registry: engineRegistry, diagnostics: diagnostics)
     }
@@ -42,9 +56,9 @@ public actor MultimediaArtworkService {
         let operationID = try await coordinator.begin(moduleID: multimediaInspectorModuleIdentifier, name: "Extrayendo carátula")
         activeOperationID = operationID
         let ext = proposedOutput.pathExtension.isEmpty ? "jpg" : proposedOutput.pathExtension
-        let workspace = try MultimediaWorkspace(operationID: operationID, extension: ext)
-        defer { workspace.cleanup() }
         do {
+            let workspace = try workspaceFactory(operationID, ext)
+            defer { workspace.cleanup() }
             let request = ExternalProcessRequest(executable: ffmpeg, arguments: [
                 "-hide_banner", "-nostdin", "-y", "-i", inputURL.path,
                 "-map", "0:\(streamIndex)", "-frames:v", "1", "-c:v", "copy", workspace.output.path,

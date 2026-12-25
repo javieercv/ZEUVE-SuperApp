@@ -1,4 +1,8 @@
-# Pruebas y validación — ZEUVE 0.22.1.0
+# Pruebas y validación — ZEUVE 0.22.2.0
+
+## Correcciones de estabilidad 0.22.2.0
+
+Cobertura automática nueva: progreso acotado y vista previa perezosa del Organizador con 2.000 y 60.000 elementos; colisiones por mayúsculas según el volumen; marcha atrás completa, parcial y con origen reocupado; confirmación de salida y espera de los módulos con el código real de cierre; liberación del coordinador cuando falla el espacio temporal del Conversor y del Inspector; aplicación abierta después del análisis del Limpiador; y equivalencia, cancelación y memoria acotada del importador de WhatsApp. Los arneses de `Tests/ScriptTests` que compilan ViewModels requieren `swift build` o `swift test` previos. Evidencia y límites: [TEST_RESULTS_0.22.2.0](../Historico/Pruebas/TEST_RESULTS_0.22.2.0.md).
 
 ## Correcciones de mantenimiento 0.22.1.0
 

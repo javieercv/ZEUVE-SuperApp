@@ -16,19 +16,22 @@ public final class CleanerExecutionService: @unchecked Sendable {
     let history: HistoryRepository?
     let mutator: any CleanerFileMutating
     let fileManager: FileManager
+    let identityProvider: any CleanerAppIdentityProviding
 
     public init(
         coordinator: OperationCoordinator,
         cleanerRepository: CleanerRepository?,
         history: HistoryRepository?,
         mutator: any CleanerFileMutating = SystemCleanerFileMutator(),
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        identityProvider: any CleanerAppIdentityProviding = SystemCleanerAppIdentityProvider()
     ) {
         self.coordinator = coordinator
         self.cleanerRepository = cleanerRepository
         self.history = history
         self.mutator = mutator
         self.fileManager = fileManager
+        self.identityProvider = identityProvider
     }
 
     public func execute(plan: CleanerRemovalPlan, mode: CleanerDeletionMode, kind: String = "cleaning") async throws -> CleanerExecutionOutput {
@@ -118,6 +121,25 @@ public final class CleanerExecutionService: @unchecked Sendable {
                     }
                     if kind == "uninstall", candidate.category == .application, let name = candidate.associatedAppName {
                         blockedAppNames.insert(name)
+                    }
+                    continue
+                }
+
+                let runningBundleIDs = identityProvider.runningBundleIdentifiers()
+                let applicationIsRunning = candidate.associatedBundleID.map(runningBundleIDs.contains) == true
+                    || (candidate.category == .application && identityProvider.knownApplicationURLs().contains {
+                        $0.standardizedFileURL.resolvingSymlinksInPath().path
+                            == candidate.url.standardizedFileURL.resolvingSymlinksInPath().path
+                    })
+                if applicationIsRunning {
+                    results.append(.init(
+                        sourcePath: candidate.url.path,
+                        status: .permissionDenied,
+                        message: "Omitido: la aplicación está abierta. Ciérrala y vuelve a analizar."
+                    ))
+                    if kind == "uninstall", candidate.category == .application {
+                        if let bundleID = candidate.associatedBundleID { blockedBundleIDs.insert(bundleID) }
+                        blockedAppNames.insert(candidate.associatedAppName ?? candidate.url.deletingPathExtension().lastPathComponent)
                     }
                     continue
                 }

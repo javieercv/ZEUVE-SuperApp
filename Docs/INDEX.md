@@ -1,6 +1,6 @@
 # Documentación de ZEUVE
 
-Esta carpeta separa la documentación **vigente** —la que se consulta para diseñar, desarrollar, validar y mantener ZEUVE 0.22.1.0— de las evidencias **históricas** de cada entrega. Empieza aquí para localizar la fuente adecuada sin recorrer el historial.
+Esta carpeta separa la documentación **vigente** —la que se consulta para diseñar, desarrollar, validar y mantener ZEUVE 0.22.2.0— de las evidencias **históricas** de cada entrega. Empieza aquí para localizar la fuente adecuada sin recorrer el historial.
 
 Si una afirmación histórica contradice una fuente vigente o el código actual, no se reescribe el histórico: se usa la fuente vigente y se corrige cualquier documentación viva desactualizada.
 
@@ -71,7 +71,13 @@ La instantánea empaquetable concreta se define en `../Resources/Engines/engines
 - [Contrato, funciones y límites residentes conservados como registro](Utilidades/QUICK_UTILITIES.md). Retiradas del código por decisión del usuario el 23/10/2026; no son alcance vigente.
 - [Retirada del código y verificación — 23/10/2026](Historico/Implementacion/QUICK_UTILITIES_RETIREMENT_20261023.md).
 
-## Referencia actual — 0.22.1.0
+## Referencia actual — 0.22.2.0
+
+- [Implementación de las correcciones de estabilidad](Historico/Implementacion/IMPLEMENTATION_REPORT_0.22.2.0.md).
+- [Pruebas y límites](Historico/Pruebas/TEST_RESULTS_0.22.2.0.md).
+- [Entrega](Historico/Entregas/DELIVERY_0.22.2.0.md).
+
+## Entrega anterior — 0.22.1.0
 
 - [Implementación de las cinco correcciones](Historico/Implementacion/IMPLEMENTATION_REPORT_0.22.1.0.md).
 - [Pruebas y límites](Historico/Pruebas/TEST_RESULTS_0.22.1.0.md).

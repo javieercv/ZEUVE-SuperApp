@@ -8,6 +8,7 @@ public typealias OrganizerProgressHandler = @Sendable (OperationProgress) -> Voi
 public struct OrganizerPlanner {
     private let fileManager: FileManager
     private let homeDirectory: URL
+    private let caseSensitiveNames: ((URL) -> Bool)?
 
     private static let packageSuffixes: Set<String> = ["app", "bundle", "framework", "photoslibrary", "pkg"]
     private static let systemFileNames: Set<String> = [".DS_Store", "Thumbs.db", "desktop.ini"]
@@ -15,8 +16,15 @@ public struct OrganizerPlanner {
     private static let criticalPaths = ["/", "/System", "/Library", "/Applications", "/usr", "/bin", "/sbin", "/private"]
 
     public init(fileManager: FileManager = .default, homeDirectory: URL? = nil) {
+        self.caseSensitiveNames = nil
         self.fileManager = fileManager
         self.homeDirectory = homeDirectory ?? fileManager.homeDirectoryForCurrentUser
+    }
+
+    init(fileManager: FileManager = .default, homeDirectory: URL? = nil, caseSensitiveNames: @escaping (URL) -> Bool) {
+        self.fileManager = fileManager
+        self.homeDirectory = homeDirectory ?? fileManager.homeDirectoryForCurrentUser
+        self.caseSensitiveNames = caseSensitiveNames
     }
 
     public func buildPlan(
@@ -28,6 +36,8 @@ public struct OrganizerPlanner {
             _ = try OrganizerExtensionRules.normalizedRule(extension: name, category: rule.category, formatFolder: rule.formatFolder)
         }
         let baseFolder = try validate(folder)
+        let caseSensitive = caseSensitiveNames?(baseFolder)
+            ?? ((try? baseFolder.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))?.volumeSupportsCaseSensitiveNames ?? false)
         let rules = OrganizerExtensionRules.merged(with: options.customRules)
         let managedFolders = Set(rules.values.map(\.category)).union(["Otros", organizerRelatedFolder])
         let scan = try scan(
@@ -80,12 +90,12 @@ public struct OrganizerPlanner {
                 for source in groupedFiles {
                     let classification = OrganizerExtensionRules.classify(source, custom: options.customRules)
                     let rawDestination = targetFolder.appendingPathComponent(source.lastPathComponent)
-                    let hasConflict = destinationExists(rawDestination, reserved: reserved)
+                    let hasConflict = destinationExists(rawDestination, reserved: reserved, caseSensitive: caseSensitive)
                     if hasConflict && options.conflictPolicy == .skip {
                         ignored.append(.init(url: source, reason: "Conflicto de nombre: configurado para omitir"))
                         continue
                     }
-                    let destination = safeDestination(rawDestination, reserved: &reserved)
+                    let destination = safeDestination(rawDestination, reserved: &reserved, caseSensitive: caseSensitive)
                     operations.append(
                         OrganizerMoveOperation(
                             source: source,
@@ -108,12 +118,12 @@ public struct OrganizerPlanner {
                         rule: classification,
                         level: options.organizationLevel
                     )
-                    let hasConflict = destinationExists(rawDestination, reserved: reserved)
+                    let hasConflict = destinationExists(rawDestination, reserved: reserved, caseSensitive: caseSensitive)
                     if hasConflict && options.conflictPolicy == .skip {
                         ignored.append(.init(url: source, reason: "Conflicto de nombre: configurado para omitir"))
                         continue
                     }
-                    let finalDestination = safeDestination(rawDestination, reserved: &reserved)
+                    let finalDestination = safeDestination(rawDestination, reserved: &reserved, caseSensitive: caseSensitive)
                     let reason = options.organizationLevel == .simple
                         ? "Clasificado como \(classification.category)"
                         : "Clasificado como \(classification.category) · \(classification.formatFolder)"
@@ -147,7 +157,9 @@ public struct OrganizerPlanner {
             operations: operations,
             ignored: ignored,
             options: options,
-            subfolderCount: scan.subfolders
+            subfolderCount: scan.subfolders,
+            fileManager: fileManager,
+            caseSensitiveNames: caseSensitive
         )
     }
 
@@ -294,21 +306,21 @@ public struct OrganizerPlanner {
         return folder.appendingPathComponent(source.lastPathComponent)
     }
 
-    private func destinationExists(_ destination: URL, reserved: Set<String>) -> Bool {
-        fileManager.fileExists(atPath: destination.path) || reserved.contains(destination.standardizedFileURL.path)
+    private func destinationExists(_ destination: URL, reserved: Set<String>, caseSensitive: Bool) -> Bool {
+        fileManager.fileExists(atPath: destination.path) || reserved.contains(OrganizerPlan.pathKey(destination, caseSensitive: caseSensitive))
     }
 
-    private func safeDestination(_ destination: URL, reserved: inout Set<String>) -> URL {
+    private func safeDestination(_ destination: URL, reserved: inout Set<String>, caseSensitive: Bool) -> URL {
         var candidate = destination
         var counter = 2
-        while destinationExists(candidate, reserved: reserved) {
+        while destinationExists(candidate, reserved: reserved, caseSensitive: caseSensitive) {
             let stem = destination.deletingPathExtension().lastPathComponent
             let extensionName = destination.pathExtension
             let name = extensionName.isEmpty ? "\(stem)_\(counter)" : "\(stem)_\(counter).\(extensionName)"
             candidate = destination.deletingLastPathComponent().appendingPathComponent(name)
             counter += 1
         }
-        reserved.insert(candidate.standardizedFileURL.path)
+        reserved.insert(OrganizerPlan.pathKey(candidate, caseSensitive: caseSensitive))
         return candidate
     }
 }

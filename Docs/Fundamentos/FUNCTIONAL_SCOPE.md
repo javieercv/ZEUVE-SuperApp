@@ -1,4 +1,4 @@
-# Alcance funcional vigente — ZEUVE 0.22.1.0
+# Alcance funcional vigente — ZEUVE 0.22.2.0
 
 Este documento resume qué ofrece hoy la aplicación. Los detalles y límites de cada módulo viven en `Docs/Modulos/Funcionales/`.
 
@@ -26,7 +26,7 @@ Comportamiento, compatibilidad, restauración y aceptación: [Utilidades rápida
 
 ZEUVE conserva los siete módulos, Inicio, Historial y Ajustes. Las microutilidades descritas arriba siguen retiradas. Desde 0.22.0.0 hay un acceso rápido específico al Descargador, autorizado el 25/10/2026, con icono de ZEUVE en la barra de menús y ventana ampliable. Lee la URL activa de navegadores compatibles solo al pulsar, comparte catálogo/opciones/operación y permite selección antes de descargar. Inicio con macOS opcional; sin extensión, Servicios ni monitorización continua. [Uso y límites](../Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md).
 
-## Organizador de archivos 0.1.6
+## Organizador de archivos 0.1.7
 
 - Selección/arrastre de carpetas y análisis previo.
 - Clasificación por categorías/extensiones con vista previa y selección por operación.
@@ -48,7 +48,7 @@ No modifica rutas críticas del sistema, no sigue symlinks como archivos ordinar
 
 No elude DRM, CAPTCHA, paywalls ni controles de acceso. El navegador Playwright no participa en el routing efectivo de 0.7.4.
 
-## Analizador de chats 0.1.7
+## Analizador de chats 0.1.8
 
 - Importación local de exportaciones compatibles de WhatsApp e Instagram.
 - Parsing, deduplicación, filtros, búsqueda, métricas de actividad/participación/conversación y vistas analíticas.
@@ -57,7 +57,7 @@ No elude DRM, CAPTCHA, paywalls ni controles de acceso. El navegador Playwright 
 
 No usa red ni conserva contenido privado completo en el historial global.
 
-## Conversor universal 0.3.2
+## Conversor universal 0.3.3
 
 - Conversión local de imágenes, audio, vídeo, PDF, texto y datos en las rutas documentadas.
 - FFmpeg/FFprobe para multimedia; APIs nativas cuando corresponda; Pandoc opcional para rutas compatibles cuando está preparado.
@@ -71,7 +71,7 @@ Calibre, Ghostscript y LibreOffice no forman parte del producto actual. Ebook/EP
 - Compara seguidores y seguidos localmente, tolera variantes previstas del formato y permite exportar resultados.
 - Sin red, sesión de Instagram ni scraping.
 
-## Inspector multimedia 0.7.5
+## Inspector multimedia 0.7.6
 
 - Inspección FFprobe de contenedores/streams, vídeo, audio, subtítulos, capítulos, metadata, attachments y carátulas.
 - Preview local de audio y vídeo con transporte compartido, waveform, espectrograma y subtítulos cuando son viables.
@@ -83,7 +83,7 @@ Calibre, Ghostscript y LibreOffice no forman parte del producto actual. Ebook/EP
 
 No es un editor temporal/creativo y no recodifica audio/vídeo dentro del Inspector; una transformación que exige transcode pertenece al Conversor.
 
-## Limpiador 0.1.5
+## Limpiador 0.1.6
 
 - Inventario local de aplicaciones y asociaciones/residuos.
 - Análisis de cachés/logs/tmp, restos, instaladores y contenido regenerable de desarrollo según reglas conservadoras.

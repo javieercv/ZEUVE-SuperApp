@@ -76,6 +76,7 @@ final class AppModel: ObservableObject {
     @Published var navigationPreferences = NavigationPreferences()
     @Published var startupError: String?
     @Published var settingsError: String?
+    @Published private(set) var isTerminating = false
     @Published var activeOperation: OperationSnapshot?
     @Published private(set) var didFinishStarting = false
 
@@ -398,10 +399,12 @@ final class AppModel: ObservableObject {
     }
 
     func terminateExternalProcesses() async {
+        isTerminating = true
+        await coordinator.beginShutdown()
         operationObserver?.cancel()
         operationObserver = nil
-        organizer.cancel()
-        universalDownloader.cancel()
+        await organizer.cancelAndWait()
+        await universalDownloader.cancelAndWait()
         await chatAnalyzer.cancelAndWait()
         await universalConverter.cancelAndWait()
         await instagramFollowers.cancelAndWait()

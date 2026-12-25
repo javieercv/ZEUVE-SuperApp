@@ -81,6 +81,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     private let presetService: UniversalDownloadPresetService?
     private let historyService: UniversalDownloadHistoryService?
     private var currentOperationID: UUID?
+    private var isShuttingDown = false
     private var operationTask: Task<Void, Never>?
     private var instagramSessionImportTask: Task<Void, Never>?
     private struct DuplicateSignature: Hashable {
@@ -166,6 +167,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     func start() async {
+        guard !isShuttingDown, !Task.isCancelled else { return }
         if let bookmarkStore, let restored = try? bookmarkStore.resolve() {
             setOutputFolder(restored, persist: false)
         }
@@ -519,6 +521,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     func importInstagramSessionFromBrowser() {
+        guard !isShuttingDown else { return }
         guard !state.isBusy else {
             errorMessage = "Espera a que termine la operación actual antes de importar una sesión."
             return
@@ -537,8 +540,10 @@ final class UniversalDownloaderViewModel: ObservableObject {
                 instagramSessionImportTask = nil
             }
             do {
+                try Task.checkCancellation()
                 clearTemporaryInstagramSessionFiles()
                 let destination = try InstagramSessionMaterial.makeSecureTemporaryDestination()
+                temporaryInstagramCookiesFile = destination
                 let count = try await analysisService.importInstagramCookies(from: instagramCookieBrowser, to: destination)
                 try Task.checkCancellation()
                 temporaryInstagramCookiesFile = destination
@@ -569,7 +574,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     var canAcceptBrowserPage: Bool {
-        !state.isBusy && operationTask == nil && !importingInstagramSession
+        !isShuttingDown && !state.isBusy && operationTask == nil && !importingInstagramSession
     }
 
     /// Shares validation, defaults, coordination and engines with manual input.
@@ -584,6 +589,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     func analyse() {
+        guard !isShuttingDown else { return }
         guard !importingInstagramSession else {
             errorMessage = "Espera a que termine la importación de la sesión antes de analizar."
             return
@@ -629,6 +635,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
                 )
                 operationID = startedOperationID
                 currentOperationID = startedOperationID
+                try Task.checkCancellation()
                 state = .analysing
                 progress = nil
                 analyses = []
@@ -710,6 +717,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     private func startDownload(allowingConfirmedReplacement: Bool) {
+        guard !isShuttingDown else { return }
         guard !importingInstagramSession else {
             errorMessage = "Espera a que termine la importación de la sesión antes de descargar."
             return
@@ -757,6 +765,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
                 )
                 operationID = startedOperationID
                 currentOperationID = startedOperationID
+                try Task.checkCancellation()
                 state = .downloading
                 completion = nil
                 warningMessage = nil
@@ -845,7 +854,22 @@ final class UniversalDownloaderViewModel: ObservableObject {
         }
     }
 
+    func cancelAndWait() async {
+        isShuttingDown = true
+        let task = operationTask
+        let importTask = instagramSessionImportTask
+        task?.cancel()
+        importTask?.cancel()
+        if let currentOperationID { try? await coordinator.requestCancellation(id: currentOperationID) }
+        try? await analysisService?.cancel()
+        try? await downloadService?.cancel()
+        await task?.value
+        await importTask?.value
+        clearTemporaryInstagramSessionFiles()
+    }
+
     func refreshDiagnostics() async {
+        guard !isShuttingDown, !Task.isCancelled else { return }
         diagnostics = await locator?.diagnostics(forceRefresh: true) ?? []
     }
 
@@ -1048,7 +1072,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     func loadMore(in analysis: DownloadAnalysis) {
-        guard analysis.hasMoreEntries,
+        guard !isShuttingDown, !state.isBusy, operationTask == nil, analysis.hasMoreEntries,
               let cursor = analysis.paginationCursor,
               let sourceURL = analysis.sourceURL,
               let validated = try? UniversalDownloadInputValidator().validate(
@@ -1060,9 +1084,11 @@ final class UniversalDownloaderViewModel: ObservableObject {
               ),
               let analysisService else { return }
         state = .analysing
-        Task { [weak self] in
+        operationTask = Task { [weak self] in
             guard let self else { return }
+            defer { operationTask = nil }
             do {
+                try Task.checkCancellation()
                 let page = try await analysisService.analyze(
                     validated,
                     cookiesFile: effectiveCookiesFile,
@@ -1075,6 +1101,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
                     paginationCursor: cursor,
                     browserFallbackEnabled: false
                 )
+                try Task.checkCancellation()
                 let merged = Self.mergedAnalysis(analysis, with: page)
                 if let index = analyses.firstIndex(where: { $0.id == analysis.id }) {
                     analyses[index] = merged

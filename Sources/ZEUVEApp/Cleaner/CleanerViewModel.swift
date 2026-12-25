@@ -32,6 +32,7 @@ final class CleanerViewModel: ObservableObject {
     private let identityProvider: SystemCleanerAppIdentityProvider
     private let storageScanner = CleanerStorageScanner()
     private let repositoryInitializationError: String?
+    private var isShuttingDown = false
     private var spaceScanTask: Task<CleanerStorageNode?, Never>?
 
     init(coordinator: OperationCoordinator, storage: StorageContainer?) {
@@ -86,7 +87,7 @@ final class CleanerViewModel: ObservableObject {
     var canUndoLast: Bool { lastHistoryID != nil && undoService != nil }
 
     func analyze(preservingResult: Bool = false) async {
-        guard !isBusy else { return }
+        guard !isShuttingDown, !isBusy else { return }
         guard repository != nil else {
             errorMessage = repositoryInitializationError ?? "La persistencia del Limpiador no está disponible."
             return
@@ -105,11 +106,26 @@ final class CleanerViewModel: ObservableObject {
         }
     }
 
-    func cancel() { Task { await cancelAndWait() } }
-    func cancelAndWait() async {
+    func cancel() { Task { await requestCancellation() } }
+    private func requestCancellation() async {
         spaceScanTask?.cancel()
         if let current = await coordinator.current(), current.moduleID == cleanerModuleIdentifier {
             try? await coordinator.requestCancellation(id: current.id)
+        }
+    }
+
+    func cancelAndWait() async {
+        isShuttingDown = true
+        await requestCancellation()
+        _ = await spaceScanTask?.value
+        // La suscripción entrega el estado actual al registrarse: no hay ventana entre
+        // consultar current y esperar finish, aunque el consumidor omita progresos.
+        for await snapshot in await coordinator.snapshots() {
+            if snapshot?.moduleID != cleanerModuleIdentifier { break }
+        }
+        while isBusy {
+            await requestCancellation()
+            try? await Task.sleep(for: .milliseconds(10))
         }
     }
 
@@ -199,7 +215,7 @@ final class CleanerViewModel: ObservableObject {
     }
 
     func executeCurrentPlan(kind: String? = nil) async {
-        guard !isBusy, !plan.selectedCandidates.isEmpty else { return }
+        guard !isShuttingDown, !isBusy, !plan.selectedCandidates.isEmpty else { return }
         guard repository != nil else {
             errorMessage = repositoryInitializationError ?? "La persistencia del Limpiador no está disponible."
             return
@@ -234,7 +250,7 @@ final class CleanerViewModel: ObservableObject {
     }
 
     func undoLast() async {
-        guard let historyID = lastHistoryID, let undoService else { return }
+        guard !isShuttingDown, let historyID = lastHistoryID, let undoService else { return }
         isBusy = true; defer { isBusy = false }
         do {
             let output = try await undoService.undo(historyID: historyID)
@@ -311,7 +327,7 @@ final class CleanerViewModel: ObservableObject {
     }
 
     func scanSpace(root: URL? = nil) async {
-        guard !isBusy else { return }
+        guard !isShuttingDown, !isBusy else { return }
         let target = root ?? spaceRoot
         isBusy = true; errorMessage = nil
         do {

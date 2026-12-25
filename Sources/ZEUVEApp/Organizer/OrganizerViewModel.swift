@@ -58,8 +58,18 @@ final class OrganizerViewModel: ObservableObject {
     @Published var folderURL: URL?
     @Published var options = OrganizerOptions()
     @Published var defaultOptions = OrganizerOptions()
-    @Published var plan: OrganizerPlan?
-    @Published var selectedIDs = Set<UUID>()
+    @Published var plan: OrganizerPlan? { didSet { rebuildPlanPresentation() } }
+    @Published var selectedIDs = Set<UUID>() { didSet { rebuildSummary() } }
+    @Published var searchText = "" { didSet { rebuildFilteredOperations() } }
+    @Published private(set) var planSummary: OrganizerPlanSummary?
+    @Published private(set) var selectionGroups: [OrganizerSelectionGroup] = []
+    @Published private(set) var filteredOperations: [OrganizerMoveOperation] = []
+    private var summaryTask: Task<Void, Never>?
+    private var groupsTask: Task<Void, Never>?
+    private var filterTask: Task<Void, Never>?
+    private(set) var shutdownWarning: String?
+    private var isShuttingDown = false
+    private let workerServices: OrganizerWorkerServices
     @Published var progress: OperationProgress?
     @Published var state: OrganizerUIState = .idle
     @Published var errorMessage: String?
@@ -75,7 +85,7 @@ final class OrganizerViewModel: ObservableObject {
     private let history: OrganizerHistoryService?
     private let logger: LocalLogger?
     private var currentOperationID: UUID?
-    private var operationTask: Task<Void, Never>?
+    @Published private var operationTask: Task<Void, Never>?
     private var planningWorker: Task<OrganizerPlan, Error>?
     private var executionWorker: Task<OrganizerExecutionResult, Error>?
     private var undoWorker: Task<OrganizerUndoResult, Error>?
@@ -84,8 +94,10 @@ final class OrganizerViewModel: ObservableObject {
         coordinator: OperationCoordinator,
         settings: SettingsRepository,
         history: OrganizerHistoryService,
-        logger: LocalLogger? = nil
+        logger: LocalLogger? = nil,
+        fileManager: FileManager = .default
     ) {
+        self.workerServices = OrganizerWorkerServices(fileManager: fileManager)
         self.coordinator = coordinator
         self.settings = settings
         self.history = history
@@ -106,6 +118,7 @@ final class OrganizerViewModel: ObservableObject {
     }
 
     private init(unavailableMessage: String) {
+        self.workerServices = OrganizerWorkerServices(fileManager: .default)
         self.coordinator = nil
         self.settings = nil
         self.history = nil
@@ -119,8 +132,57 @@ final class OrganizerViewModel: ObservableObject {
 
 
     var selectedCount: Int { selectedIDs.count }
-    var canPlan: Bool { folderURL != nil && !state.isBusy && unavailableMessage == nil }
-    var canExecute: Bool { plan != nil && !selectedIDs.isEmpty && !state.isBusy && unavailableMessage == nil }
+    var canPlan: Bool { folderURL != nil && !isShuttingDown && !state.isBusy && operationTask == nil && unavailableMessage == nil }
+    var canExecute: Bool { plan != nil && !selectedIDs.isEmpty && !isShuttingDown && !state.isBusy && operationTask == nil && unavailableMessage == nil }
+
+    private func rebuildPlanPresentation() {
+        if plan == nil && !searchText.isEmpty { searchText = "" }
+        groupsTask?.cancel()
+        selectionGroups = []
+        if let plan {
+            groupsTask = Task { [weak self] in
+                let groups = await Task.detached(priority: .userInitiated) {
+                    OrganizerSelectionGroup.build(plan.operations)
+                }.value
+                guard !Task.isCancelled else { return }
+                self?.selectionGroups = groups
+            }
+        }
+        rebuildSummary()
+        rebuildFilteredOperations()
+    }
+
+    private func rebuildSummary() {
+        summaryTask?.cancel()
+        guard let plan else { planSummary = nil; return }
+        let selection = selectedIDs
+        summaryTask = Task { [weak self] in
+            let summary = await Task.detached(priority: .userInitiated) {
+                plan.summary(selectedIDs: selection)
+            }.value
+            guard !Task.isCancelled else { return }
+            self?.planSummary = summary
+        }
+    }
+
+    private func rebuildFilteredOperations() {
+        filterTask?.cancel()
+        guard let plan else { filteredOperations = []; return }
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if query.isEmpty { filteredOperations = plan.operations; return }
+        filterTask = Task { [weak self] in
+            let operations = await Task.detached(priority: .userInitiated) {
+                plan.operations.filter {
+                    $0.source.lastPathComponent.lowercased().contains(query)
+                        || String($0.destination.path.dropFirst(plan.baseFolder.path.count + 1)).lowercased().contains(query)
+                        || $0.category.lowercased().contains(query)
+                        || $0.formatFolder.lowercased().contains(query)
+                }
+            }.value
+            guard !Task.isCancelled else { return }
+            self?.filteredOperations = operations
+        }
+    }
 
     func persistDefaultOptions() {
         guard let settings else { return }
@@ -231,10 +293,12 @@ final class OrganizerViewModel: ObservableObject {
     }
 
     func analyze() {
-        guard let folderURL, let coordinator else { return }
+        guard canPlan, let folderURL, let coordinator else { return }
+        state = .planning
         operationTask?.cancel()
         operationTask = Task { [weak self] in
             guard let self else { return }
+            defer { operationTask = nil }
             do {
                 state = .planning
                 progress = OperationProgress(completed: 0, total: nil, phase: "Preparando análisis")
@@ -249,26 +313,34 @@ final class OrganizerViewModel: ObservableObject {
                     name: "Analizando carpeta"
                 )
                 currentOperationID = operationID
-                let pair = AsyncStream<OperationProgress>.makeStream()
+                try Task.checkCancellation()
+                let pair = AsyncStream<OperationProgress>.makeStream(bufferingPolicy: .bufferingNewest(1))
+                let services = workerServices
                 let optionsSnapshot = options
                 let worker = Task.detached(priority: .userInitiated) {
-                    defer { pair.continuation.finish() }
-                    return try OrganizerPlanner().buildPlan(
+                    let coalescer = LatestValueCoalescer<OperationProgress> { pair.continuation.yield($0) }
+                    defer {
+                        coalescer.flush()
+                        coalescer.cancel()
+                        pair.continuation.finish()
+                    }
+                    return try services.planner.buildPlan(
                         folder: folderURL,
                         options: optionsSnapshot,
-                        progress: { pair.continuation.yield($0) }
+                        progress: { coalescer.submit($0) }
                     )
                 }
                 planningWorker = worker
                 let progressTask = Task { [weak self] in
                     for await update in pair.stream {
-                        guard let self else { return }
+                        guard let self, currentOperationID == operationID else { return }
                         progress = update
                         try? await coordinator.update(id: operationID, progress: update)
                     }
                 }
-                let newPlan = try await worker.value
-                progressTask.cancel()
+                let outcome = await worker.result
+                await progressTask.value
+                let newPlan = try outcome.get()
                 try await coordinator.finish(id: operationID)
                 currentOperationID = nil
                 planningWorker = nil
@@ -291,12 +363,15 @@ final class OrganizerViewModel: ObservableObject {
     }
 
     func execute() {
-        guard let plan, !selectedIDs.isEmpty, let coordinator, let history else { return }
+        guard canExecute, let plan, !selectedIDs.isEmpty, let coordinator, let history else { return }
+        state = .executing
+        shutdownWarning = nil
         warningMessage = nil
         let selected = selectedIDs
         operationTask?.cancel()
         operationTask = Task { [weak self] in
             guard let self else { return }
+            defer { operationTask = nil }
             do {
                 state = .executing
                 progress = OperationProgress(completed: 0, total: selected.count, phase: "Preparando organización")
@@ -305,27 +380,33 @@ final class OrganizerViewModel: ObservableObject {
                     name: "Organizando archivos"
                 )
                 currentOperationID = operationID
-                let pair = AsyncStream<OperationProgress>.makeStream()
+                try Task.checkCancellation()
+                let pair = AsyncStream<OperationProgress>.makeStream(bufferingPolicy: .bufferingNewest(1))
+                let services = workerServices
                 let worker = Task.detached(priority: .userInitiated) {
-                    defer { pair.continuation.finish() }
-                    return try OrganizerExecutor().execute(
+                    let coalescer = LatestValueCoalescer<OperationProgress> { pair.continuation.yield($0) }
+                    defer {
+                        coalescer.flush()
+                        coalescer.cancel()
+                        pair.continuation.finish()
+                    }
+                    return try services.executor.execute(
                         plan: plan,
                         selectedIDs: selected,
-                        progress: { pair.continuation.yield($0) }
+                        progress: { coalescer.submit($0) }
                     )
                 }
                 executionWorker = worker
                 let progressTask = Task { [weak self] in
                     for await update in pair.stream {
-                        guard let self else { return }
+                        guard let self, currentOperationID == operationID else { return }
                         progress = update
                         try? await coordinator.update(id: operationID, progress: update)
                     }
                 }
-                let result = try await worker.value
-                progressTask.cancel()
-                try await coordinator.finish(id: operationID)
-                currentOperationID = nil
+                let outcome = await worker.result
+                await progressTask.value
+                let result = try outcome.get()
                 executionWorker = nil
                 let savedRecordID: UUID?
                 do {
@@ -342,6 +423,8 @@ final class OrganizerViewModel: ObservableObject {
                         metadata: failure?.logMetadata ?? [:]
                     )
                 }
+                try await coordinator.finish(id: operationID)
+                currentOperationID = nil
                 self.plan = nil
                 selectedIDs.removeAll()
                 progress = nil
@@ -371,14 +454,22 @@ final class OrganizerViewModel: ObservableObject {
     }
 
     func cancel() {
+        guard state.isBusy, state != .undoing, undoWorker == nil else { return }
         state = .cancelling
         planningWorker?.cancel()
         executionWorker?.cancel()
-        undoWorker?.cancel()
         operationTask?.cancel()
         if let coordinator, let currentOperationID {
             Task { try? await coordinator.requestCancellation(id: currentOperationID) }
         }
+    }
+
+    func cancelAndWait() async {
+        isShuttingDown = true
+        let task = operationTask
+        // Deshacer no es cancelable. La tarea abarca también el historial y la marcha atrás.
+        cancel()
+        await task?.value
     }
 
     func exportPlan() {
@@ -411,10 +502,12 @@ final class OrganizerViewModel: ObservableObject {
     }
 
     func undo(_ entry: OrganizerHistoryEntry) {
-        guard entry.record.undoAvailable, let coordinator, let history else { return }
+        guard !isShuttingDown, !state.isBusy, operationTask == nil, entry.record.undoAvailable, let coordinator, let history else { return }
+        state = .undoing
         operationTask?.cancel()
         operationTask = Task { [weak self] in
             guard let self else { return }
+            defer { operationTask = nil }
             do {
                 state = .undoing
                 progress = OperationProgress(completed: 0, total: nil, phase: "Deshaciendo organización")
@@ -439,6 +532,10 @@ final class OrganizerViewModel: ObservableObject {
                     message: result.status == .undone ? "Organización deshecha" : "Deshacer incompleto",
                     metadata: ["restaurados": "\(result.restored)", "omitidos": "\(result.skipped)"]
                 )
+                if isShuttingDown, result.skipped > 0 {
+                    shutdownWarning = "Deshacer no ha podido restaurar \(result.skipped) archivos.\n"
+                        + result.details.prefix(5).joined(separator: "\n")
+                }
                 completion = OrganizerCompletion(
                     title: result.status == .undone ? "Organización deshecha" : "Deshacer incompleto",
                     message: "Se han restaurado \(result.restored) archivos y se han omitido \(result.skipped).",
@@ -487,6 +584,45 @@ final class OrganizerViewModel: ObservableObject {
         progress = nil
         state = plan == nil ? .idle : .ready
         errorMessage = error.localizedDescription
-        _ = try? await logger?.write(.error, category: "organizador", message: "La operación ha fallado", metadata: ["error": error.localizedDescription])
+        // Fuera del cierre ya se muestra como error; no debe repetirse al salir más tarde.
+        if isShuttingDown, let failure = error as? OrganizerRollbackFailure { shutdownWarning = failure.localizedDescription }
+        _ = try? await logger?.write(.error, category: "organizador", message: "La operación ha fallado", metadata: ["tipo": String(reflecting: type(of: error))])
+    }
+}
+
+struct OrganizerSelectionGroup: Sendable, Identifiable {
+    let id: String
+    let ids: Set<UUID>
+    let formats: [Format]
+
+    struct Format: Sendable, Identifiable {
+        let id: String
+        let ids: Set<UUID>
+    }
+
+    static func build(_ operations: [OrganizerMoveOperation]) -> [Self] {
+        var categories: [String: Set<UUID>] = [:]
+        var formats: [String: [String: Set<UUID>]] = [:]
+        for operation in operations {
+            categories[operation.category, default: []].insert(operation.id)
+            formats[operation.category, default: [:]][operation.formatFolder, default: []].insert(operation.id)
+        }
+        return categories.keys.sorted().map { category in
+            Self(id: category, ids: categories[category] ?? [], formats: (formats[category] ?? [:]).keys.sorted().map { format in
+                Format(id: format, ids: formats[category]?[format] ?? [])
+            })
+        }
+    }
+}
+
+/// FileManager permite estas operaciones desde un worker. Los dos servicios son inmutables
+/// y el ViewModel solo ejecuta uno a la vez; una inyección debe respetar ese mismo contrato.
+private struct OrganizerWorkerServices: @unchecked Sendable {
+    let planner: OrganizerPlanner
+    let executor: OrganizerExecutor
+
+    init(fileManager: FileManager) {
+        planner = OrganizerPlanner(fileManager: fileManager)
+        executor = OrganizerExecutor(fileManager: fileManager)
     }
 }

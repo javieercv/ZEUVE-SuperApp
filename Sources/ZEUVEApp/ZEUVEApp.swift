@@ -33,7 +33,7 @@ struct ZEUVEApp: App {
             }
         }
         Settings {
-            SettingsView().environmentObject(model).frame(width: 920, height: 680)
+            SettingsView().disabled(model.isTerminating).environmentObject(model).frame(width: 920, height: 680)
         }
     }
 }
@@ -58,13 +58,50 @@ final class AppLifecycleDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let model else { return .terminateNow }
         guard terminationTask == nil else { return .terminateLater }
-        startupTask?.cancel()
-        quickAccess?.stop()
         terminationTask = Task {
+            if let operation = await model.coordinator.current() {
+                let alert = NSAlert()
+                alert.messageText = "Hay una operación en curso: \(operation.name)"
+                alert.informativeText = "Al cancelar, los archivos que se estén organizando vuelven a su sitio. Las restauraciones en curso terminan antes de salir."
+                alert.addButton(withTitle: "Seguir en ZEUVE")
+                alert.addButton(withTitle: "Cancelar y salir")
+                alert.buttons[0].keyEquivalent = "\r"
+                alert.buttons[0].keyEquivalentModifierMask = []
+                alert.window.defaultButtonCell = alert.buttons[0].cell as? NSButtonCell
+                // Escape y Retorno eligen siempre la opción predeterminada segura.
+                // El monitor solo vive mientras esta alerta es modal.
+                let decisionMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                    guard [53, 36, 76].contains(event.keyCode),
+                          event.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return event }
+                    let handled = MainActor.assumeIsolated {
+                        guard NSApp.modalWindow === alert.window else { return false }
+                        NSApp.stopModal(withCode: .alertFirstButtonReturn)
+                        return true
+                    }
+                    return handled ? nil : event
+                }
+                let response = alert.runModal()
+                if let decisionMonitor { NSEvent.removeMonitor(decisionMonitor) }
+                guard response == .alertSecondButtonReturn else {
+                    terminationTask = nil
+                    sender.reply(toApplicationShouldTerminate: false)
+                    return
+                }
+            }
+            startupTask?.cancel()
+            quickAccess?.stop()
             // Se ejecuta incluso si el coordinador ya no muestra una operación: el diagnóstico
             // de motores también puede tener un proceso auxiliar brevemente activo.
             await model.terminateExternalProcesses()
-            await MainActor.run { sender.reply(toApplicationShouldTerminate: true) }
+            if let warning = model.organizer.shutdownWarning {
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = "Hay archivos sin restaurar"
+                alert.informativeText = warning
+                alert.addButton(withTitle: "Salir")
+                alert.runModal()
+            }
+            sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
     }
@@ -78,6 +115,7 @@ private struct ZEUVEWindowContent: View {
 
     var body: some View {
         RootView()
+            .disabled(model.isTerminating)
             .environmentObject(model)
             .preferredColorScheme(model.theme.colorScheme)
             .onAppear {

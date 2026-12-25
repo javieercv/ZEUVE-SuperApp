@@ -1,5 +1,14 @@
 # Historial de cambios de ZEUVE
 
+## 0.22.2.0 — 2026-12-24
+
+- Organizador 0.1.7: la vista previa responde con miles de archivos; los nombres que solo difieren en mayúsculas se tratan según el volumen; la marcha atrás incluye todos los archivos movidos y avisa de lo que no se haya podido restaurar.
+- Aplicación: confirmación al salir con una operación en curso y espera ordenada de los módulos.
+- Analizador de chats 0.1.8: memoria acotada al leer exportaciones grandes de WhatsApp, con los mismos resultados.
+- Limpiador 0.1.6: comprobación de aplicaciones abiertas justo antes de retirar cada elemento.
+- Conversor 0.3.3 e Inspector 0.7.6: un fallo al preparar el espacio temporal libera la operación.
+- Metadata Apple 0.22.2, revisión 0/build 82. Sin dependencias, motores ni permisos nuevos. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.2.0.md).
+
 ## 0.22.1.0 — 2026-12-24
 
 - Descargador 0.7.9: recuperado el análisis y la descarga de vídeos públicos de YouTube sin sesión, usando los clientes predeterminados de yt-dlp en lugar de una cadena fija.

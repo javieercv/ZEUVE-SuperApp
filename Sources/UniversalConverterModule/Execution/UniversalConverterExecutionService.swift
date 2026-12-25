@@ -21,6 +21,7 @@ public actor UniversalConverterExecutionService {
     private let diskChecker: ConverterDiskSpaceChecker
     private let zipWriter: ConverterZIPWriter
     private let resultValidator: ConverterResultValidator
+    private let workspaceFactory: @Sendable (UUID) throws -> ConverterWorkspace
     private var activeOperationID: UUID?
 
     public init(
@@ -30,6 +31,22 @@ public actor UniversalConverterExecutionService {
         engineLocator: UniversalConverterEngineLocator? = try? .bundled(),
         runner: ExternalProcessRunner = ExternalProcessRunner()
     ) {
+        self.init(
+            coordinator: coordinator, history: history, logger: logger,
+            engineLocator: engineLocator, runner: runner,
+            workspaceFactory: { try ConverterWorkspace(operationID: $0) }
+        )
+    }
+
+    init(
+        coordinator: OperationCoordinator,
+        history: UniversalConverterHistoryService?,
+        logger: LocalLogger?,
+        engineLocator: UniversalConverterEngineLocator? = try? .bundled(),
+        runner: ExternalProcessRunner = ExternalProcessRunner(),
+        workspaceFactory: @escaping @Sendable (UUID) throws -> ConverterWorkspace
+    ) {
+        self.workspaceFactory = workspaceFactory
         self.coordinator = coordinator
         self.history = history
         self.logger = logger
@@ -95,7 +112,6 @@ public actor UniversalConverterExecutionService {
         let operationID = try await coordinator.begin(moduleID: universalConverterModuleIdentifier, name: plan.options.operation.displayName)
         activeOperationID = operationID
         let startedAt = Date()
-        let workspace = try ConverterWorkspace(operationID: operationID)
         let protectedOriginalPaths = ConverterOutputPublisher.protectedCanonicalPaths(
             for: plan.items.flatMap(\.sources).map(\.sourceURL)
         )
@@ -104,6 +120,8 @@ public actor UniversalConverterExecutionService {
         var coordinatorFinished = false
 
         do {
+            let workspace = try workspaceFactory(operationID)
+            defer { try? workspace.clean() }
             try FileManager.default.createDirectory(at: plan.outputFolder, withIntermediateDirectories: true)
             guard FileManager.default.isWritableFile(atPath: plan.outputFolder.path) else {
                 throw UniversalConverterError.permissionDenied(plan.outputFolder.path)
@@ -203,14 +221,12 @@ public actor UniversalConverterExecutionService {
             }
             try await coordinator.finish(id: operationID); coordinatorFinished = true
             activeOperationID = nil
-            try? workspace.clean()
             progress(Self.makeProgressSnapshot(plan: plan, currentIndex: nil, currentFraction: 1, priorResults: itemResults, phase: "Finalizado", startedAt: startedAt))
             await log(.info, "Conversión finalizada", ["correctos": String(result.completedCount), "fallidos": String(result.failedCount), "omitidos": String(result.skippedCount)])
             return result
         } catch {
             if !coordinatorFinished { try? await coordinator.finish(id: operationID) }
             activeOperationID = nil
-            try? workspace.clean()
             throw error
         }
     }

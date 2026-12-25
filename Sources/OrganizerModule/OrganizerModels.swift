@@ -125,6 +125,35 @@ public struct OrganizerPlanSummary: Codable, Sendable, Equatable {
     public let subfolders: Int
 }
 
+/// Instantánea de carpetas calculada una sola vez al construir o recuperar el plan.
+struct OrganizerDirectorySnapshot: Codable, Sendable, Equatable {
+    let missingByOperation: [UUID: [String]]
+
+    init(baseFolder: URL, operations: [OrganizerMoveOperation], fileManager: FileManager, caseSensitive: Bool) {
+        var exists: [String: Bool] = [:]
+        var missing: [UUID: [String]] = [:]
+        let baseKey = OrganizerPlan.pathKey(baseFolder, caseSensitive: caseSensitive)
+        for operation in operations {
+            var paths: [String] = []
+            var parent = operation.destination.deletingLastPathComponent()
+            while parent.path.hasPrefix(baseFolder.path + "/") {
+                let key = OrganizerPlan.pathKey(parent, caseSensitive: caseSensitive)
+                if key == baseKey { break }
+                let found: Bool
+                if let cached = exists[key] { found = cached }
+                else {
+                    found = fileManager.fileExists(atPath: parent.path)
+                    exists[key] = found
+                }
+                if !found { paths.append(key) }
+                parent.deleteLastPathComponent()
+            }
+            missing[operation.id] = paths
+        }
+        missingByOperation = missing
+    }
+}
+
 public struct OrganizerPlan: Codable, Sendable, Equatable {
     public let baseFolder: URL
     public let operations: [OrganizerMoveOperation]
@@ -132,6 +161,7 @@ public struct OrganizerPlan: Codable, Sendable, Equatable {
     public let options: OrganizerOptions
     public let subfolderCount: Int
     public let generatedAt: Date
+    private let directorySnapshot: OrganizerDirectorySnapshot
 
     public init(
         baseFolder: URL,
@@ -139,7 +169,9 @@ public struct OrganizerPlan: Codable, Sendable, Equatable {
         ignored: [OrganizerIgnoredItem],
         options: OrganizerOptions,
         subfolderCount: Int,
-        generatedAt: Date = Date()
+        generatedAt: Date = Date(),
+        fileManager: FileManager = .default,
+        caseSensitiveNames: Bool = false
     ) {
         self.baseFolder = baseFolder
         self.operations = operations
@@ -147,6 +179,35 @@ public struct OrganizerPlan: Codable, Sendable, Equatable {
         self.options = options
         self.subfolderCount = subfolderCount
         self.generatedAt = generatedAt
+        self.directorySnapshot = OrganizerDirectorySnapshot(
+            baseFolder: baseFolder, operations: operations, fileManager: fileManager, caseSensitive: caseSensitiveNames
+        )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case baseFolder, operations, ignored, options, subfolderCount, generatedAt, directorySnapshot
+    }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        baseFolder = try values.decode(URL.self, forKey: .baseFolder)
+        operations = try values.decode([OrganizerMoveOperation].self, forKey: .operations)
+        ignored = try values.decode([OrganizerIgnoredItem].self, forKey: .ignored)
+        options = try values.decode(OrganizerOptions.self, forKey: .options)
+        subfolderCount = try values.decode(Int.self, forKey: .subfolderCount)
+        generatedAt = try values.decode(Date.self, forKey: .generatedAt)
+        // Los planes antiguos no guardaban esta instantánea. Se recupera en su construcción,
+        // nunca desde summary ni desde un renderizado de SwiftUI.
+        directorySnapshot = try values.decodeIfPresent(OrganizerDirectorySnapshot.self, forKey: .directorySnapshot)
+            ?? OrganizerDirectorySnapshot(
+                baseFolder: baseFolder, operations: operations, fileManager: .default,
+                caseSensitive: (try? baseFolder.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))?.volumeSupportsCaseSensitiveNames ?? false
+            )
+    }
+
+    static func pathKey(_ url: URL, caseSensitive: Bool) -> String {
+        let path = url.standardizedFileURL.path.precomposedStringWithCanonicalMapping
+        return caseSensitive ? path : path.lowercased()
     }
 
     public func selectedOperations(_ selectedIDs: Set<UUID>? = nil) -> [OrganizerMoveOperation] {
@@ -154,7 +215,7 @@ public struct OrganizerPlan: Codable, Sendable, Equatable {
         return operations.filter { selectedIDs.contains($0.id) }
     }
 
-    public func summary(selectedIDs: Set<UUID>? = nil, fileManager: FileManager = .default) -> OrganizerPlanSummary {
+    public func summary(selectedIDs: Set<UUID>? = nil, fileManager _: FileManager = .default) -> OrganizerPlanSummary {
         let selected = selectedOperations(selectedIDs)
         var categories: [String: Int] = [:]
         var formats: [String: [String: Int]] = [:]
@@ -164,13 +225,7 @@ public struct OrganizerPlan: Codable, Sendable, Equatable {
             categories[operation.category, default: 0] += 1
             formats[operation.category, default: [:]][operation.formatFolder, default: 0] += 1
             if let groupKey = operation.groupKey { groups.insert(groupKey.lowercased()) }
-            var parent = operation.destination.deletingLastPathComponent()
-            while parent.path != baseFolder.path && parent.path.hasPrefix(baseFolder.path) {
-                if !fileManager.fileExists(atPath: parent.path) { directories.insert(parent.standardizedFileURL.path) }
-                let next = parent.deletingLastPathComponent()
-                if next.path == parent.path { break }
-                parent = next
-            }
+            directories.formUnion(directorySnapshot.missingByOperation[operation.id] ?? [])
         }
         return OrganizerPlanSummary(
             files: selected.count,
@@ -217,6 +272,26 @@ public struct OrganizerHistoryPayload: Codable, Sendable, Equatable {
     public init(execution: OrganizerExecutionResult, undoDetails: [String] = []) {
         self.execution = execution
         self.undoDetails = undoDetails
+    }
+}
+
+public struct OrganizerUnrestoredItem: Sendable, Equatable {
+    public let source: URL
+    public let currentURL: URL
+}
+
+public struct OrganizerRollbackFailure: LocalizedError {
+    public let originalError: any Error
+    public let unrestored: [OrganizerUnrestoredItem]
+
+    public var errorDescription: String? {
+        let locations = unrestored.prefix(5).map { "• \($0.currentURL.path)" }.joined(separator: "\n")
+        let extra = unrestored.count > 5 ? "\nSe muestran 5 de \(unrestored.count) archivos." : ""
+        let message = unrestored.count == 1
+            ? "No se ha podido devolver 1 archivo a su origen."
+            : "No se han podido devolver \(unrestored.count) archivos a su origen."
+        return message + " Revisa estas ubicaciones antes de volver a organizar:\n"
+            + locations + extra + "\nCausa original: " + originalError.localizedDescription
     }
 }
 

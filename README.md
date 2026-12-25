@@ -8,7 +8,7 @@ Herramientas distintas, una sola aplicación, con especial cuidado por la privac
 
 <br>
 
-![Versión](https://img.shields.io/badge/ZEUVE-0.22.1.0-2f81f7?style=flat-square)
+![Versión](https://img.shields.io/badge/ZEUVE-0.22.2.0-2f81f7?style=flat-square)
 ![macOS](https://img.shields.io/badge/macOS-14%2B-000000?style=flat-square&logo=apple&logoColor=white)
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-nativo-000000?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white)
@@ -143,7 +143,11 @@ Para consultar la evolución del proyecto:
 
 <div align="center">
 
-### ZEUVE 0.22.1.0 — cinco correcciones de mantenimiento
+### ZEUVE 0.22.2.0 — correcciones de estabilidad
+
+El Organizador responde con miles de archivos, reconoce nombres que solo difieren en mayúsculas y avisa si no puede devolver un archivo a su sitio. ZEUVE pregunta antes de salir con una operación en curso y espera a cerrarla bien. Los chats grandes usan mucha menos memoria, el Limpiador vuelve a comprobar las aplicaciones abiertas antes de borrar y un fallo inicial del Conversor o del Inspector ya no bloquea el resto. Metadata Apple 0.22.2, revisión 0/build 82. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.2.0.md).
+
+### Entrega anterior — ZEUVE 0.22.1.0 — cinco correcciones de mantenimiento
 
 YouTube público vuelve a funcionar sin sesión, las credenciales de descarga quedan limitadas a su dominio, el Limpiador protege las carpetas compartidas al desinstalar, el Organizador rechaza la raíz personal y su Biblioteca, y los temporales de chats se eliminan al salir. Metadata Apple 0.22.1, revisión 0/build 81. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.1.0.md) y [entrega](Docs/Historico/Entregas/DELIVERY_0.22.1.0.md).
 

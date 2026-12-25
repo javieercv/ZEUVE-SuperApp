@@ -1,9 +1,9 @@
-# Conversor universal 0.3.2 — ZEUVE 0.20.7.0
+# Conversor universal 0.3.3 — ZEUVE 0.22.2.0
 
 ## Identidad
 
 - Identificador: `com.zeuve.universal-converter`.
-- Versión del módulo: `0.3.2`.
+- Versión del módulo: `0.3.3`.
 - ZEUVE mínimo declarado: `0.7.0`.
 - Funcionamiento local; no declara acceso de red.
 

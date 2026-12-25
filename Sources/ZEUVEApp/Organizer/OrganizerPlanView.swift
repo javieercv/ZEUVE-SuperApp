@@ -5,31 +5,12 @@ struct OrganizerPlanView: View {
     @EnvironmentObject private var model: OrganizerViewModel
     let plan: OrganizerPlan
     @Binding var confirmExecution: Bool
-    @State private var searchText = ""
+    let viewportHeight: CGFloat
     @State private var selectionGroupsExpanded = true
-
-    private var summary: OrganizerPlanSummary {
-        plan.summary(selectedIDs: model.selectedIDs)
-    }
-
-    private var filteredOperations: [OrganizerMoveOperation] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !query.isEmpty else { return plan.operations }
-        return plan.operations.filter {
-            $0.source.lastPathComponent.lowercased().contains(query)
-                || relativeDestination($0.destination).lowercased().contains(query)
-                || $0.category.lowercased().contains(query)
-                || $0.formatFolder.lowercased().contains(query)
-        }
-    }
-
-    private var categoryNames: [String] {
-        Set(plan.operations.map(\.category)).sorted()
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            summaryGrid
+            if let summary = model.planSummary { summaryGrid(summary) }
             groupSelection
 
             HStack {
@@ -42,7 +23,7 @@ struct OrganizerPlanView: View {
                 Button("Ninguno") { model.selectNone() }
             }
 
-            TextField("Buscar por nombre, destino, categoría o formato", text: $searchText)
+            TextField("Buscar por nombre, destino, categoría o formato", text: $model.searchText)
                 .textFieldStyle(.roundedBorder)
 
             if plan.operations.isEmpty {
@@ -52,35 +33,38 @@ struct OrganizerPlanView: View {
                     description: Text("La carpeta está vacía o todos sus elementos han sido omitidos por seguridad.")
                 )
                 .frame(minHeight: 180)
-            } else if filteredOperations.isEmpty {
-                ContentUnavailableView.search(text: searchText)
+            } else if model.filteredOperations.isEmpty {
+                ContentUnavailableView.search(text: model.searchText)
                     .frame(minHeight: 180)
             } else {
-                LazyVStack(spacing: 0) {
-                    ForEach(filteredOperations) { operation in
-                        operationRow(operation)
-                        Divider()
-                    }
+                OrganizerVirtualList(
+                    items: model.filteredOperations,
+                    rowHeight: 56,
+                    viewportHeight: viewportHeight,
+                    coordinateSpace: .page,
+                    framed: true
+                ) { operation in
+                    operationRow(operation)
+                        .overlay(alignment: .bottom) { Divider() }
                 }
-                .background(.background, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(.quaternary))
             }
 
             if !plan.ignored.isEmpty {
                 DisclosureGroup("Elementos omitidos (\(plan.ignored.count))") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(plan.ignored) { item in
-                            HStack {
-                                Image(systemName: "minus.circle")
-                                    .foregroundStyle(.secondary)
-                                Text(item.url.lastPathComponent)
-                                Spacer()
-                                Text(item.reason)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                    GeometryReader { viewport in
+                        ScrollView {
+                            OrganizerVirtualList(
+                                items: plan.ignored,
+                                rowHeight: 32,
+                                viewportHeight: viewport.size.height,
+                                coordinateSpace: .ignored
+                            ) { item in
+                                ignoredRow(item)
                             }
                         }
+                        .coordinateSpace(name: OrganizerScrollSpace.ignored)
                     }
+                    .frame(height: min(CGFloat(plan.ignored.count) * 32, 320))
                     .padding(.top, 8)
                 }
             }
@@ -103,31 +87,29 @@ struct OrganizerPlanView: View {
         HStack(alignment: .top, spacing: 8) {
             DisclosureGroup("Selección por categoría y formato", isExpanded: $selectionGroupsExpanded) {
                 VStack(alignment: .leading, spacing: 12) {
-                    ForEach(categoryNames, id: \.self) { category in
-                        let categoryOperations = plan.operations.filter { $0.category == category }
-                        let categoryIDs = Set(categoryOperations.map(\.id))
+                    ForEach(model.selectionGroups) { group in
+                        let category = group.id
+                        let categoryIDs = group.ids
                         VStack(alignment: .leading, spacing: 7) {
                             Toggle(isOn: groupBinding(ids: categoryIDs)) {
                                 HStack {
                                     Label(category, systemImage: icon(for: category))
                                         .font(.body.weight(.semibold))
                                     Spacer()
-                                    Text("\(categoryOperations.count)")
+                                    Text("\(categoryIDs.count)")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
                             }
-                            let formatNames = Set(categoryOperations.map(\.formatFolder)).sorted()
                             FlowLayout(spacing: 7) {
-                                ForEach(formatNames, id: \.self) { format in
-                                    let formatIDs = Set(categoryOperations.filter { $0.formatFolder == format }.map(\.id))
-                                    Toggle(format, isOn: groupBinding(ids: formatIDs))
+                                ForEach(group.formats) { format in
+                                    Toggle(format.id, isOn: groupBinding(ids: format.ids))
                                         .toggleStyle(.button)
                                         .controlSize(.small)
                                 }
                             }
                         }
-                        if category != categoryNames.last { Divider() }
+                        if category != model.selectionGroups.last?.id { Divider() }
                     }
                 }
                 .padding(.top, 10)
@@ -139,7 +121,7 @@ struct OrganizerPlanView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(.quaternary))
     }
 
-    private var summaryGrid: some View {
+    private func summaryGrid(_ summary: OrganizerPlanSummary) -> some View {
         HStack(spacing: 12) {
             SummaryTile(title: "Archivos", value: "\(summary.files)", image: "doc.on.doc")
             SummaryTile(title: "Carpetas nuevas", value: "\(summary.foldersToCreate)", image: "folder.badge.plus")
@@ -156,12 +138,14 @@ struct OrganizerPlanView: View {
                 set: { model.setSelected([operation.id], selected: $0) }
             ))
             .labelsHidden()
+            .accessibilityLabel("Seleccionar \(operation.source.lastPathComponent)")
             Image(systemName: icon(for: operation.category))
                 .frame(width: 26)
                 .foregroundStyle(operation.conflict ? Color.orange : Color.accentColor)
             VStack(alignment: .leading, spacing: 3) {
                 Text(operation.source.lastPathComponent)
                     .font(.body.weight(.medium))
+                    .lineLimit(1)
                 Text(relativeDestination(operation.destination))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -172,13 +156,28 @@ struct OrganizerPlanView: View {
                 Label("Renombrado", systemImage: "arrow.triangle.2.circlepath")
                     .font(.caption)
                     .foregroundStyle(.orange)
+                    .lineLimit(1)
             }
             Text(operation.formatFolder)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+        .lineLimit(1)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
+    }
+
+    private func ignoredRow(_ item: OrganizerIgnoredItem) -> some View {
+        HStack {
+            Image(systemName: "minus.circle")
+                .foregroundStyle(.secondary)
+            Text(item.url.lastPathComponent)
+            Spacer()
+            Text(item.reason)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
     }
 
     private func groupBinding(ids: Set<UUID>) -> Binding<Bool> {
@@ -225,5 +224,106 @@ private struct SummaryTile: View {
         .frame(maxWidth: .infinity)
         .background(.background, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(.quaternary))
+    }
+}
+
+// El espacio nombrado está en el viewport, no en el documento desplazable.
+enum OrganizerScrollSpace: Hashable {
+    case page
+    case ignored
+}
+
+enum OrganizerVirtualization {
+    static let overscan = 4
+
+    /// Offset del viewport respecto al principio de la lista; solo incluye filas
+    /// que intersectan el viewport y cuatro filas de margen a cada lado.
+    static func visibleRange(
+        offset: CGFloat,
+        viewportHeight: CGFloat,
+        rowHeight: CGFloat,
+        count: Int
+    ) -> Range<Int> {
+        guard count > 0, offset.isFinite, viewportHeight.isFinite,
+              rowHeight.isFinite, viewportHeight > 0, rowHeight > 0 else { return 0..<0 }
+        let totalHeight = CGFloat(count) * rowHeight
+        let end = offset + viewportHeight
+        guard totalHeight.isFinite, offset < totalHeight, end > 0 else { return 0..<0 }
+
+        // Acotar en coma flotante antes de convertir evita desbordamientos de Int,
+        // incluso con offsets enormes o una altura de fila subnormal.
+        let first = min(CGFloat(count), max(0, floor(offset / rowHeight)))
+        let last = min(CGFloat(count), max(0, ceil(min(totalHeight, end) / rowHeight)))
+        let lower = first >= CGFloat(count) ? count : Int(first)
+        let upper = last >= CGFloat(count) ? count : Int(last)
+        return max(0, lower - overscan)..<(upper + min(overscan, count - upper))
+    }
+}
+
+private struct OrganizerVisibleRangeKey: PreferenceKey {
+    static let defaultValue: Range<Int> = 0..<0
+
+    static func reduce(value: inout Range<Int>, nextValue: () -> Range<Int>) {
+        // El overlay vacío también aporta el valor por defecto. No debe borrar
+        // la medida del GeometryReader; si no hay intersección, todo queda vacío.
+        let next = nextValue()
+        if !next.isEmpty { value = next }
+    }
+}
+
+/// Reserva el alto exacto sin pedir a SwiftUI que mida las filas intermedias.
+/// La geometría solo publica un Range equatable: el offset no es estado de la página.
+private struct OrganizerVirtualList<Item: Identifiable, Row: View>: View {
+    let items: [Item]
+    let rowHeight: CGFloat
+    let viewportHeight: CGFloat
+    let coordinateSpace: OrganizerScrollSpace
+    var framed = false
+    @ViewBuilder let row: (Item) -> Row
+    @State private var visibleRange: Range<Int> = 0..<0
+
+    var body: some View {
+        // El filtro puede reducir los datos antes de la siguiente medida geométrica.
+        let range = min(visibleRange.lowerBound, items.count)..<min(visibleRange.upperBound, items.count)
+        GeometryReader { geometry in
+            Color.clear.preference(
+                key: OrganizerVisibleRangeKey.self,
+                value: OrganizerVirtualization.visibleRange(
+                    offset: -geometry.frame(in: .named(coordinateSpace)).minY,
+                    viewportHeight: viewportHeight,
+                    rowHeight: rowHeight,
+                    count: items.count
+                )
+            )
+        }
+        .frame(height: CGFloat(items.count) * rowHeight)
+        .overlay(alignment: .top) {
+            if !range.isEmpty {
+                let shape = UnevenRoundedRectangle(
+                    topLeadingRadius: framed && range.lowerBound == 0 ? 12 : 0,
+                    bottomLeadingRadius: framed && range.upperBound == items.count ? 12 : 0,
+                    bottomTrailingRadius: framed && range.upperBound == items.count ? 12 : 0,
+                    topTrailingRadius: framed && range.lowerBound == 0 ? 12 : 0
+                )
+                VStack(spacing: 0) {
+                    ForEach(items[range]) { item in
+                        row(item)
+                            .frame(height: rowHeight)
+                    }
+                }
+                // Fondo, clip y borde del tramo visible + margen, nunca del alto total.
+                .background {
+                    if framed { shape.fill(.background) }
+                }
+                .clipShape(shape)
+                .overlay {
+                    if framed { shape.stroke(.quaternary).allowsHitTesting(false) }
+                }
+                .offset(y: CGFloat(range.lowerBound) * rowHeight)
+            }
+        }
+        .onPreferenceChange(OrganizerVisibleRangeKey.self) { range in
+            if visibleRange != range { visibleRange = range }
+        }
     }
 }

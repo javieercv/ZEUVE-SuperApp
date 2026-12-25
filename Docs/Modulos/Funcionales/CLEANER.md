@@ -1,8 +1,8 @@
-# Limpiador 0.1.5 — ZEUVE 0.22.1.0
+# Limpiador 0.1.6 — ZEUVE 0.22.2.0
 
 ## Estado
 
-`CleanerModule` 0.1.5 forma parte de ZEUVE como módulo built-in, local y sin red. Su identificador estable es `com.zeuve.cleaner`, su ZEUVE mínimo declarado es `0.20.0` y su categoría visible es **Sistema**. El módulo se incorporó en ZEUVE 0.20.0.0.
+`CleanerModule` 0.1.6 forma parte de ZEUVE como módulo built-in, local y sin red. Su identificador estable es `com.zeuve.cleaner`, su ZEUVE mínimo declarado es `0.20.0` y su categoría visible es **Sistema**. El módulo se incorporó en ZEUVE 0.20.0.0.
 
 ## Objetivo
 
@@ -54,7 +54,7 @@ Los instaladores `.dmg`, `.pkg` y `.xip` se detectan inicialmente en `~/Download
 
 Si existe un desinstalador oficial relacionado se ofrece abrirlo. ZEUVE no introduce credenciales ni obtiene privilegios. Después puede reanalizarse el estado.
 
-Antes de ejecutar se revalidan existencia, tipo, fingerprint y guardas. Si la aplicación no puede retirarse, los elementos asociados de esa misma operación de desinstalación se omiten por seguridad.
+Antes de ejecutar se revalidan existencia, tipo, fingerprint y guardas. Justo antes de retirar cada elemento se vuelve a consultar qué aplicaciones están abiertas: si la suya se abrió después del análisis, se omite y se explica. Si la aplicación no puede retirarse, los elementos asociados de esa misma operación de desinstalación se omiten por seguridad.
 
 En un plan de desinstalación, «Seleccionar elementos seguros» conserva la selección explícita de la `.app` y solo añade asociados regenerables elegibles. Si se desmarca la aplicación, se desmarcan sus asociados y no pueden volver a seleccionarse hasta seleccionar la aplicación. Los datos persistentes siguen disponibles para revisión individual, siempre sin selección automática.
 

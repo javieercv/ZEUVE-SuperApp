@@ -1,10 +1,10 @@
-# Analizador de chats 0.1.7 — ZEUVE 0.22.1.0
+# Analizador de chats 0.1.8 — ZEUVE 0.22.2.0
 
 ## Identidad
 
 - Nombre visible: `Analizador de chats`.
 - Identificador: `com.zeuve.chat-analyzer`.
-- Versión del módulo: `0.1.7`.
+- Versión del módulo: `0.1.8`.
 - ZEUVE mínimo declarado: `0.5.0`.
 - Tecnología: Swift 6 y SwiftUI.
 - Modo: módulo oficial `builtIn`.
@@ -180,6 +180,8 @@ No se guardan para futuros análisis.
 ## Almacenamiento y ciclo de vida
 
 Cada operación crea una carpeta privada bajo el directorio temporal del sistema con un marcador de propiedad. Los mensajes normalizados se escriben incrementalmente en una base SQLite temporal que actúa como fuente principal de la sesión, con índices por fecha, autor, plataforma y tipo y una cronología estable. El resultado expuesto a la interfaz conserva metadatos y estadísticas compactas, no una copia completa obligatoria de los mensajes. La sesión elimina base, archivos auxiliares y carpeta al cerrar, cancelar o sustituir el análisis. Al salir de ZEUVE se cancela el trabajo en curso, se espera a que termine y se eliminan los temporales.
+
+La lectura de exportaciones de WhatsApp libera sus objetos temporales por bloques, de modo que la memoria no crece en proporción al número de mensajes leídos.
 
 La limpieza solo elimina carpetas que contienen el marcador esperado. Cada carpeta mantiene un bloqueo exclusivo del sistema mientras está en uso; si ZEUVE se cierra de forma inesperada, el sistema lo libera y los restos se eliminan en el siguiente arranque. Una carpeta bloqueada por otra instancia nunca se borra. Los restos de versiones anteriores, sin bloqueo, se limpian pasadas 24 horas.
 

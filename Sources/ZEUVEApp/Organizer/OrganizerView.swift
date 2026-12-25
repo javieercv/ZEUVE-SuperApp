@@ -9,27 +9,34 @@ struct OrganizerView: View {
 
     var body: some View {
         ZStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    header
-                    if let unavailable = model.unavailableMessage {
-                        ContentUnavailableView(
-                            "Organizador no disponible",
-                            systemImage: "exclamationmark.triangle",
-                            description: Text(unavailable)
-                        )
-                    } else {
-                        folderSelection
-                        optionsCard
-                        actionBar
-                        if let plan = model.plan {
-                            OrganizerPlanView(plan: plan, confirmExecution: $confirmExecution)
-                                .environmentObject(model)
+            GeometryReader { viewport in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        header
+                        if let unavailable = model.unavailableMessage {
+                            ContentUnavailableView(
+                                "Organizador no disponible",
+                                systemImage: "exclamationmark.triangle",
+                                description: Text(unavailable)
+                            )
+                        } else {
+                            folderSelection
+                            optionsCard
+                            actionBar
+                            if let plan = model.plan {
+                                OrganizerPlanView(
+                                    plan: plan,
+                                    confirmExecution: $confirmExecution,
+                                    viewportHeight: viewport.size.height
+                                )
+                                    .environmentObject(model)
+                            }
                         }
                     }
+                    .padding(28)
+                    .frame(maxWidth: 1_080, alignment: .leading)
                 }
-                .padding(28)
-                .frame(maxWidth: 1_080, alignment: .leading)
+                .coordinateSpace(name: OrganizerScrollSpace.page)
             }
 
             if model.state.isBusy {
@@ -222,7 +229,7 @@ struct OrganizerView: View {
                         .frame(maxWidth: 320)
                 }
                 Button("Cancelar", role: .cancel) { model.cancel() }
-                    .disabled(model.state == .cancelling)
+                    .disabled(model.state == .cancelling || model.state == .undoing)
             }
             .padding(26)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))

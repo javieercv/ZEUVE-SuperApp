@@ -21,6 +21,7 @@ public struct OrganizerExecutor {
 
         var createdDirectories = Set<URL>()
         var completed: [OrganizerExecutionItem] = []
+        var moved: [OrganizerMoveOperation] = []
 
         do {
             for (index, operation) in selected.enumerated() {
@@ -39,6 +40,7 @@ public struct OrganizerExecutor {
                     created: &createdDirectories
                 )
                 try fileManager.moveItem(at: operation.source, to: operation.destination)
+                moved.append(operation)
                 let fingerprint = try FileFingerprint.read(from: operation.destination, fileManager: fileManager)
                 completed.append(
                     OrganizerExecutionItem(
@@ -57,8 +59,11 @@ public struct OrganizerExecutor {
                 )
             }
         } catch {
-            rollback(completed)
+            let unrestored = rollback(moved)
             removeEmptyDirectories(createdDirectories)
+            if !unrestored.isEmpty {
+                throw OrganizerRollbackFailure(originalError: error, unrestored: unrestored)
+            }
             throw error
         }
 
@@ -123,16 +128,23 @@ public struct OrganizerExecutor {
         }
     }
 
-    private func rollback(_ completed: [OrganizerExecutionItem]) {
-        for item in completed.reversed() {
-            guard fileManager.fileExists(atPath: item.destination.path),
-                  !fileManager.fileExists(atPath: item.source.path) else { continue }
-            try? fileManager.createDirectory(
-                at: item.source.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            try? fileManager.moveItem(at: item.destination, to: item.source)
+    private func rollback(_ moved: [OrganizerMoveOperation]) -> [OrganizerUnrestoredItem] {
+        var unrestored: [OrganizerUnrestoredItem] = []
+        for item in moved.reversed() {
+            do {
+                guard !fileManager.fileExists(atPath: item.source.path) else {
+                    throw OrganizerError.destinationAppeared(item.source.lastPathComponent)
+                }
+                try fileManager.createDirectory(
+                    at: item.source.deletingLastPathComponent(), withIntermediateDirectories: true
+                )
+                // moveItem no sustituye un origen que haya reaparecido entre la comprobación y el movimiento.
+                try fileManager.moveItem(at: item.destination, to: item.source)
+            } catch {
+                unrestored.append(.init(source: item.source, currentURL: item.destination))
+            }
         }
+        return unrestored
     }
 
     private func removeEmptyDirectories(_ directories: Set<URL>) {

@@ -2,7 +2,7 @@
 
 ## Estado
 
-`OrganizerModule` 0.1.6 forma parte de ZEUVE como módulo built-in para macOS. Su identificador estable es `com.zeuve.organizer`, su versión mínima de ZEUVE es `0.1.0`, pertenece a la categoría visible **Archivos** y su atajo de fábrica es `⌘1`. El usuario puede personalizar o desactivar ese atajo desde la navegación central.
+`OrganizerModule` 0.1.7 forma parte de ZEUVE como módulo built-in para macOS. Su identificador estable es `com.zeuve.organizer`, su versión mínima de ZEUVE es `0.1.0`, pertenece a la categoría visible **Archivos** y su atajo de fábrica es `⌘1`. El usuario puede personalizar o desactivar ese atajo desde la navegación central.
 
 El módulo trabaja sobre una carpeta elegida explícitamente por el usuario. Genera primero una vista previa completa y solo mueve los elementos seleccionados después de una confirmación.
 
@@ -136,7 +136,7 @@ Cada archivo candidato recibe una clasificación por extensión y un destino pro
 
 `OrganizerPlan` conserva la carpeta base, movimientos propuestos, elementos ignorados y su motivo, opciones aplicadas, número de subcarpetas detectadas y fecha de generación.
 
-La interfaz permite seleccionar o deseleccionar operaciones antes de ejecutar. El resumen presenta archivos, categorías, formatos, carpetas a crear, grupos relacionados, conflictos, ignorados y subcarpetas.
+La interfaz permite seleccionar o deseleccionar operaciones antes de ejecutar. El resumen presenta archivos, categorías, formatos, carpetas a crear, grupos relacionados, conflictos, ignorados y subcarpetas. Las carpetas que faltan se consultan una sola vez al construir el plan; cambiar la selección no vuelve a leer el disco. El progreso se agrupa a unas diez actualizaciones por segundo.
 
 ## Conflictos
 
@@ -147,6 +147,8 @@ Las políticas disponibles son:
 - **Renombrar automáticamente**: busca un nombre libre seguro, por ejemplo `foto_2.jpg`;
 - **Omitir**: excluye el archivo conflictivo del plan;
 - **Revisar conflictos**: mantiene el conflicto visible para su revisión antes de ejecutar.
+
+Los nombres se comparan como lo hace el volumen de la carpeta: si no distingue mayúsculas, o no se puede saber, `Foto.jpg` y `foto.jpg` son el mismo destino y se aplica la política elegida.
 
 El destino se vuelve a comprobar al ejecutar. Si aparece un archivo nuevo después de generar la vista previa, la operación se invalida antes de sobrescribirlo.
 
@@ -160,11 +162,11 @@ Antes de mover, `OrganizerExecutor` realiza un preflight de todas las operacione
 
 Durante la ejecución se comprueba cancelación antes de cada movimiento. Las carpetas necesarias se crean de forma controlada dentro de la carpeta base. No se eliminan ni reemplazan archivos existentes como mecanismo de resolución de conflictos.
 
-Si una operación falla después de haber completado movimientos anteriores, el ejecutor intenta **rollback** en orden inverso y elimina únicamente carpetas creadas por la operación que hayan quedado vacías.
+Si una operación falla después de haber completado movimientos anteriores, el ejecutor intenta **rollback** en orden inverso y elimina únicamente carpetas creadas por la operación que hayan quedado vacías. Cada movimiento queda registrado en cuanto se realiza. Si algún archivo no puede volver a su origen, no se sobrescribe nada y se informa de cuántos son, dónde están los primeros y la causa original; los registros no guardan rutas ni nombres.
 
 ## OperationCoordinator y cancelación
 
-Análisis, ejecución y Undo son cancelables y se integran con `OperationCoordinator`. El trabajo pesado de enumeración y movimiento no se ejecuta deliberadamente en el hilo principal.
+Análisis y ejecución son cancelables; Undo no se interrumpe y termina siempre su recorrido. Los tres se integran con `OperationCoordinator`. Al salir de ZEUVE durante una organización se pide confirmación, se devuelven los archivos movidos y solo entonces se cierra; un Undo en curso termina antes de salir. El trabajo pesado de enumeración y movimiento no se ejecuta deliberadamente en el hilo principal.
 
 Cancelar no convierte un plan parcial en resultado válido ni elimina elementos ajenos a la operación.
 

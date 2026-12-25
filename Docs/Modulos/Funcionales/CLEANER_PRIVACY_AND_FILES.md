@@ -42,7 +42,7 @@ Los App Groups compartidos por otra aplicación instalada se bloquean. Si una ap
 
 ## Papelera, permanente y revalidación
 
-Papelera es el default. Borrado permanente es una preferencia explícita, no tiene Undo y nunca se presenta como secure erase. Justo antes de cada operación se vuelve a comprobar el objeto mediante fingerprint y guardas; un cambio produce `Omitido por seguridad` sin hacer fallar necesariamente todo el lote.
+Papelera es el default. Borrado permanente es una preferencia explícita, no tiene Undo y nunca se presenta como secure erase. Justo antes de cada operación se vuelve a comprobar el objeto mediante fingerprint y guardas, incluida la de aplicación abierta; un cambio produce `Omitido por seguridad` sin hacer fallar necesariamente todo el lote.
 
 ## Privilegios
 

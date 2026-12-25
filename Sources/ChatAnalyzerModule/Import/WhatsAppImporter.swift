@@ -16,6 +16,10 @@ public struct WhatsAppImportResult: Sendable, Equatable {
 }
 
 public struct WhatsAppImporter: Sendable {
+    private static let headerRegex = ChatRegularExpression(#"^\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}[,\s]+\d{1,2}:\d{2}(?::\d{2})?\s*(?:[aApP]\.?\s*[mM]\.?)?)\s*[-–—]\s*(.*)$"#)
+    private static let attachmentRegex = ChatRegularExpression(#"(?i)<\s*(?:adjunto|attached)\s*:\s*([^>]+)>"#)
+    private static let directionRegex = ChatRegularExpression(#"[\u200E\u200F\u202A-\u202E\u2066-\u2069]"#)
+
     public let settings: ChatAnalyzerSettings
     public init(settings: ChatAnalyzerSettings) { self.settings = settings }
 
@@ -65,10 +69,12 @@ public struct WhatsAppImporter: Sendable {
         ) { consume in
             let decoder = ChatStreamingLineDecoder()
             try reader.stream(path: selected, maximumBytesPerEntry: settings.conversationFileMaximumBytes, cancellation: cancellation) { chunk in
-                if cancellation() { throw ChatAnalyzerError.cancelled }
-                try decoder.append(chunk, consume: consume)
+                try autoreleasepool {
+                    if cancellation() { throw ChatAnalyzerError.cancelled }
+                    try decoder.append(chunk, consume: consume)
+                }
             }
-            try decoder.finish(consume: consume)
+            try autoreleasepool { try decoder.finish(consume: consume) }
         }
     }
 
@@ -89,20 +95,24 @@ public struct WhatsAppImporter: Sendable {
             defer { try? handle.close() }
             var total: Int64 = 0
             while true {
-                if cancellation() { throw ChatAnalyzerError.cancelled }
-                let chunk: Data
-                do { chunk = try handle.read(upToCount: 64 * 1_024) ?? Data() }
-                catch { throw ChatAnalyzerError.unreadableFile(url.lastPathComponent) }
-                if chunk.isEmpty { break }
-                let addition = total.addingReportingOverflow(Int64(chunk.count))
-                if addition.overflow { throw ChatAnalyzerError.unreadableFile(url.lastPathComponent) }
-                total = addition.partialValue
-                if let maximum = settings.conversationFileMaximumBytes, total > maximum {
-                    throw ChatAnalyzerError.conversationFileLimit(name: url.lastPathComponent, size: total, maximum: maximum)
+                let hasChunk = try autoreleasepool {
+                    if cancellation() { throw ChatAnalyzerError.cancelled }
+                    let chunk: Data
+                    do { chunk = try handle.read(upToCount: 64 * 1_024) ?? Data() }
+                    catch { throw ChatAnalyzerError.unreadableFile(url.lastPathComponent) }
+                    if chunk.isEmpty { return false }
+                    let addition = total.addingReportingOverflow(Int64(chunk.count))
+                    if addition.overflow { throw ChatAnalyzerError.unreadableFile(url.lastPathComponent) }
+                    total = addition.partialValue
+                    if let maximum = settings.conversationFileMaximumBytes, total > maximum {
+                        throw ChatAnalyzerError.conversationFileLimit(name: url.lastPathComponent, size: total, maximum: maximum)
+                    }
+                    try decoder.append(chunk, consume: consume)
+                    return true
                 }
-                try decoder.append(chunk, consume: consume)
+                if !hasChunk { break }
             }
-            try decoder.finish(consume: consume)
+            try autoreleasepool { try decoder.finish(consume: consume) }
         }
     }
 
@@ -148,12 +158,14 @@ public struct WhatsAppImporter: Sendable {
         ) { lineConsumer in
             let decoder = ChatStreamingLineDecoder()
             try reader.stream(path: selected, maximumBytesPerEntry: settings.conversationFileMaximumBytes, cancellation: cancellation) { chunk in
-                if cancellation() { throw ChatAnalyzerError.cancelled }
-                try decoder.append(chunk, consume: lineConsumer)
+                try autoreleasepool {
+                    if cancellation() { throw ChatAnalyzerError.cancelled }
+                    try decoder.append(chunk, consume: lineConsumer)
+                }
             }
-            try decoder.finish(consume: lineConsumer)
+            try autoreleasepool { try decoder.finish(consume: lineConsumer) }
         }
-        if !buffer.isEmpty { try consume(buffer) }
+        if !buffer.isEmpty { try autoreleasepool { try consume(buffer) } }
         return result.summary
     }
 
@@ -189,22 +201,26 @@ public struct WhatsAppImporter: Sendable {
             defer { try? handle.close() }
             var total: Int64 = 0
             while true {
-                if cancellation() { throw ChatAnalyzerError.cancelled }
-                let chunk: Data
-                do { chunk = try handle.read(upToCount: 64 * 1_024) ?? Data() }
-                catch { throw ChatAnalyzerError.unreadableFile(url.lastPathComponent) }
-                if chunk.isEmpty { break }
-                let addition = total.addingReportingOverflow(Int64(chunk.count))
-                if addition.overflow { throw ChatAnalyzerError.unreadableFile(url.lastPathComponent) }
-                total = addition.partialValue
-                if let maximum = settings.conversationFileMaximumBytes, total > maximum {
-                    throw ChatAnalyzerError.conversationFileLimit(name: url.lastPathComponent, size: total, maximum: maximum)
+                let hasChunk = try autoreleasepool {
+                    if cancellation() { throw ChatAnalyzerError.cancelled }
+                    let chunk: Data
+                    do { chunk = try handle.read(upToCount: 64 * 1_024) ?? Data() }
+                    catch { throw ChatAnalyzerError.unreadableFile(url.lastPathComponent) }
+                    if chunk.isEmpty { return false }
+                    let addition = total.addingReportingOverflow(Int64(chunk.count))
+                    if addition.overflow { throw ChatAnalyzerError.unreadableFile(url.lastPathComponent) }
+                    total = addition.partialValue
+                    if let maximum = settings.conversationFileMaximumBytes, total > maximum {
+                        throw ChatAnalyzerError.conversationFileLimit(name: url.lastPathComponent, size: total, maximum: maximum)
+                    }
+                    try decoder.append(chunk, consume: lineConsumer)
+                    return true
                 }
-                try decoder.append(chunk, consume: lineConsumer)
+                if !hasChunk { break }
             }
-            try decoder.finish(consume: lineConsumer)
+            try autoreleasepool { try decoder.finish(consume: lineConsumer) }
         }
-        if !buffer.isEmpty { try consume(buffer) }
+        if !buffer.isEmpty { try autoreleasepool { try consume(buffer) } }
         return result.summary
     }
 
@@ -273,26 +289,29 @@ public struct WhatsAppImporter: Sendable {
         }
 
         if cancellation() { throw ChatAnalyzerError.cancelled }
-        try produceLines { rawLine in
-            let line = rawLine.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
-            if let header = parseHeader(line) {
-                try flush()
-                current = ParsedMessage(
-                    date: header.date,
-                    dateText: header.dateText,
-                    uncertainDate: header.uncertainDate,
-                    author: header.author,
-                    text: header.text,
-                    position: linePosition
-                )
-            } else if current != nil {
-                current?.text += "\n" + line
-            } else if !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                discarded += 1
+        try withoutActuallyEscaping(cancellation) { cancellation in
+            try produceLines { rawLine in
+                if cancellation() { throw ChatAnalyzerError.cancelled }
+                let line = rawLine.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
+                if let header = parseHeader(line) {
+                    try flush()
+                    current = ParsedMessage(
+                        date: header.date,
+                        dateText: header.dateText,
+                        uncertainDate: header.uncertainDate,
+                        author: header.author,
+                        text: header.text,
+                        position: linePosition
+                    )
+                } else if current != nil {
+                    current?.text += "\n" + line
+                } else if !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    discarded += 1
+                }
+                linePosition += 1
             }
-            linePosition += 1
         }
-        try flush()
+        try autoreleasepool { try flush() }
         guard recognizedMessages > 0 else { throw ChatAnalyzerError.whatsappNoMessages }
         if collectMessages { messages.sort { ($0.timestamp, $0.sourcePosition) < ($1.timestamp, $1.sourcePosition) } }
 
@@ -351,16 +370,16 @@ public struct WhatsAppImporter: Sendable {
     private func parseHeader(_ line: String) -> Header? { Self.parseHeader(line, settings: settings) }
 
     private static func parseHeader(_ line: String, settings: ChatAnalyzerSettings = .init()) -> Header? {
-        let cleaned = line.replacingOccurrences(of: #"[\u200E\u200F\u202A-\u202E\u2066-\u2069]"#, with: "", options: .regularExpression)
+        let cleaned = directionRegex.value.stringByReplacingMatches(
+            in: line, range: NSRange(line.startIndex..., in: line), withTemplate: ""
+        )
         let dateText: String
         let remainder: String
         if cleaned.hasPrefix("["), let close = cleaned.firstIndex(of: "]") {
             dateText = String(cleaned[cleaned.index(after: cleaned.startIndex)..<close])
             remainder = String(cleaned[cleaned.index(after: close)...]).trimmingCharacters(in: .whitespaces)
         } else {
-            let pattern = #"^\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}[,\s]+\d{1,2}:\d{2}(?::\d{2})?\s*(?:[aApP]\.?\s*[mM]\.?)?)\s*[-–—]\s*(.*)$"#
-            guard let regex = try? NSRegularExpression(pattern: pattern),
-                  let match = regex.firstMatch(in: cleaned, range: NSRange(cleaned.startIndex..., in: cleaned)),
+            guard let match = headerRegex.value.firstMatch(in: cleaned, range: NSRange(cleaned.startIndex..., in: cleaned)),
                   match.range.location != NSNotFound,
                   let dateRange = Range(match.range(at: 1), in: cleaned),
                   let restRange = Range(match.range(at: 2), in: cleaned) else { return nil }
@@ -383,9 +402,7 @@ public struct WhatsAppImporter: Sendable {
     }
 
     private static func attachmentName(in text: String) -> String? {
-        let pattern = #"(?i)<\s*(?:adjunto|attached)\s*:\s*([^>]+)>"#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+        guard let match = attachmentRegex.value.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
               let range = Range(match.range(at: 1), in: text) else { return nil }
         return String(text[range]).trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -421,8 +438,13 @@ private final class ChatStreamingLineDecoder {
             }
         case .buffered:
             guard let text = ChatTextDecoder.decode(buffered) else { return }
-            for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
-                try consume(String(line))
+            let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+            for start in stride(from: 0, to: lines.count, by: 256) {
+                try autoreleasepool {
+                    for line in lines[start..<min(start + 256, lines.count)] {
+                        try consume(String(line))
+                    }
+                }
             }
             buffered.removeAll(keepingCapacity: false)
         case .undecided:
@@ -460,12 +482,20 @@ private final class ChatStreamingLineDecoder {
 }
 
 private enum WhatsAppDateParser {
+    private static let dateRegex = ChatRegularExpression(#"^\s*(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([aApP][mM])?\s*$"#)
+    private static let markerRegex = ChatRegularExpression(#"(?i)(a|p)\.\s*m\."#)
+    private static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Madrid") ?? .current
+        return calendar
+    }()
+
     static func parse(_ raw: String, settings: ChatAnalyzerSettings) -> (date: Date, uncertain: Bool)? {
-        let normalized = raw.replacingOccurrences(of: "\u{00A0}", with: " ")
-            .replacingOccurrences(of: #"(?i)(a|p)\.\s*m\."#, with: "$1m", options: .regularExpression)
-        let pattern = #"^\s*(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([aApP][mM])?\s*$"#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: normalized, range: NSRange(normalized.startIndex..., in: normalized)),
+        let spaced = raw.replacingOccurrences(of: "\u{00A0}", with: " ")
+        let normalized = markerRegex.value.stringByReplacingMatches(
+            in: spaced, range: NSRange(spaced.startIndex..., in: spaced), withTemplate: "$1m"
+        )
+        guard let match = dateRegex.value.firstMatch(in: normalized, range: NSRange(normalized.startIndex..., in: normalized)),
               match.range.location != NSNotFound else { return nil }
         let ns = normalized as NSString
         func number(_ index: Int) -> Int? {
@@ -479,8 +509,6 @@ private enum WhatsAppDateParser {
         if year < 100 { year += year >= 70 ? 1900 : 2000 }
         if marker == "pm" && hour < 12 { hour += 12 }
         if marker == "am" && hour == 12 { hour = 0 }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Madrid") ?? .current
         let components = DateComponents(
             calendar: calendar,
             timeZone: calendar.timeZone,

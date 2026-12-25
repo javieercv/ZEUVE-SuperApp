@@ -8,9 +8,23 @@ public actor MultimediaAttachmentExtractionService {
     private let engines: MultimediaEngineLocator
     private let runner = ExternalProcessRunner()
     private let publisher = MultimediaOutputPublisher()
+    private let workspaceFactory: @Sendable (UUID, String) throws -> MultimediaWorkspace
     private var activeOperationID: UUID?
 
     public init(coordinator: OperationCoordinator, engineRegistry: EngineRegistry, diagnostics: EngineDiagnosticService? = nil) {
+        self.init(
+            coordinator: coordinator, engineRegistry: engineRegistry, diagnostics: diagnostics,
+            workspaceFactory: { try MultimediaWorkspace(operationID: $0, extension: $1) }
+        )
+    }
+
+    init(
+        coordinator: OperationCoordinator,
+        engineRegistry: EngineRegistry,
+        diagnostics: EngineDiagnosticService? = nil,
+        workspaceFactory: @escaping @Sendable (UUID, String) throws -> MultimediaWorkspace
+    ) {
+        self.workspaceFactory = workspaceFactory
         self.coordinator = coordinator
         self.engines = MultimediaEngineLocator(registry: engineRegistry, diagnostics: diagnostics)
     }
@@ -26,9 +40,9 @@ public actor MultimediaAttachmentExtractionService {
         let operationID = try await coordinator.begin(moduleID: multimediaInspectorModuleIdentifier, name: "Extrayendo adjunto")
         activeOperationID = operationID
         let fileExtension = proposedOutput.pathExtension.isEmpty ? "bin" : proposedOutput.pathExtension
-        let workspace = try MultimediaWorkspace(operationID: operationID, extension: fileExtension)
-        defer { workspace.cleanup() }
         do {
+            let workspace = try workspaceFactory(operationID, fileExtension)
+            defer { workspace.cleanup() }
             let request = ExternalProcessRequest(
                 executable: ffmpeg,
                 arguments: [

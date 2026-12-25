@@ -1,8 +1,20 @@
 # Decisiones aprobadas de ZEUVE
 
-Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.1.0 el 24 de diciembre de 2026.
+Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.2.0 el 24 de diciembre de 2026.
 
 > **Cómo leer este documento:** las secciones con número de versión conservan la decisión aprobada en el momento en que se tomó. Cuando una decisión histórica fue sustituida, manda la decisión posterior y la documentación viva de `Docs/Fundamentos/`, `Docs/Modulos/` o `Docs/Motores/`. Este archivo no debe usarse como descripción cronológica del estado actual sin contrastar esas fuentes.
+
+## Correcciones de estabilidad — 24/12/2026 — ZEUVE 0.22.2.0
+
+El usuario aprueba el plan de seis correcciones, la mejora de la marcha atrás del Organizador y su publicación:
+
+- **Salida:** con una operación activa ZEUVE pregunta «Seguir en ZEUVE» o «Cancelar y salir». Al salir, una organización a medias devuelve los archivos a su origen, Deshacer termina su recorrido y el Limpiador acaba el elemento actual. La alerta también puede retener un cierre de sesión o apagado del Mac hasta que se responda.
+- **Organizador:** progreso agrupado y resumen sin lecturas repetidas del disco; los nombres se comparan según el volumen y, si no se puede saber, como si no distinguiera mayúsculas; una marcha atrás incompleta se comunica.
+- **Limpiador:** la aplicación abierta se comprueba justo antes de retirar cada elemento.
+- **Conversor e Inspector:** el turno global se libera también cuando falla la preparación del espacio temporal.
+- **Analizador de chats:** la lectura libera memoria por bloques sin cambiar la interpretación de fechas ni los resultados.
+
+Metadata Apple 0.22.2, revisión 0/build 82; Organizador 0.1.7, Analizador 0.1.8, Conversor 0.3.3, Inspector 0.7.6 y Limpiador 0.1.6. Sin dependencias, motores, permisos, servicios ni migraciones nuevos.
 
 ## Cinco correcciones urgentes — 24/12/2026 — ZEUVE 0.22.1.0
 

@@ -3,6 +3,62 @@ import XCTest
 @testable import OrganizerModule
 
 final class OrganizerPlannerTests: OrganizerTestCase {
+    func testRecursiveCaseCollisionsRespectVolumeAndEveryPolicy() throws {
+        try write("a/Foto.jpg")
+        try write("b/foto.jpg")
+        for sensitive in [false, true] {
+            for policy in ConflictPolicy.allCases {
+                let plan = try OrganizerPlanner(caseSensitiveNames: { _ in sensitive }).buildPlan(
+                    folder: root, options: .init(recursive: true, conflictPolicy: policy)
+                )
+                let skipped = !sensitive && policy == .skip
+                XCTAssertEqual(plan.operations.count, skipped ? 1 : 2, "\(sensitive) \(policy)")
+                XCTAssertEqual(plan.operations.filter(\.conflict).count, !sensitive && !skipped ? 1 : 0)
+                XCTAssertEqual(plan.ignored.count, skipped ? 1 : 0)
+                if !sensitive && !skipped {
+                    XCTAssertTrue(plan.operations.contains { $0.destination.lastPathComponent.contains("_2") })
+                }
+            }
+        }
+    }
+
+    func testNewFoldersUseVolumeComparisonAndSelectionSnapshot() throws {
+        try write("a.one")
+        try write("b.two")
+        let rules: [String: ExtensionRule] = [
+            "one": .init(category: "Modelos", formatFolder: "A"),
+            "two": .init(category: "modelos", formatFolder: "a"),
+        ]
+        for sensitive in [false, true] {
+            let plan = try OrganizerPlanner(caseSensitiveNames: { _ in sensitive }).buildPlan(
+                folder: root, options: .init(keepRelated: false, customRules: rules)
+            )
+            XCTAssertEqual(plan.summary().foldersToCreate, sensitive ? 4 : 2)
+            let first = try XCTUnwrap(plan.operations.first)
+            XCTAssertEqual(plan.summary(selectedIDs: [first.id]).foldersToCreate, 2)
+        }
+    }
+
+    func testSummaryNeverConsultsDiskAndPlanDecodesLegacyData() throws {
+        try write("a.pdf")
+        let plan = try OrganizerPlanner().buildPlan(folder: root)
+        let spy = SummaryFileManager()
+        let summary = plan.summary(fileManager: spy)
+        XCTAssertEqual(spy.lookups, 0)
+        XCTAssertEqual(summary.foldersToCreate, 2)
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("Documentos/PDF"), withIntermediateDirectories: true)
+        XCTAssertEqual(plan.summary(fileManager: spy), summary, "El resumen conserva la instantánea del análisis")
+        XCTAssertEqual(spy.lookups, 0)
+        let data = try JSONEncoder().encode(plan)
+        XCTAssertEqual(try JSONDecoder().decode(OrganizerPlan.self, from: data), plan)
+        var legacy = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        legacy.removeValue(forKey: "directorySnapshot")
+        let decoded = try JSONDecoder().decode(OrganizerPlan.self, from: JSONSerialization.data(withJSONObject: legacy))
+        XCTAssertEqual(decoded.operations, plan.operations)
+        XCTAssertEqual(decoded.summary(fileManager: spy).foldersToCreate, 0)
+        XCTAssertEqual(spy.lookups, 0)
+    }
+
     func testProtectedPersonalLocationsAndCloudExceptionsUseCanonicalComponents() throws {
         let home = root.appendingPathComponent("Home")
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
@@ -178,5 +234,13 @@ final class OrganizerPlannerTests: OrganizerTestCase {
             XCTAssertThrowsError(try OrganizerPlanner().buildPlan(folder: root, options: .init(customRules: ["xyz": .init(category: unsafe, formatFolder: "XYZ")])))
             XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "original")
         }
+    }
+}
+
+private final class SummaryFileManager: FileManager, @unchecked Sendable {
+    var lookups = 0
+    override func fileExists(atPath path: String) -> Bool {
+        lookups += 1
+        return false
     }
 }

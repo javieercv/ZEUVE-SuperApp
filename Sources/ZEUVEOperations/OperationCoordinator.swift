@@ -6,6 +6,7 @@ import ZEUVECore
 public enum OperationCoordinatorError: LocalizedError, Equatable {
     case busy(OperationSnapshot)
     case operationNotActive(UUID)
+    case shuttingDown
 
     public var errorDescription: String? {
         switch self {
@@ -13,6 +14,8 @@ public enum OperationCoordinatorError: LocalizedError, Equatable {
             return "Ya hay una operación en curso: \(operation.name)."
         case .operationNotActive:
             return "La operación ya no está activa."
+        case .shuttingDown:
+            return "ZEUVE se está cerrando."
         }
     }
 }
@@ -20,11 +23,13 @@ public enum OperationCoordinatorError: LocalizedError, Equatable {
 public actor OperationCoordinator {
     private var activeOperation: OperationSnapshot?
     private var cancellationRequested = false
+    private var shuttingDown = false
     private var continuations: [UUID: AsyncStream<OperationSnapshot?>.Continuation] = [:]
 
     public init() {}
 
     public func begin(moduleID: String, name: String) throws -> UUID {
+        guard !shuttingDown else { throw OperationCoordinatorError.shuttingDown }
         if let activeOperation { throw OperationCoordinatorError.busy(activeOperation) }
         let id = UUID()
         activeOperation = OperationSnapshot(
@@ -88,9 +93,14 @@ public actor OperationCoordinator {
         activeOperation
     }
 
+    /// Cierra la admisión antes de esperar la limpieza de los módulos.
+    public func beginShutdown() {
+        shuttingDown = true
+    }
+
     public func snapshots() -> AsyncStream<OperationSnapshot?> {
         let key = UUID()
-        return AsyncStream { continuation in
+        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             continuations[key] = continuation
             continuation.yield(activeOperation)
             continuation.onTermination = { [weak self] _ in

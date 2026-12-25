@@ -3,6 +3,79 @@ import XCTest
 @testable import OrganizerModule
 
 final class OrganizerExecutionTests: OrganizerTestCase {
+    func testRollbackFailureShowsOnlyFiveLocationsAndTheTotal() {
+        let items = (0..<6).map { index in
+            OrganizerUnrestoredItem(
+                source: root.appendingPathComponent("original-\(index).pdf"),
+                currentURL: root.appendingPathComponent("destino-\(index).pdf")
+            )
+        }
+        let failure = OrganizerRollbackFailure(originalError: CancellationError(), unrestored: items)
+        XCTAssertTrue(failure.localizedDescription.contains("6 archivos"))
+        XCTAssertTrue(failure.localizedDescription.contains("destino-4.pdf"))
+        XCTAssertFalse(failure.localizedDescription.contains("destino-5.pdf"))
+        XCTAssertTrue(failure.localizedDescription.contains("5 de 6"))
+    }
+
+    func testFingerprintFailureAfterMoveRestoresEvenUnrecordedFingerprint() throws {
+        let source = try write("a.pdf", contents: "original")
+        let plan = try OrganizerPlanner().buildPlan(folder: root)
+        let manager = FailingMoveFileManager()
+        manager.failDestinationFingerprint = true
+        XCTAssertThrowsError(try OrganizerExecutor(fileManager: manager).execute(plan: plan)) { error in
+            XCTAssertFalse(error is OrganizerRollbackFailure)
+        }
+        XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "original")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: plan.operations[0].destination.path))
+    }
+
+    func testRollbackReportsOriginalErrorAndUnrestoredLocations() throws {
+        try write("a.pdf", contents: "original")
+        let plan = try OrganizerPlanner().buildPlan(folder: root)
+        let manager = FailingMoveFileManager()
+        manager.failDestinationFingerprint = true
+        manager.failRestoration = true
+        XCTAssertThrowsError(try OrganizerExecutor(fileManager: manager).execute(plan: plan)) { error in
+            guard let failure = error as? OrganizerRollbackFailure else { return XCTFail("Falta el diagnóstico de restauración") }
+            XCTAssertEqual((failure.originalError as NSError).code, 123)
+            XCTAssertEqual(failure.unrestored.map(\.currentURL), [plan.operations[0].destination])
+            XCTAssertTrue(failure.localizedDescription.contains(plan.operations[0].destination.path))
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: plan.operations[0].source.path))
+        XCTAssertEqual(try String(contentsOf: plan.operations[0].destination, encoding: .utf8), "original")
+    }
+
+    func testRollbackDoesNotOverwriteReoccupiedSource() throws {
+        let source = try write("a.pdf", contents: "original")
+        let plan = try OrganizerPlanner().buildPlan(folder: root)
+        let manager = FailingMoveFileManager()
+        manager.failDestinationFingerprint = true
+        manager.reoccupySource = true
+        XCTAssertThrowsError(try OrganizerExecutor(fileManager: manager).execute(plan: plan)) { error in
+            XCTAssertEqual((error as? OrganizerRollbackFailure)?.unrestored.count, 1)
+        }
+        XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "ajeno")
+        XCTAssertEqual(try String(contentsOf: plan.operations[0].destination, encoding: .utf8), "original")
+    }
+
+    func testCancellationWithRollbackFailureKeepsCancellationCause() async throws {
+        try write("a.pdf")
+        try write("b.pdf")
+        let plan = try OrganizerPlanner().buildPlan(folder: root)
+        let manager = FailingMoveFileManager()
+        manager.failRestoration = true
+        let task = Task.detached {
+            try OrganizerExecutor(fileManager: manager).execute(plan: plan) { update in
+                if update.completed == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+        }
+        do { _ = try await task.value; XCTFail("Debe cancelar") }
+        catch let failure as OrganizerRollbackFailure {
+            XCTAssertTrue(failure.originalError is CancellationError)
+            XCTAssertEqual(failure.unrestored.count, 1)
+        }
+    }
+
     func testCustomDestinationSymlinkCannotMoveOutsideChosenFolder() throws {
         let source = try write("modelo.xyz", contents: "original")
         let outside = root.deletingLastPathComponent().appendingPathComponent("outside-\(UUID().uuidString)")
@@ -134,5 +207,28 @@ final class OrganizerExecutionTests: OrganizerTestCase {
         let text = try String(contentsOf: output, encoding: .utf8)
         XCTAssertTrue(text.contains("Incluido"))
         XCTAssertTrue(text.contains("Excluido"))
+    }
+}
+
+private final class FailingMoveFileManager: FileManager, @unchecked Sendable {
+    var failDestinationFingerprint = false
+    var failRestoration = false
+    var reoccupySource = false
+    private var destinations = Set<String>()
+
+    override func moveItem(at srcURL: URL, to dstURL: URL) throws {
+        if destinations.contains(srcURL.path) && failRestoration {
+            throw NSError(domain: "Test.Restore", code: 456)
+        }
+        try super.moveItem(at: srcURL, to: dstURL)
+        destinations.insert(dstURL.path)
+        if reoccupySource { try Data("ajeno".utf8).write(to: srcURL) }
+    }
+
+    override func attributesOfItem(atPath path: String) throws -> [FileAttributeKey: Any] {
+        if failDestinationFingerprint && destinations.contains(path) {
+            throw NSError(domain: "Test.Fingerprint", code: 123)
+        }
+        return try super.attributesOfItem(atPath: path)
     }
 }

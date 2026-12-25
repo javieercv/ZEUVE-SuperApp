@@ -19,6 +19,7 @@ public actor MultimediaEditService {
     private let history: MultimediaInspectorHistoryService
     private let disk: MultimediaDiskSpaceChecker
     private var preferences: MultimediaInspectorPreferences
+    private let workspaceFactory: @Sendable (UUID, String) throws -> MultimediaWorkspace
     private var activeOperationID: UUID?
 
     public init(
@@ -28,6 +29,22 @@ public actor MultimediaEditService {
         history: MultimediaInspectorHistoryService,
         preferences: MultimediaInspectorPreferences = .defaults
     ) {
+        self.init(
+            coordinator: coordinator, engineRegistry: engineRegistry, diagnostics: diagnostics,
+            history: history, preferences: preferences,
+            workspaceFactory: { try MultimediaWorkspace(operationID: $0, extension: $1) }
+        )
+    }
+
+    init(
+        coordinator: OperationCoordinator,
+        engineRegistry: EngineRegistry,
+        diagnostics: EngineDiagnosticService? = nil,
+        history: MultimediaInspectorHistoryService,
+        preferences: MultimediaInspectorPreferences = .defaults,
+        workspaceFactory: @escaping @Sendable (UUID, String) throws -> MultimediaWorkspace
+    ) {
+        self.workspaceFactory = workspaceFactory
         self.coordinator = coordinator
         engines = .init(registry: engineRegistry, diagnostics: diagnostics)
         runner = .init()
@@ -52,9 +69,9 @@ public actor MultimediaEditService {
         let operationID = try await coordinator.begin(moduleID: multimediaInspectorModuleIdentifier, name: "Remultiplexando pistas")
         activeOperationID = operationID
         let started = Date()
-        let workspace = try MultimediaWorkspace(operationID: operationID, extension: plan.targetContainer.fileExtension)
-        defer { workspace.cleanup() }
         do {
+            let workspace = try workspaceFactory(operationID, plan.targetContainer.fileExtension)
+            defer { workspace.cleanup() }
             let estimated = estimatedOutputBytes(plan)
             try disk.require(estimatedBytes: estimated, at: workspace.root)
             try disk.require(estimatedBytes: estimated, at: proposedOutput.deletingLastPathComponent())

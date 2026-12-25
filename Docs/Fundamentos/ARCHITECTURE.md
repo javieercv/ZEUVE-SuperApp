@@ -1,4 +1,4 @@
-# Arquitectura de ZEUVE 0.22.1.0
+# Arquitectura de ZEUVE 0.22.2.0
 
 Este documento describe la arquitectura vigente. La evolución por versiones se conserva en `CHANGELOG.md` y `Docs/Historico/`.
 
@@ -53,7 +53,7 @@ Contrato, recursos, permisos y límites reales: [Utilidades rápidas](../Utilida
 
 ## Composición actual de la aplicación
 
-`ZEUVEApp` usa `WindowGroup` y `Settings` con un `AppModel` compartido que inicializa Storage, logger, registro y `OperationCoordinator`. Los atajos de navegación se resuelven desde ese modelo. `AppLifecycleDelegate` posee el arranque para que cerrar una ventana no lo cancele; al salir se cancelan las operaciones y terminan los procesos externos propios.
+`ZEUVEApp` usa `WindowGroup` y `Settings` con un `AppModel` compartido que inicializa Storage, logger, registro y `OperationCoordinator`. Los atajos de navegación se resuelven desde ese modelo. `AppLifecycleDelegate` posee el arranque para que cerrar una ventana no lo cancele; al salir, si `OperationCoordinator` tiene una operación activa se pide confirmación («Seguir en ZEUVE» por defecto o «Cancelar y salir»). Al confirmar se rechazan operaciones nuevas, se espera a que cada módulo termine su limpieza —incluida la marcha atrás del Organizador— y después finalizan los procesos externos propios. `OperationCoordinator.snapshots()` conserva solo el último estado: un consumidor lento no acumula avisos.
 
 `Sources/ZEUVEApp/DownloaderQuickAccess` añade un `NSStatusItem` y un `NSPanel` ampliable como entrada al Descargador. Reutiliza su ViewModel/vista y mantiene un único presentador de avisos/resultados. La lectura nativa de la URL activa se realiza en un actor mediante Apple Events acotados dirigidos al PID capturado al pulsar; una lectura cancelada no puede iniciar un análisis tardío. Ajustes/`SettingsRepository` controlan el icono y la solicitud de inicio; `SMAppService` comunica el estado efectivo. No hay extensión, inspección continua, runtime de microutilidades ni proveedor de Servicios. [Contrato](../Modulos/Funcionales/DOWNLOADER_QUICK_ACCESS.md).
 
@@ -61,13 +61,13 @@ Contrato, recursos, permisos y límites reales: [Utilidades rápidas](../Utilida
 
 | Módulo | Target | Versión | Ajustes |
 | --- | --- | ---: | ---: |
-| Organizador | `OrganizerModule` | 0.1.6 | orden 10 |
+| Organizador | `OrganizerModule` | 0.1.7 | orden 10 |
 | Descargador universal | `UniversalDownloaderModule` | 0.7.9 | orden 20 |
-| Analizador de chats | `ChatAnalyzerModule` | 0.1.7 | orden 30 |
-| Conversor universal | `UniversalConverterModule` | 0.3.2 | orden 40 |
+| Analizador de chats | `ChatAnalyzerModule` | 0.1.8 | orden 30 |
+| Conversor universal | `UniversalConverterModule` | 0.3.3 | orden 40 |
 | Comparador de seguidores de Instagram | `InstagramFollowersModule` | 0.1.0 | sin sección propia |
-| Inspector multimedia | `MultimediaInspectorModule` | 0.7.5 | orden 50 |
-| Limpiador | `CleanerModule` | 0.1.5 | orden 60 |
+| Inspector multimedia | `MultimediaInspectorModule` | 0.7.6 | orden 50 |
+| Limpiador | `CleanerModule` | 0.1.6 | orden 60 |
 
 Los manifests bajo `Sources/*Module/Resources/manifest.json` describen identidad, versión, versión mínima, permisos, capacidades y presentación. `BuiltInModuleCatalog` registra los siete módulos en la app.
 
