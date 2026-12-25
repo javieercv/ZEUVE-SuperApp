@@ -146,10 +146,28 @@ class InstagramCatalogHelperTests(unittest.TestCase):
         with patch.dict(sys.modules, {"instaloader": fake}), patch.object(MODULE, "public_profile_embed") as embed, patch("sys.stdout", out):
             self.assertEqual(MODULE.catalog(args), 0); embed.assert_not_called()
         profile.get_posts.assert_not_called()
+        profile.mediacount = None; profile.get_posts.reset_mock(); out = io.StringIO()
+        with patch.dict(sys.modules, {"instaloader": fake}), patch.object(MODULE, "public_profile_embed", return_value=self.embed_context()), patch("sys.stdout", out):
+            self.assertEqual(MODULE.catalog(args), 0)
+        profile.get_posts.assert_called_once()
+        records = [MODULE.json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertIsNone(records[0]["media_count"])
+        self.assertEqual(len([r for r in records if r["record"] == "media"]), 4)
         profile.mediacount = 999
         with patch.dict(sys.modules, {"instaloader": fake}), patch.object(MODULE, "public_profile_embed", return_value=None) as embed, patch("sys.stdout", io.StringIO()):
             self.assertEqual(MODULE.catalog(args), 0)
             self.assertEqual(embed.call_count, 1)
+
+    def test_profile_fields_hidden_from_logged_out_visitors_are_unknown(self):
+        class Profile:
+            full_name = "ZEUVE"
+            @property
+            def biography(self): raise TypeError("normalize() argument 2 must be str, not None")
+            @property
+            def mediacount(self): raise KeyError("edge_owner_to_timeline_media")
+        self.assertEqual(MODULE.optional_profile_value(Profile(), "full_name"), "ZEUVE")
+        self.assertIsNone(MODULE.optional_profile_value(Profile(), "biography"))
+        self.assertIsNone(MODULE.optional_profile_value(Profile(), "mediacount"))
 
     def test_embed_resolves_reels_with_existing_anonymous_query_and_exact_identity(self):
         from unittest.mock import Mock

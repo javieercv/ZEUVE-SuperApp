@@ -233,7 +233,7 @@ for config_id, name in [(target_debug, "Debug"), (target_release, "Release")]:
     a("\t\t\t\tCODE_SIGN_STYLE = Automatic;")
     a("\t\t\t\tCODE_SIGN_ENTITLEMENTS = Resources/ZEUVE.entitlements;")
     a("\t\t\t\tCOMBINE_HIDPI_IMAGES = YES;")
-    a("\t\t\t\tCURRENT_PROJECT_VERSION = 82;")
+    a("\t\t\t\tCURRENT_PROJECT_VERSION = 83;")
     a("\t\t\t\tENABLE_HARDENED_RUNTIME = YES;")
     a("\t\t\t\tOTHER_CODE_SIGN_FLAGS = \"--options runtime\";")
     if name == "Debug":
@@ -247,7 +247,7 @@ for config_id, name in [(target_debug, "Debug"), (target_release, "Release")]:
     a("\t\t\t\tINFOPLIST_KEY_ZEUVEReleaseRevision = 0;")
     a("\t\t\t\tLD_RUNPATH_SEARCH_PATHS = \"$(inherited) @executable_path/../Frameworks\";")
     a("\t\t\t\tMACOSX_DEPLOYMENT_TARGET = 14.0;")
-    a("\t\t\t\tMARKETING_VERSION = 0.22.2;")
+    a("\t\t\t\tMARKETING_VERSION = 0.22.3;")
     a("\t\t\t\tONLY_ACTIVE_ARCH = YES;")
     a("\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.zeuve.app;")
     a("\t\t\t\tPRODUCT_NAME = \"$(TARGET_NAME)\";")

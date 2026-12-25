@@ -125,7 +125,7 @@ public struct GalleryDLAnalysisParser: Sendable {
                     }
                     return
                 case 2:
-                    // gallery-dl 1.32.9: Message.Directory = 2. El formato
+                    // gallery-dl 1.32.23: Message.Directory = 2. El formato
                     // heredado utilizaba 2 para una URL; se conservan ambos.
                     if array.count > 1, let metadata = array[1] as? [String: Any] {
                         directoryMetadata = metadata
@@ -137,7 +137,7 @@ public struct GalleryDLAnalysisParser: Sendable {
                     }
                     return
                 case 3:
-                    // gallery-dl 1.32.9: Message.Url = 3.
+                    // gallery-dl 1.32.23: Message.Url = 3.
                     if array.count > 1, let raw = array[1] as? String, let mediaURL = URL(string: raw) {
                         let metadata = array.count > 2 ? (array[2] as? [String: Any] ?? [:]) : [:]
                         records.append((mediaURL, directoryMetadata.merging(metadata) { _, new in new }))

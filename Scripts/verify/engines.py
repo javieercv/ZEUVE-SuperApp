@@ -125,13 +125,13 @@ checker = Path('Scripts/check_social_engines.py').read_text()
 helper = Path('Scripts/engine_helpers/instagram_catalog.py').read_text()
 full_prepare = Path('Scripts/prepare_engines_macos.sh').read_text()
 for source, label in [(checker, 'comprobador'), (prepare, 'preparador'), (helper, 'ayudante')]:
-    if '4.15.3-zeuve.7' not in source:
+    if '4.16.1-zeuve.1' not in source:
         raise SystemExit(f'La revisión social vigente no está fijada en el {label}.')
 if 'refresh_social_engine_manifest.py' not in prepare:
     raise SystemExit('La preparación social no actualiza hashes y tamaños reales.')
 for source, label in [(prepare, 'preparador social'), (full_prepare, 'preparador completo')]:
-    if 'INSTALOADER_VERSION="4.15.3"' not in source:
-        raise SystemExit(f'Instaloader 4.15.3 no está fijado en el {label}.')
+    if 'INSTALOADER_VERSION="4.16.1"' not in source:
+        raise SystemExit(f'Instaloader 4.16.1 no está fijado en el {label}.')
 
 # La documentación modular mínima debe existir y no contener marcadores de trabajo incompleto.
 from pathlib import Path

@@ -1,5 +1,12 @@
 # Historial de cambios de ZEUVE
 
+## 0.22.3.0 — 2026-12-25
+
+- Motores incluidos actualizados: yt-dlp 2026.12.12, Deno 2.9.10, FFmpeg y FFprobe 8.1.4, gallery-dl 1.32.23 e instaloader-zeuve 4.16.1-zeuve.1.
+- Descargador: los perfiles públicos de Instagram sin sesión muestran publicaciones reales, con carruseles y vídeos, cuando Instagram las ofrece; antes solo se obtenía una muestra limitada.
+- Preparación de motores: puede ejecutarse completa desde fuentes oficiales con versión y SHA-256 fijados; Pandoc pasa a ser realmente opcional.
+- Metadata Apple 0.22.3, revisión 0/build 83. Sin cambios de interfaz, permisos, ajustes ni versiones de módulos. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.3.0.md).
+
 ## 0.22.2.0 — 2026-12-24
 
 - Organizador 0.1.7: la vista previa responde con miles de archivos; los nombres que solo difieren en mayúsculas se tratan según el volumen; la marcha atrás incluye todos los archivos movidos y avisa de lo que no se haya podido restaurar.

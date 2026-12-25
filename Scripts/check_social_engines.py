@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 
 EXPECTED_VERSIONS = {
-    "gallery-dl": "1.32.9",
-    "instaloader-zeuve": "4.15.3-zeuve.7",
+    "gallery-dl": "1.32.23",
+    "instaloader-zeuve": "4.16.1-zeuve.1",
 }
 
 

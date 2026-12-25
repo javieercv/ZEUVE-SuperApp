@@ -1,4 +1,4 @@
-# Contexto operativo para agentes — ZEUVE 0.22.2.0
+# Contexto operativo para agentes — ZEUVE 0.22.3.0
 
 Este documento es un mapa rápido. No sustituye a `SUPERAPP_PROJECT_RULES.md`, `PROJECT_DECISIONS.md` ni a la documentación funcional concreta.
 
@@ -22,9 +22,9 @@ No uses `force-push`, no reescribas historial compartido y no sobrescribas cambi
 
 ## Estado de producto
 
-- ZEUVE: `0.22.2.0`.
-- Versión visible de desarrollo y marketing: `0.22.2.0`; metadata Apple: `0.22.2`.
-- Build: `82`.
+- ZEUVE: `0.22.3.0`.
+- Versión visible de desarrollo y marketing: `0.22.3.0`; metadata Apple: `0.22.3`.
+- Build: `83`.
 - Plataforma: macOS 14+ Apple Silicon.
 - Swift 6; SwiftUI + AppKit; Hardened Runtime; sin App Sandbox en esta fase.
 

@@ -1,4 +1,4 @@
-# Alcance funcional vigente — ZEUVE 0.22.2.0
+# Alcance funcional vigente — ZEUVE 0.22.3.0
 
 Este documento resume qué ofrece hoy la aplicación. Los detalles y límites de cada módulo viven en `Docs/Modulos/Funcionales/`.
 

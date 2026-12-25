@@ -49,7 +49,7 @@ class SocialEnginePreparationPolicyTests(unittest.TestCase):
                         "name": "gallery-dl",
                         "relativePath": "gallery-dl/gallery-dl",
                         "licenseFile": "licenses/gallery-dl/LICENSE",
-                        "version": "1.32.9",
+                        "version": "1.32.23",
                         "sha256": hashlib.sha256(b"gallery").hexdigest(),
                         "size": len(b"gallery"),
                     },
@@ -57,7 +57,7 @@ class SocialEnginePreparationPolicyTests(unittest.TestCase):
                         "name": "instaloader-zeuve",
                         "relativePath": "instaloader/instaloader-zeuve",
                         "licenseFile": "licenses/instaloader/LICENSE",
-                        "version": "4.15.2-zeuve.3",
+                        "version": "4.15.3-zeuve.7",
                         "sha256": hashlib.sha256(b"instagram-old").hexdigest(),
                         "size": len(b"instagram-old"),
                     },
@@ -143,7 +143,7 @@ class SocialEnginePreparationPolicyTests(unittest.TestCase):
             self.assertEqual(entries["gallery-dl"]["licenseFile"], "licenses/gallery-dl/LICENSE")
             self.assertEqual(entries["gallery-dl"]["requirement"], "required")
             self.assertEqual(entries["instaloader-zeuve"]["sha256"], hashlib.sha256(b"instagram").hexdigest())
-            self.assertEqual(entries["instaloader-zeuve"]["version"], "4.15.3-zeuve.7")
+            self.assertEqual(entries["instaloader-zeuve"]["version"], "4.16.1-zeuve.1")
             self.assertEqual(entries["instaloader-zeuve"]["requirement"], "required")
 
 
@@ -153,10 +153,10 @@ class SocialEnginePreparationPolicyTests(unittest.TestCase):
         helper = Path("Scripts/engine_helpers/instagram_catalog.py").read_text()
         checker = Path("Scripts/check_social_engines.py").read_text()
         refresher = Path("Scripts/refresh_social_engine_manifest.py").read_text()
-        self.assertIn('INSTALOADER_VERSION="4.15.3"', social)
-        self.assertIn('INSTALOADER_VERSION="4.15.3"', complete)
+        self.assertIn('INSTALOADER_VERSION="4.16.1"', social)
+        self.assertIn('INSTALOADER_VERSION="4.16.1"', complete)
         for current in (social, helper, checker, refresher):
-            self.assertIn("4.15.3-zeuve.7", current)
+            self.assertIn("4.16.1-zeuve.1", current)
 
     def test_manifest_never_treats_stale_instaloader_as_current(self) -> None:
         root = Path("Resources/Engines")
@@ -165,8 +165,8 @@ class SocialEnginePreparationPolicyTests(unittest.TestCase):
         if not matches:
             return
         entry = matches[0]
-        self.assertEqual(entry["version"], "4.15.3-zeuve.7")
-        self.assertEqual(entry["source"], "https://pypi.org/project/instaloader/4.15.3/")
+        self.assertEqual(entry["version"], "4.16.1-zeuve.1")
+        self.assertEqual(entry["source"], "https://pypi.org/project/instaloader/4.16.1/")
         executable = root / entry["relativePath"]
         if executable.is_file():
             self.assertGreater(entry["size"], 0)

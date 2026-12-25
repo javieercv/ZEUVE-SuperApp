@@ -31,7 +31,7 @@ En macOS Apple Silicon:
 ./Scripts/prepare_social_engines_macos.sh /ruta/a/Resources/Engines
 ```
 
-El script fija `gallery-dl 1.32.9`, `Instaloader 4.15.3`, `browser-cookie3 0.20.1` y `PyInstaller 6.16.0`, genera ejecutables ARM64, valida sus versiones, copia las licencias y actualiza en `engines.json` los tamaños y SHA-256 reales. Es un paso manual: `build_macos.sh` y Xcode no lo ejecutan automáticamente, pero desde 0.11.2 rechazan compilar si esos motores obligatorios faltan.
+El script fija `gallery-dl 1.32.23`, `Instaloader 4.16.1`, `browser-cookie3 0.20.1` y `PyInstaller 6.16.0`, genera ejecutables ARM64, valida sus versiones, copia las licencias y actualiza en `engines.json` los tamaños y SHA-256 reales. Es un paso manual: `build_macos.sh` y Xcode no lo ejecutan automáticamente, pero desde 0.11.2 rechazan compilar si esos motores obligatorios faltan.
 
 ## Navegador opcional
 

@@ -1,4 +1,4 @@
-# Arquitectura de ZEUVE 0.22.2.0
+# Arquitectura de ZEUVE 0.22.3.0
 
 Este documento describe la arquitectura vigente. La evolución por versiones se conserva en `CHANGELOG.md` y `Docs/Historico/`.
 
@@ -108,12 +108,12 @@ Organizador es una excepción deliberada porque su función consiste en mover or
 
 La instantánea actual de `Resources/Engines/engines.json` marca como obligatorios:
 
-- yt-dlp 2026.08.19;
-- Deno 2.9.0;
-- FFmpeg 8.1.2;
-- FFprobe 8.1.2;
-- gallery-dl 1.32.9;
-- instaloader-zeuve 4.15.3-zeuve.7.
+- yt-dlp 2026.12.12;
+- Deno 2.9.10;
+- FFmpeg 8.1.4;
+- FFprobe 8.1.4;
+- gallery-dl 1.32.23;
+- instaloader-zeuve 4.16.1-zeuve.1.
 
 Pandoc continúa soportado por el Conversor como motor opcional cuando la preparación lo incorpora. El helper Playwright no participa en el routing efectivo actual. Calibre, Ghostscript y LibreOffice están retirados.
 

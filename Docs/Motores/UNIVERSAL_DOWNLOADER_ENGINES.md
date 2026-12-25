@@ -8,12 +8,12 @@ Los motores se almacenan bajo `Resources/Engines` y se describen en `engines.jso
 
 | Motor | Versión | Arquitectura | Procedencia | Función |
 |---|---:|---|---|---|
-| yt-dlp | 2026.08.19 | Universal macOS | Distribución oficial descomprimida | Análisis y descarga |
-| Deno | 2.9.0 | ARM64 macOS | Ejecutable oficial | Runtime JavaScript requerido por yt-dlp |
-| FFmpeg | 8.1.2 | ARM64 macOS | Compilación reproducible | Unión, remux, audio, metadatos y subtítulos |
-| FFprobe | 8.1.2 | ARM64 macOS | Misma compilación | Validación multimedia |
-| gallery-dl | 1.32.9 | ARM64 macOS | PyPI, binario reproducible | Redes sociales, galerías y fallbacks multimedia |
-| instaloader-zeuve | 4.15.3-zeuve.7 | ARM64 macOS | Instaloader con adaptador ZEUVE | Publicaciones directas y catálogo de Instagram |
+| yt-dlp | 2026.12.12 | Universal macOS | Distribución oficial descomprimida | Análisis y descarga |
+| Deno | 2.9.10 | ARM64 macOS | Ejecutable oficial de la publicación en GitHub | Runtime JavaScript requerido por yt-dlp |
+| FFmpeg | 8.1.4 | ARM64 macOS | Compilación reproducible | Unión, remux, audio, metadatos y subtítulos |
+| FFprobe | 8.1.4 | ARM64 macOS | Misma compilación | Validación multimedia |
+| gallery-dl | 1.32.23 | ARM64 macOS | PyPI, binario reproducible | Redes sociales, galerías y fallbacks multimedia |
+| instaloader-zeuve | 4.16.1-zeuve.1 | ARM64 macOS | Instaloader con adaptador ZEUVE | Publicaciones directas y catálogo de Instagram |
 | libmp3lame | 3.100 | ARM64 estático | Fuentes oficiales | Codificación MP3 |
 | libopus | 1.5.2 | ARM64 estático | Fuentes oficiales | Codificación Opus |
 
@@ -30,7 +30,7 @@ También añade `--ignore-config`, `--no-update`, `--cache-dir` con una carpeta 
 
 Para YouTube, análisis y descarga usan los clientes predeterminados del yt-dlp incluido; ZEUVE no añade `player_client`. No instala componentes remotos ni obtiene tokens de terceros. La descarga vuelve a partir del enlace estable de YouTube para evitar reutilizar una URL multimedia firmada del análisis.
 
-Para enlaces concretos públicos de Instagram, `instaloader-zeuve` se ejecuta primero sin cookies y enumera todos los nodos del contenido. `gallery-dl` y yt-dlp 2026.08.19 permanecen como respaldos anónimos. Una sesión solo se añade al elemento cuando se ha confirmado contenido privado.
+Para enlaces concretos públicos de Instagram, `instaloader-zeuve` se ejecuta primero sin cookies y enumera todos los nodos del contenido. `gallery-dl` y yt-dlp 2026.12.12 permanecen como respaldos anónimos. Una sesión solo se añade al elemento cuando se ha confirmado contenido privado.
 
 No se utiliza:
 

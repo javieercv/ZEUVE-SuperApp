@@ -55,7 +55,7 @@ public struct ConverterMediaPolicy: Sendable {
     public func opusBitrate(options: ConverterOperationOptions, sourceChannels: Int?) throws -> Int? {
         let channels = options.audioChannels == .automatic ? sourceChannels : options.audioChannels.rawValue
         guard let channels, channels > 0 else { return nil }
-        // FFmpeg libopusenc 8.1.2: 500 ... 256000 * canales efectivos.
+        // FFmpeg libopusenc 8.1.4: 500 ... 256000 * canales efectivos.
         let maximum = 256 * min(channels, 254)
         if options.audioBitrate != .automatic {
             let chosen = options.audioBitrate.rawValue

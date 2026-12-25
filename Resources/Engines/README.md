@@ -1,4 +1,4 @@
-# Motores externos de ZEUVE — instantánea 0.20.5.0
+# Motores externos de ZEUVE — instantánea 0.22.3.0
 
 Esta carpeta contiene los motores locales que ZEUVE puede empaquetar. `engines.json` es la fuente de verdad de la **instantánea actual**: no mantengas una lista paralela de motores/versiones en esta carpeta.
 
@@ -6,12 +6,12 @@ Esta carpeta contiene los motores locales que ZEUVE puede empaquetar. `engines.j
 
 `Resources/Engines/engines.json` marca como `required`:
 
-- yt-dlp `2026.08.19`;
-- Deno `2.9.0`;
-- FFmpeg `8.1.2`;
-- FFprobe `8.1.2`;
-- gallery-dl `1.32.9`;
-- instaloader-zeuve `4.15.3-zeuve.4`.
+- yt-dlp `2026.12.12`;
+- Deno `2.9.10`;
+- FFmpeg `8.1.4`;
+- FFprobe `8.1.4`;
+- gallery-dl `1.32.23`;
+- instaloader-zeuve `4.16.1-zeuve.1`.
 
 Pandoc continúa soportado por el Conversor como motor opcional cuando la preparación aprobada lo incorpora. La instantánea actual no contiene un ejecutable de Playwright; el helper de navegador no forma parte del routing efectivo del Descargador 0.7.4.
 

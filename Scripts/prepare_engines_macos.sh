@@ -15,29 +15,30 @@ SOURCES="$BUILD_ROOT/sources"
 PREFIX="$BUILD_ROOT/prefix"
 STAGING="$BUILD_ROOT/staging/Engines"
 
-YTDLP_VERSION="2026.08.19"
-DENO_VERSION="2.9.0"
-FFMPEG_VERSION="8.1.2"
+YTDLP_VERSION="2026.12.12"
+DENO_VERSION="2.9.10"
+FFMPEG_VERSION="8.1.4"
 PANDOC_VERSION="3.10"
-GALLERY_DL_VERSION="1.32.9"
-INSTALOADER_VERSION="4.15.3"
+GALLERY_DL_VERSION="1.32.23"
+INSTALOADER_VERSION="4.16.1"
+INSTALOADER_ZEUVE_VERSION="4.16.1-zeuve.1"
 X264_VERSION="r3222"
 X264_REVISION="b35605ace3ddf7c1a5d67a2eb553f034aef41d55"
 LIBWEBP_VERSION="1.6.0"
 OPUS_VERSION="1.5.2"
 LAME_VERSION="3.100"
 
-YTDLP_SHA256="07e54b0865303c864006925913bce2604f8ee8cc6f18699bac9c309f9328a6d8"
-DENO_ZIP_SHA256="2d11cf0505d4600a4492de8d07456a7a5e7eedebf68bdcbcb9092f520fcde0f1"
-FFMPEG_SOURCE_SHA256="464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c"
+YTDLP_SHA256="29148ce37b511c90c7df1972b0c42746b20eef22dfc307224a1364ca3b5e1991"
+DENO_ZIP_SHA256="ca251cc3a3e5372d6e3e45fe897f618b85b810996d23397d5c07c2581e7d0b85"
+FFMPEG_SOURCE_SHA256="8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac"
 PANDOC_ZIP_SHA256="d9cad01d96ae774a0dc8c8c45bb1ad3e4c5ff2cc2e24f45958f5f9b7974aee34"
 X264_SOURCE_SHA256="6eeb82934e69fd51e043bd8c5b0d152839638d1ce7aa4eea65a3fedcf83ff224"
 LIBWEBP_SOURCE_SHA256="e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564"
 OPUS_SOURCE_SHA256="65c1d2f78b9f2fb20082c38cbe47c951ad5839345876e46941612ee87f9a7ce1"
 LAME_SOURCE_SHA256="ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"
 
-YTDLP_URL="local-cache:yt-dlp_macos.zip"
-DENO_URL="https://dl.deno.land/release/v${DENO_VERSION}/deno-aarch64-apple-darwin.zip"
+YTDLP_URL="https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}/yt-dlp_macos.zip"
+DENO_URL="https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-aarch64-apple-darwin.zip"
 FFMPEG_URL="https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz"
 PANDOC_URL="local-cache:pandoc-${PANDOC_VERSION}-arm64-macOS.zip"
 X264_URL="https://code.videolan.org/videolan/x264/-/archive/${X264_REVISION}/x264-${X264_REVISION}.tar.bz2"
@@ -66,7 +67,8 @@ download() {
   fi
 }
 copy_existing_license() {
-  local relative="$1" destination="$2" source="$RESOURCES/$relative"
+  local relative="$1" destination="$2"
+  local source="$RESOURCES/$relative"
   if [[ -f "$source" ]]; then
     install -m 644 "$source" "$destination"
   else
@@ -112,11 +114,9 @@ echo "Directorio temporal de compilación: $BUILD_ROOT"
 /bin/rm -rf "$SOURCES" "$PREFIX" "$BUILD_ROOT/staging"
 /bin/mkdir -p "$SOURCES" "$PREFIX" \
   "$STAGING/yt-dlp" "$STAGING/deno" "$STAGING/ffmpeg" \
-  "$STAGING/pandoc/bin" \
-  "$STAGING/gallery-dl" "$STAGING/instaloader" "$STAGING/playwright" \
+  "$STAGING/gallery-dl" "$STAGING/instaloader" \
   "$STAGING/licenses/yt-dlp" "$STAGING/licenses/deno" \
-  "$STAGING/licenses/pandoc" \
-  "$STAGING/licenses/gallery-dl" "$STAGING/licenses/instaloader" "$STAGING/licenses/playwright-browser" \
+  "$STAGING/licenses/gallery-dl" "$STAGING/licenses/instaloader" \
   "$STAGING/licenses/ffmpeg" "$STAGING/licenses/opus" "$STAGING/licenses/lame" \
   "$STAGING/licenses/x264" "$STAGING/licenses/libwebp"
 
@@ -141,8 +141,10 @@ unzip -q -o "$DOWNLOADS/deno-aarch64-apple-darwin.zip" -d "$SOURCES/deno"
 install -m 755 "$SOURCES/deno/deno" "$STAGING/deno/deno"
 
 
-# Pandoc oficial ARM64. Se normaliza a pandoc/bin/pandoc y se firma después con ZEUVE.
-download "$PANDOC_URL" "$DOWNLOADS/pandoc-${PANDOC_VERSION}-arm64-macOS.zip"
+# Pandoc es opcional: solo se incorpora si su ZIP oficial está en la caché local.
+# Se normaliza a pandoc/bin/pandoc y se firma después con ZEUVE.
+if [[ -f "$DOWNLOADS/pandoc-${PANDOC_VERSION}-arm64-macOS.zip" ]]; then
+/bin/mkdir -p "$STAGING/pandoc/bin" "$STAGING/licenses/pandoc"
 verify_sha "$DOWNLOADS/pandoc-${PANDOC_VERSION}-arm64-macOS.zip" "$PANDOC_ZIP_SHA256"
 /bin/rm -rf "$SOURCES/pandoc"
 /bin/mkdir -p "$SOURCES/pandoc"
@@ -153,6 +155,10 @@ install -m 755 "$PANDOC_BIN" "$STAGING/pandoc/bin/pandoc"
 PANDOC_ROOT="$(cd "$(dirname "$PANDOC_BIN")/.." && pwd)"
 if [[ -d "$PANDOC_ROOT/share" ]]; then /usr/bin/ditto "$PANDOC_ROOT/share" "$STAGING/pandoc/share"; fi
 [[ " $(/usr/bin/lipo -archs "$STAGING/pandoc/bin/pandoc") " == *" arm64 "* ]] || fail "Pandoc no contiene arquitectura arm64."
+copy_existing_license "licenses/pandoc/COPYING.md" "$STAGING/licenses/pandoc/COPYING.md"
+else
+  echo "Pandoc no está en la caché local; se omite por ser opcional."
+fi
 
 # 2. Fuentes fijadas y verificadas para FFmpeg y sus codificadores externos.
 download "$FFMPEG_URL" "$DOWNLOADS/ffmpeg-${FFMPEG_VERSION}.tar.xz"
@@ -311,11 +317,10 @@ popd >/dev/null
 
 # Motores sociales especializados. Se empaquetan como binarios ARM64 autosuficientes.
 "$ROOT/Scripts/prepare_social_engines_macos.sh" "$STAGING" "$BUILD_ROOT/social-engines"
-printf '%s\n' "El navegador de compatibilidad se instala opcionalmente desde Ajustes y no forma parte del paquete base." > "$STAGING/licenses/playwright-browser/NOT_PROVIDED.txt"
 
 # 3. Avisos y licencias fijados a las mismas versiones.
 copy_existing_license "licenses/yt-dlp/LICENSE" "$STAGING/licenses/yt-dlp/LICENSE"
-copy_existing_license "licenses/yt-dlp/THIRD_PARTY_LICENSES.txt" "$STAGING/licenses/yt-dlp/THIRD_PARTY_LICENSES.txt"
+install -m 644 "$STAGING/yt-dlp/_internal/THIRD_PARTY_LICENSES.txt" "$STAGING/licenses/yt-dlp/THIRD_PARTY_LICENSES.txt"
 copy_existing_license "licenses/deno/LICENSE.md" "$STAGING/licenses/deno/LICENSE.md"
 install -m 644 "$SOURCES/ffmpeg-${FFMPEG_VERSION}/COPYING.GPLv2" "$STAGING/licenses/ffmpeg/COPYING.GPLv2"
 if [[ -f "$SOURCES/ffmpeg-${FFMPEG_VERSION}/LICENSE.md" ]]; then install -m 644 "$SOURCES/ffmpeg-${FFMPEG_VERSION}/LICENSE.md" "$STAGING/licenses/ffmpeg/LICENSE.md"; fi
@@ -323,12 +328,12 @@ install -m 644 "$SOURCES/opus-${OPUS_VERSION}/COPYING" "$STAGING/licenses/opus/C
 install -m 644 "$SOURCES/lame-${LAME_VERSION}/COPYING" "$STAGING/licenses/lame/COPYING"
 install -m 644 "$SOURCES/x264-${X264_REVISION}/COPYING" "$STAGING/licenses/x264/COPYING"
 install -m 644 "$SOURCES/libwebp-${LIBWEBP_VERSION}/COPYING" "$STAGING/licenses/libwebp/COPYING"
-copy_existing_license "licenses/pandoc/COPYING.md" "$STAGING/licenses/pandoc/COPYING.md"
 
 # 4. Manifiesto con hashes y tamaños reales del staging.
 ENGINE_ROOT="$STAGING" \
 YTDLP_VERSION="$YTDLP_VERSION" DENO_VERSION="$DENO_VERSION" FFMPEG_VERSION="$FFMPEG_VERSION" \
 GALLERY_DL_VERSION="$GALLERY_DL_VERSION" INSTALOADER_VERSION="$INSTALOADER_VERSION" \
+INSTALOADER_ZEUVE_VERSION="$INSTALOADER_ZEUVE_VERSION" YTDLP_URL="$YTDLP_URL" DENO_URL="$DENO_URL" \
 PANDOC_VERSION="$PANDOC_VERSION" PANDOC_URL="$PANDOC_URL" python3 <<'PY'
 from __future__ import annotations
 import hashlib, json, os
@@ -350,25 +355,6 @@ def entry(name, executable, relative, version, architecture, source, license_fil
         'size': path.stat().st_size,
         'requirement': requirement,
     }
-def optional_entry(name, executable, relative, version, architecture, source, license_file, purpose, args):
-    path = engines / relative
-    if path.is_file():
-        return entry(name, executable, relative, version, architecture, source, license_file, purpose, args, 'optional')
-    return {
-        'name': name,
-        'executable': executable,
-        'relativePath': relative,
-        'version': version,
-        'architecture': architecture,
-        'sha256': '0' * 64,
-        'source': source,
-        'licenseFile': license_file,
-        'purpose': purpose,
-        'diagnosticArguments': args,
-        'size': 0,
-        'requirement': 'optional',
-    }
-
 def bundle_integrity(directory):
     digest = hashlib.sha256()
     total_size = 0
@@ -388,17 +374,14 @@ def with_bundle(item, root):
     return item
 
 yt_dlp = with_bundle(entry('yt-dlp', 'yt-dlp_macos', 'yt-dlp/yt-dlp_macos', os.environ['YTDLP_VERSION'], 'universal',
-               'local-bundle:yt-dlp/yt-dlp_macos',
+               os.environ['YTDLP_URL'],
                'licenses/yt-dlp/LICENSE', 'Analizar y descargar contenido público o autorizado de plataformas compatibles.', ['--version']), engines / 'yt-dlp')
-pandoc = with_bundle(entry('pandoc', 'pandoc', 'pandoc/bin/pandoc', os.environ['PANDOC_VERSION'], 'arm64',
-                     os.environ['PANDOC_URL'], 'licenses/pandoc/COPYING.md',
-                     'Convertir texto, Markdown y HTML de forma local.', ['--version'], 'optional'), engines / 'pandoc')
 manifest = {
     'schemaVersion': 1,
     'engines': [
         yt_dlp,
         entry('deno', 'deno', 'deno/deno', os.environ['DENO_VERSION'], 'arm64',
-              f"https://dl.deno.land/release/v{os.environ['DENO_VERSION']}/deno-aarch64-apple-darwin.zip",
+              os.environ['DENO_URL'],
               'licenses/deno/LICENSE.md', 'Ejecutar los desafíos JavaScript requeridos por YouTube a petición de yt-dlp.', ['--version']),
         entry('ffmpeg', 'ffmpeg', 'ffmpeg/ffmpeg', os.environ['FFMPEG_VERSION'], 'arm64',
               f"https://ffmpeg.org/releases/ffmpeg-{os.environ['FFMPEG_VERSION']}.tar.xz",
@@ -409,15 +392,15 @@ manifest = {
         entry('gallery-dl', 'gallery-dl', 'gallery-dl/gallery-dl', os.environ['GALLERY_DL_VERSION'], 'arm64',
               f"https://pypi.org/project/gallery-dl/{os.environ['GALLERY_DL_VERSION']}/",
               'licenses/gallery-dl/LICENSE', 'Analizar y descargar fotografías, vídeos, carruseles, álbumes y galerías compatibles.', ['--version']),
-        entry('instaloader-zeuve', 'instaloader-zeuve', 'instaloader/instaloader-zeuve', os.environ['INSTALOADER_VERSION'] + '-zeuve.3', 'arm64',
+        entry('instaloader-zeuve', 'instaloader-zeuve', 'instaloader/instaloader-zeuve', os.environ['INSTALOADER_ZEUVE_VERSION'], 'arm64',
               f"https://pypi.org/project/instaloader/{os.environ['INSTALOADER_VERSION']}/",
-              'licenses/instaloader/LICENSE', 'Resolver publicaciones directas y catalogar perfiles y contenido multimedia de Instagram.', ['--version']),
-        optional_entry('playwright-browser', 'zeuve-browser-helper', 'playwright/zeuve-browser-helper', 'not-provided-0.10.0', 'arm64',
-              'https://playwright.dev/', 'licenses/playwright-browser/NOT_PROVIDED.txt',
-              'Compatibilidad opcional de último recurso para páginas dinámicas.', ['--version']),
-        pandoc,
+              'licenses/instaloader/LICENSE', 'Resolver publicaciones públicas y catalogar contenido de Instagram, con sesión solo cuando sea necesaria.', ['--version']),
     ],
 }
+if (engines / 'pandoc/bin/pandoc').is_file():
+    manifest['engines'].append(with_bundle(entry('pandoc', 'pandoc', 'pandoc/bin/pandoc', os.environ['PANDOC_VERSION'], 'arm64',
+                         os.environ['PANDOC_URL'], 'licenses/pandoc/COPYING.md',
+                         'Convertir texto, Markdown y HTML de forma local.', ['--version'], 'optional'), engines / 'pandoc'))
 (engines / 'engines.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')
 PY
 

@@ -13,11 +13,11 @@ import json
 version = Path('VERSION').read_text().strip()
 parts = version.split('.')
 assert len(parts) == 4 and all(part.isdigit() for part in parts), 'VERSION debe usar MAJOR.MINOR.PATCH.REVISION'
-assert version == '0.22.2.0'
+assert version == '0.22.3.0'
 marketing_version = '.'.join(parts[:3])
 release_revision = parts[3]
 pbx = Path('ZEUVE.xcodeproj/project.pbxproj').read_text()
-for required in [f'MARKETING_VERSION = {marketing_version};', 'CURRENT_PROJECT_VERSION = 82;', f'INFOPLIST_KEY_ZEUVEReleaseRevision = {release_revision};', 'ENABLE_HARDENED_RUNTIME = YES;', 'ZEUVEEngines', 'UniversalDownloaderModule', 'ChatAnalyzerModule', 'UniversalConverterModule', 'InstagramFollowersModule', 'MultimediaInspectorModule', 'CleanerModule', 'Engines in Resources']:
+for required in [f'MARKETING_VERSION = {marketing_version};', 'CURRENT_PROJECT_VERSION = 83;', f'INFOPLIST_KEY_ZEUVEReleaseRevision = {release_revision};', 'ENABLE_HARDENED_RUNTIME = YES;', 'ZEUVEEngines', 'UniversalDownloaderModule', 'ChatAnalyzerModule', 'UniversalConverterModule', 'InstagramFollowersModule', 'MultimediaInspectorModule', 'CleanerModule', 'Engines in Resources']:
     if required not in pbx:
         raise SystemExit('El proyecto Xcode no contiene: ' + required)
 package = Path('Package.swift').read_text()
@@ -74,7 +74,7 @@ required_engine_names = {'yt-dlp','deno','ffmpeg','ffprobe','gallery-dl','instal
 assert required_engine_names <= engine_names
 yt_dlp = next(item for item in engines['engines'] if item['name'] == 'yt-dlp')
 for item in engines['engines']:
-    assert item['source'].startswith(('local-bundle:', 'local-cache:', 'https://dl.deno.land/', 'https://ffmpeg.org/', 'https://pypi.org/', 'https://playwright.dev/'))
+    assert item['source'].startswith(('local-bundle:', 'local-cache:', 'https://github.com/yt-dlp/yt-dlp/releases/download/', 'https://github.com/denoland/deno/releases/download/', 'https://ffmpeg.org/', 'https://pypi.org/', 'https://playwright.dev/'))
     if item['name'] in required_engine_names:
         assert item['requirement'] == 'required'
 for required in ['bundleSHA256', 'bundleSize', 'bundleFileCount']:

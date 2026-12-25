@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import urlsplit
 
-VERSION = "4.15.3-zeuve.7"
+VERSION = "4.16.1-zeuve.1"
 
 
 def emit(value: dict[str, Any]) -> None:
@@ -142,6 +142,14 @@ def resolve_profile(loader: Any, username: str) -> Any:
     if profile.username.lower() != username.lower() or str(profile.userid) != identifier:
         raise RuntimeError("La respuesta no corresponde al perfil solicitado.")
     return profile
+
+
+def optional_profile_value(profile: Any, name: str) -> Any:
+    """Read a field that Instagram may omit or leave empty for logged-out visitors."""
+    try:
+        return getattr(profile, name)
+    except (KeyError, TypeError):
+        return None
 
 
 def public_profile_header(loader: Any, username: str, timeout: int) -> dict[str, str] | None:
@@ -888,19 +896,21 @@ def catalog(args: argparse.Namespace) -> int:
             ))
             return 21
 
+    biography = optional_profile_value(profile, "biography")
+    media_count = optional_profile_value(profile, "mediacount")
     can_access_private = not profile.is_private or bool(profile.followed_by_viewer) or session_username == profile.username
     emit({
         "record": "profile",
         "username": profile.username,
-        "full_name": profile.full_name,
-        "biography": profile.biography,
+        "full_name": optional_profile_value(profile, "full_name"),
+        "biography": biography,
         "is_private": bool(profile.is_private),
         "requires_authentication": bool(profile.is_private and not can_access_private),
         "session_supplied": session_supplied,
         "session_validated": session_validated,
         "profile_picture_url": str(profile.profile_pic_url),
         "profile_picture_low_url": str(profile.profile_pic_url_no_iphone),
-        "media_count": int(profile.mediacount),
+        "media_count": int(media_count) if media_count is not None else None,
         "has_public_story": bool(profile.has_public_story) if session_validated else None,
         "cursor": str(args.offset),
     })
@@ -965,14 +975,15 @@ def catalog(args: argparse.Namespace) -> int:
         photos, videos = public_embed_media(context, args.username, loader if args.reels else None,
                                            max(0, int(args.offset)), max(1, int(args.limit)))
         public_embed_total = len(public_embed_slots(context)) + 1
-        emit(embed_profile_record(context, args.username, profile.biography, str(profile.profile_pic_url)))
+        emit(embed_profile_record(context, args.username, biography, str(profile.profile_pic_url)))
         for record in photos:
             append_record(record)
         emit_embed_warnings(context, videos)
         return True
 
     # Un recuento confirmado de cero evita una consulta de feed innecesaria.
-    if profile.mediacount > 0:
+    # Sin sesión el recuento puede ser desconocido; en ese caso sí se consulta.
+    if media_count is None or media_count > 0:
         add_posts(profile.get_posts, "posts")
     recovered_embed = recover_public_embed()
     if not recovered_embed and args.reels and len(all_records) <= args.offset + args.limit:

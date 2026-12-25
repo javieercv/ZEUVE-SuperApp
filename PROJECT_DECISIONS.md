@@ -1,8 +1,19 @@
 # Decisiones aprobadas de ZEUVE
 
-Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.2.0 el 24 de diciembre de 2026.
+Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.3.0 el 25 de diciembre de 2026.
 
 > **Cómo leer este documento:** las secciones con número de versión conservan la decisión aprobada en el momento en que se tomó. Cuando una decisión histórica fue sustituida, manda la decisión posterior y la documentación viva de `Docs/Fundamentos/`, `Docs/Modulos/` o `Docs/Motores/`. Este archivo no debe usarse como descripción cronológica del estado actual sin contrastar esas fuentes.
+
+## Actualización de motores — 25/12/2026 — ZEUVE 0.22.3.0
+
+El usuario pide el plan de los cinco motores y autoriza aplicarlo directamente:
+
+- Versiones fijadas: yt-dlp 2026.12.12, Deno 2.9.10, FFmpeg/FFprobe 8.1.4, gallery-dl 1.32.23 e instaloader-zeuve 4.16.1-zeuve.1. Codificadores externos y opciones de compilación de FFmpeg sin cambios.
+- FFmpeg permanece en la rama 8.1, que recibe las mismas correcciones de seguridad publicadas para la 9.0. La rama 9 elimina `-vsync`, que ZEUVE utiliza, y requiere una decisión y una adaptación propias.
+- yt-dlp y Deno se obtienen de sus publicaciones oficiales en GitHub con SHA-256 fijado y conservan su firma original.
+- Pandoc sigue siendo opcional y no se incluye. Sin motores, permisos, servicios ni ajustes nuevos.
+
+Metadata Apple 0.22.3, revisión 0/build 83; versiones de los siete módulos conservadas.
 
 ## Correcciones de estabilidad — 24/12/2026 — ZEUVE 0.22.2.0
 

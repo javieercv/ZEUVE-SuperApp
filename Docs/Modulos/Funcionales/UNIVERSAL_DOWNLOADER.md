@@ -1,4 +1,4 @@
-# Descargador universal 0.7.9 — ZEUVE 0.22.2.0
+# Descargador universal 0.7.9 — ZEUVE 0.22.3.0
 
 ## Identidad
 
@@ -68,7 +68,7 @@ La compatibilidad efectiva depende de que la plataforma continúe exponiendo el 
 ## TikTok y descargas sociales 0.6.7
 
 - Los enlaces concretos `/video/` y `/photo/` se clasifican directamente como vídeo o galería y usan `gallery-dl` como motor principal.
-- El análisis interpreta el protocolo vigente de `gallery-dl 1.32.9` y conserva compatibilidad con el protocolo anterior.
+- El análisis interpreta el protocolo vigente de `gallery-dl 1.32.23` y conserva compatibilidad con el protocolo anterior.
 - La descarga parte otra vez de la URL pública estable y selecciona el elemento por su posición. Así el motor puede renovar URLs firmadas y probar sus rutas alternativas ante un HTTP 403.
 - Una ejecución no se considera correcta hasta que el espacio temporal contiene al menos un archivo candidato. Un código de salida cero con resultado vacío se trata como fallo.
 - Si `gallery-dl` falla, termina vacío o produce contenido inválido, ZEUVE limpia el espacio temporal y reintenta únicamente ese TikTok con el `yt-dlp` incluido y la misma URL pública estable. El respaldo debe terminar correctamente y producir archivos antes de publicar.
@@ -112,7 +112,7 @@ Se puede introducir:
 
 El perfil se cataloga progresivamente. Puede mostrar publicaciones, fotos, vídeos, reels, stories activas, highlights y foto de perfil actual. No incluye publicaciones etiquetadas ni directos.
 
-Las publicaciones y Reels directos públicos se resuelven primero con `instaloader-zeuve 4.15.3-zeuve.7`, sin cookies. El adaptador devuelve cada foto o vídeo del sidecar como un elemento independiente, conservando orden, tipo y formato. Si no puede resolverlo, ZEUVE continúa anónimamente con `gallery-dl`, `yt-dlp` y el descubrimiento genérico aprobado. Esta ruta conserva prioridad aunque exista una sesión guardada. Solo una señal explícita de contenido privado permite repetir con una sesión ya autorizada.
+Las publicaciones y Reels directos públicos se resuelven primero con `instaloader-zeuve 4.16.1-zeuve.1`, sin cookies. El adaptador devuelve cada foto o vídeo del sidecar como un elemento independiente, conservando orden, tipo y formato. Si no puede resolverlo, ZEUVE continúa anónimamente con `gallery-dl`, `yt-dlp` y el descubrimiento genérico aprobado. Esta ruta conserva prioridad aunque exista una sesión guardada. Solo una señal explícita de contenido privado permite repetir con una sesión ya autorizada.
 
 Los enlaces concretos de Stories y Destacadas se encaminan a gallery-dl con una sesión aportada expresamente; sin ella se muestra el panel de autenticación. No se envían como shortcodes de publicaciones al comando direct. Cada Story/Destacada conserva su necesidad de sesión al pasar a la descarga, incluso si el perfil es público.
 
@@ -241,7 +241,7 @@ La versión incluida dentro de la aplicación no se modifica. Puede restaurarse 
 - Una respuesta ambigua, un límite temporal o un endpoint que pida inicio de sesión no convierten el perfil en privado ni abren automáticamente la tarjeta obligatoria de autenticación.
 - Si una sesión aportada es inválida, ZEUVE vuelve a intentar el perfil de forma anónima antes de declarar la consulta no disponible.
 - `gallery-dl` continúa como respaldo público cuando `instaloader-zeuve` no resuelve el perfil.
-- `instaloader-zeuve 4.15.3-zeuve.7` añade la resolución directa anónima de publicaciones, Reels y sidecars completos sobre Instaloader 4.15.3.
+- `instaloader-zeuve 4.16.1-zeuve.1` añade la resolución directa anónima de publicaciones, Reels y sidecars completos sobre Instaloader 4.16.1.
 - La sesión sigue siendo obligatoria para perfiles privados sin acceso, stories, destacadas y enlaces concretos que Instagram proteja expresamente.
 - Los registros indican solo si se aportó y validó una sesión, el motor, el fallback y las secciones restringidas; nunca guardan cookies, tokens ni el usuario de la cuenta iniciada.
 
@@ -269,6 +269,8 @@ El control «Recordar en el Llavero» del panel persiste la misma preferencia ce
 Con sesión validada, el adaptador busca una coincidencia exacta de usuario y obtiene metadata mediante la consulta GraphQL ya incluida en Instaloader; valida de nuevo usuario e ID. Sin sesión mantiene la resolución pública y, si falla, inspecciona el encabezado de la página ordinaria. Canonical y tipo de perfil deben coincidir. Un avatar recuperado de esa página se ofrece como elemento independiente y el catálogo se declara parcial; no confirma privacidad, publicaciones, Reels ni disponibilidad de paginación.
 
 La sesión se presenta plegada como «Sesión de Instagram (opcional)» en perfiles o consultas bloqueadas que no exigen autenticación confirmada. Stories/Destacadas concretas y contenido protegido mantienen el panel desplegado. La biografía y las advertencias únicas se conservan conjuntamente.
+
+Sin sesión, el catálogo consulta primero la página pública del perfil y sus publicaciones. Instagram puede ocultar la biografía o el número total de publicaciones: esos datos se consideran desconocidos y no detienen el análisis.
 
 Si falla la consulta pública del perfil o del feed sin recursos de publicaciones, el respaldo anónimo puede consultar la inserción pública del perfil (`/USUARIO/embed/`). Solo decodifica el contexto de ese perfil y valida usuario, ID cuando está disponible, enlace y propietario público de cada publicación. No ejecuta scripts ni consulta visores terceros. Extrae fotos con extensión real y resolución disponible. Para los vídeos/Reels de esa misma muestra, reutiliza la consulta anónima de publicación concreta ya incluida en Instaloader (`PolarisPostRootQuery`), con código, ID, usuario y propietario exactos; los hijos del carrusel deben coincidir por ID y posición. Elige la versión de reproducción disponible de mayor resolución y conserva todos los ordinales. Las miniaturas nunca sustituyen a un vídeo. No se aplica a perfiles privados ni a operaciones con sesión aportada.
 

@@ -1,12 +1,12 @@
-# Compilación y entrega — ZEUVE 0.22.2.0
+# Compilación y entrega — ZEUVE 0.22.3.0
 
 ## Estado de versión
 
-- ZEUVE: `0.22.2.0` (`VERSION`).
-- Versión visible de desarrollo y marketing: `0.22.2.0`.
-- `MARKETING_VERSION`/`CFBundleShortVersionString` internos Apple: `0.22.2`.
+- ZEUVE: `0.22.3.0` (`VERSION`).
+- Versión visible de desarrollo y marketing: `0.22.3.0`.
+- `MARKETING_VERSION`/`CFBundleShortVersionString` internos Apple: `0.22.3`.
 - Revisión bundle: `0`.
-- Build: `82`.
+- Build: `83`.
 - Plataforma objetivo: macOS 14+ Apple Silicon.
 - Swift 6, SwiftUI/AppKit, Hardened Runtime, sin App Sandbox en esta fase.
 
@@ -20,7 +20,7 @@ SwiftPM permite ejecutar una parte importante de los tests, pero una ejecución 
 
 ## Motores
 
-La instantánea actual de `Resources/Engines/engines.json` contiene como requeridos yt-dlp, Deno, FFmpeg, FFprobe, gallery-dl e instaloader-zeuve. Pandoc es opcional y puede incorporarse durante la preparación aprobada del Conversor. Calibre, Ghostscript y LibreOffice están retirados.
+La instantánea actual de `Resources/Engines/engines.json` contiene como requeridos yt-dlp, Deno, FFmpeg, FFprobe, gallery-dl e instaloader-zeuve. Pandoc es opcional: la preparación solo lo incorpora si su ZIP oficial fijado está en la caché local y, si falta, continúa sin él. Calibre, Ghostscript y LibreOffice están retirados.
 
 Preparación/verificación en macOS ARM64:
 

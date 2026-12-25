@@ -1,4 +1,8 @@
-# Pruebas y validación — ZEUVE 0.22.2.0
+# Pruebas y validación — ZEUVE 0.22.3.0
+
+## Actualización de motores 0.22.3.0
+
+Al cambiar un motor se comparan las mismas conversiones con el binario anterior y el nuevo, se ejecutan las pruebas nativas opcionales con `ZEUVE_QA_FIXTURES` y `ZEUVE_QA_ENGINES`, y se analizan y descargan enlaces públicos sin sesión con los servicios de producción. Evidencia y límites: [TEST_RESULTS_0.22.3.0](../Historico/Pruebas/TEST_RESULTS_0.22.3.0.md).
 
 ## Correcciones de estabilidad 0.22.2.0
 
