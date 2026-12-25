@@ -1,4 +1,11 @@
-# Pruebas y validación — ZEUVE 0.22.4.0
+# Pruebas y validación — ZEUVE 0.22.5.0
+
+## Recuperación y Deshacer 0.22.5.0
+
+Cobertura automática nueva: cierre forzado en distintos puntos de una organización, con un proceso auxiliar que se mata de verdad; restauración con enlaces sustituidos, conflictos, permisos y volúmenes sin cambio de nombre exclusivo; Deshacer reintentable; historial sin leer el detalle; borrado del historial resuelto; y análisis y descarga de un vídeo público de YouTube con un motor simulado. Evidencia y límites: [TEST_RESULTS_0.22.5.0](../Historico/Pruebas/TEST_RESULTS_0.22.5.0.md).
+
+- `Scripts/test_report.py` cuenta los resultados desde los registros: separa superadas, fallidas y omitidas, y devuelve error si algo falla o quedó cortado. Las cifras publicadas salen de ahí.
+- Pruebas opcionales: `ZEUVE_EXFAT_ROOT` (carpeta en un volumen exFAT) y `ZEUVE_ORGANIZER_BENCHMARK=1` (coste del diario, solo válida en Release).
 
 ## Descargador y seguridad 0.22.4.0
 

@@ -2,7 +2,7 @@
 
 ## Estado
 
-`OrganizerModule` 0.1.7 forma parte de ZEUVE como módulo built-in para macOS. Su identificador estable es `com.zeuve.organizer`, su versión mínima de ZEUVE es `0.1.0`, pertenece a la categoría visible **Archivos** y su atajo de fábrica es `⌘1`. El usuario puede personalizar o desactivar ese atajo desde la navegación central.
+`OrganizerModule` 0.1.8 forma parte de ZEUVE como módulo built-in para macOS. Su identificador estable es `com.zeuve.organizer`, su versión mínima de ZEUVE es `0.1.0`, pertenece a la categoría visible **Archivos** y su atajo de fábrica es `⌘1`. El usuario puede personalizar o desactivar ese atajo desde la navegación central.
 
 El módulo trabaja sobre una carpeta elegida explícitamente por el usuario. Genera primero una vista previa completa y solo mueve los elementos seleccionados después de una confirmación.
 
@@ -164,6 +164,19 @@ Durante la ejecución se comprueba cancelación antes de cada movimiento. Las ca
 
 Si una operación falla después de haber completado movimientos anteriores, el ejecutor intenta **rollback** en orden inverso y elimina únicamente carpetas creadas por la operación que hayan quedado vacías. Cada movimiento queda registrado en cuanto se realiza. Si algún archivo no puede volver a su origen, no se sobrescribe nada y se informa de cuántos son, dónde están los primeros y la causa original; los registros no guardan rutas ni nombres.
 
+## Diario de recuperación
+
+Antes de mover el primer archivo se guarda de forma duradera el plan completo. Si no se puede guardar, no se organiza nada. Al terminar, el historial se guarda y el diario se retira en una única transacción.
+
+Si ZEUVE se cierra a la fuerza o se corta la corriente, al abrir de nuevo se avisa sin mover nada:
+
+- **Revisar** muestra todos los archivos por devolver y el motivo de los que no se pueden verificar;
+- **Restaurar los verificables** devuelve los que siguen siendo los mismos y tienen libre su sitio original;
+- **Más tarde** conserva el aviso dentro del Organizador;
+- **Dejar los archivos como están** pasa la operación al Historial, desde donde se puede deshacer.
+
+No se ofrece continuar una organización interrumpida. Una operación solo se considera resuelta cuando todos sus archivos están en su origen o el usuario decide conservarlos.
+
 ## OperationCoordinator y cancelación
 
 Análisis y ejecución son cancelables; Undo no se interrumpe y termina siempre su recorrido. Los tres se integran con `OperationCoordinator`. Al salir de ZEUVE durante una organización se pide confirmación, se devuelven los archivos movidos y solo entonces se cierra; un Undo en curso termina antes de salir. El trabajo pesado de enumeración y movimiento no se ejecuta deliberadamente en el hilo principal.
@@ -182,9 +195,13 @@ El Undo es verificable:
 - conserva carpetas creadas por ZEUVE si contienen elementos ajenos;
 - marca la operación como no deshacible cuando ya no puede revertirse de forma segura.
 
-Undo recorre los movimientos en orden inverso y puede terminar como completo, parcial o no disponible. Si un archivo fue modificado, desapareció o su ubicación original volvió a ocuparse, se omite y se informa.
+Undo recorre los movimientos en orden inverso y puede terminar como completo, parcial o no disponible. Cada archivo conserva su resultado: un conflicto, un disco desconectado o un permiso denegado se pueden resolver y **reintentar**; un archivo modificado o desaparecido no se mueve.
 
-Un fallo secundario al guardar el historial no convierte en fallida una organización que ya terminó correctamente; se informa mediante una advertencia controlada.
+En el Historial, Deshacer pide confirmación, muestra el resultado y actualiza la lista. «Ver pendientes…» enumera todos los archivos sin restaurar con su motivo. «Comprobar de nuevo» revisa, solo a petición, registros antiguos que quedaron bloqueados.
+
+«Borrar historial…» elimina los registros resueltos de todos los módulos; nunca los que se pueden deshacer ni los pendientes de recuperar. No borra archivos.
+
+Un fallo al guardar el historial no convierte en fallida una organización que ya terminó: el diario se conserva y permite devolver los archivos o pasarlos al Historial.
 
 ## CSV de planificación
 
@@ -221,6 +238,9 @@ Archivos principales:
 - `Sources/OrganizerModule/OrganizerPlanner.swift`
 - `Sources/OrganizerModule/OrganizerExecutor.swift`
 - `Sources/OrganizerModule/OrganizerHistoryService.swift`
+- `Sources/OrganizerModule/OrganizerRestorationEngine.swift`
+- `Sources/OrganizerModule/OrganizerRecoveryService.swift`
+- `Sources/ZEUVEStorage/OrganizerJournalRepository.swift`
 - `Sources/OrganizerModule/OrganizerCSVExporter.swift`
 - `Sources/OrganizerModule/OrganizerStorageKeys.swift`
 - `Sources/ZEUVEApp/Organizer/`

@@ -1,4 +1,4 @@
-# Arquitectura de ZEUVE 0.22.4.0
+# Arquitectura de ZEUVE 0.22.5.0
 
 Este documento describe la arquitectura vigente. La evolución por versiones se conserva en `CHANGELOG.md` y `Docs/Historico/`.
 
@@ -61,7 +61,7 @@ Contrato, recursos, permisos y límites reales: [Utilidades rápidas](../Utilida
 
 | Módulo | Target | Versión | Ajustes |
 | --- | --- | ---: | ---: |
-| Organizador | `OrganizerModule` | 0.1.7 | orden 10 |
+| Organizador | `OrganizerModule` | 0.1.8 | orden 10 |
 | Descargador universal | `UniversalDownloaderModule` | 0.7.10 | orden 20 |
 | Analizador de chats | `ChatAnalyzerModule` | 0.1.8 | orden 30 |
 | Conversor universal | `UniversalConverterModule` | 0.3.4 | orden 40 |
@@ -86,6 +86,10 @@ La validación rechaza duplicados, teclas de escritura sin modificador seguro y 
 ## Historial
 
 Las operaciones relevantes publican registros mediante la capa de Storage. El historial debe guardar metadata mínima y agregada; no debe convertirse en un archivo de URLs completas, rutas privadas, contenido OCR/chats, cookies, tokens o cabeceras.
+
+El listado del Historial lee un resumen guardado junto a cada registro, sin cargar el detalle completo. El detalle solo se lee al deshacer o al consultar los pendientes.
+
+El Organizador guarda además un diario de recuperación (`organizer_journal`): el plan completo se escribe de forma duradera antes de mover el primer archivo y se retira en la misma transacción que guarda el historial. Tras un corte, el estado se deduce comparando el plan con el disco; ZEUVE nunca mueve nada por su cuenta al abrirse.
 
 Undo solo existe cuando el módulo puede verificarlo de forma segura. Organizador y Limpiador tienen semánticas diferentes y no deben compartir una falsa abstracción destructiva.
 

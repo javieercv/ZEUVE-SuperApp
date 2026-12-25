@@ -8,7 +8,7 @@ Herramientas distintas, una sola aplicación, con especial cuidado por la privac
 
 <br>
 
-![Versión](https://img.shields.io/badge/ZEUVE-0.22.4.0-2f81f7?style=flat-square)
+![Versión](https://img.shields.io/badge/ZEUVE-0.22.5.0-2f81f7?style=flat-square)
 ![macOS](https://img.shields.io/badge/macOS-14%2B-000000?style=flat-square&logo=apple&logoColor=white)
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-nativo-000000?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white)
@@ -143,7 +143,11 @@ Para consultar la evolución del proyecto:
 
 <div align="center">
 
-### ZEUVE 0.22.4.0 — Descargador y seguridad
+### ZEUVE 0.22.5.0 — recuperación y Deshacer
+
+Si ZEUVE se cierra a medias de una organización, al volver a abrir avisa y permite devolver los archivos a su sitio. Deshacer se puede reintentar, muestra todo lo que ha quedado pendiente y funciona igual desde el Historial, que ahora abre con mucha menos memoria. Metadata Apple 0.22.5, revisión 0/build 85. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.5.0.md) y [entrega](Docs/Historico/Entregas/DELIVERY_0.22.5.0.md).
+
+### Entrega anterior — ZEUVE 0.22.4.0 — Descargador y seguridad
 
 El Descargador explica mejor los vídeos no disponibles y el disco lleno, sin repetir descargas inútiles; comprueba el proxy antes de conectar y protege sus datos, y analiza enlaces a archivos grandes con poca memoria. Un ajuste dañado ya no afecta a los demás. Metadata Apple 0.22.4, revisión 0/build 84. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.4.0.md) y [entrega](Docs/Historico/Entregas/DELIVERY_0.22.4.0.md).
 

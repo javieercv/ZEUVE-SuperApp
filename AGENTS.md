@@ -1,4 +1,4 @@
-# ZEUVE 0.22.4.0 — instrucciones para agentes
+# ZEUVE 0.22.5.0 — instrucciones para agentes
 
 ## Rol
 
@@ -80,7 +80,7 @@ Git forma parte del flujo operativo normal de ZEUVE: sincroniza antes de empezar
 
 ## Forma técnica actual
 
-ZEUVE 0.22.4.0 (única versión visible de desarrollo y marketing; metadata Apple 0.22.4, build 84) es una app nativa para macOS 14+ Apple Silicon, Swift 6, SwiftUI/AppKit cuando procede, Hardened Runtime y sin App Sandbox en esta fase.
+ZEUVE 0.22.5.0 (única versión visible de desarrollo y marketing; metadata Apple 0.22.5, build 85) es una app nativa para macOS 14+ Apple Silicon, Swift 6, SwiftUI/AppKit cuando procede, Hardened Runtime y sin App Sandbox en esta fase.
 
 Capas principales:
 

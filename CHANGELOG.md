@@ -1,5 +1,15 @@
 # Historial de cambios de ZEUVE
 
+## 0.22.5.0 — 2026-12-25
+
+- Organizador 0.1.8: diario de recuperación. Si ZEUVE se cierra a medias de una organización, al abrir avisa y permite revisar, restaurar lo verificable o dejarlo como está. Sin diario no se mueve nada.
+- Organizador 0.1.8: Deshacer se puede reintentar tras un conflicto, un permiso denegado o un disco desconectado, y muestra todos los archivos pendientes con su motivo.
+- Organizador 0.1.8: si falla el guardado del historial, los movimientos siguen siendo recuperables.
+- Historial: Deshacer pide confirmación, enseña el resultado y actualiza la lista; estado escrito en cada operación; botón para borrar el historial resuelto; apertura sin cargar los detalles en memoria.
+- Aviso al salir: explica correctamente qué ocurre con una restauración del Limpiador.
+- Pruebas: vídeo público de YouTube con motor simulado y recuento automático de resultados. Corregidas las cifras de pruebas de 0.22.3.0 y 0.22.4.0.
+- Metadata Apple 0.22.5, revisión 0/build 85. Migración aditiva del almacenamiento local. Sin dependencias, motores ni permisos nuevos. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.5.0.md).
+
 ## 0.22.4.0 — 2026-12-25
 
 - Descargador 0.7.10: el proxy exige dirección y puerto, y sus datos se entregan a los motores mediante un archivo privado temporal.

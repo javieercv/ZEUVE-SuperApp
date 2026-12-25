@@ -13,11 +13,11 @@ import json
 version = Path('VERSION').read_text().strip()
 parts = version.split('.')
 assert len(parts) == 4 and all(part.isdigit() for part in parts), 'VERSION debe usar MAJOR.MINOR.PATCH.REVISION'
-assert version == '0.22.4.0'
+assert version == '0.22.5.0'
 marketing_version = '.'.join(parts[:3])
 release_revision = parts[3]
 pbx = Path('ZEUVE.xcodeproj/project.pbxproj').read_text()
-for required in [f'MARKETING_VERSION = {marketing_version};', 'CURRENT_PROJECT_VERSION = 84;', f'INFOPLIST_KEY_ZEUVEReleaseRevision = {release_revision};', 'ENABLE_HARDENED_RUNTIME = YES;', 'ZEUVEEngines', 'UniversalDownloaderModule', 'ChatAnalyzerModule', 'UniversalConverterModule', 'InstagramFollowersModule', 'MultimediaInspectorModule', 'CleanerModule', 'Engines in Resources']:
+for required in [f'MARKETING_VERSION = {marketing_version};', 'CURRENT_PROJECT_VERSION = 85;', f'INFOPLIST_KEY_ZEUVEReleaseRevision = {release_revision};', 'ENABLE_HARDENED_RUNTIME = YES;', 'ZEUVEEngines', 'UniversalDownloaderModule', 'ChatAnalyzerModule', 'UniversalConverterModule', 'InstagramFollowersModule', 'MultimediaInspectorModule', 'CleanerModule', 'Engines in Resources']:
     if required not in pbx:
         raise SystemExit('El proyecto Xcode no contiene: ' + required)
 package = Path('Package.swift').read_text()
@@ -32,6 +32,7 @@ assert manifest['technology'] == 'mixed' and manifest['executionMode'] == 'built
 assert 'browserCookies' in manifest['permissions']
 organizer = json.loads(Path('Sources/OrganizerModule/Resources/manifest.json').read_text())
 assert 'openExternalApplications' in organizer['permissions']
+assert organizer['version'] == '0.1.8'
 chat = json.loads(Path('Sources/ChatAnalyzerModule/Resources/manifest.json').read_text())
 assert chat['identifier'] == 'com.zeuve.chat-analyzer'
 assert chat['version'] == '0.1.8'

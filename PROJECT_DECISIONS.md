@@ -1,8 +1,21 @@
 # Decisiones aprobadas de ZEUVE
 
-Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.4.0 el 25 de diciembre de 2026.
+Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.5.0 el 25 de diciembre de 2026.
 
 > **Cómo leer este documento:** las secciones con número de versión conservan la decisión aprobada en el momento en que se tomó. Cuando una decisión histórica fue sustituida, manda la decisión posterior y la documentación viva de `Docs/Fundamentos/`, `Docs/Modulos/` o `Docs/Motores/`. Este archivo no debe usarse como descripción cronológica del estado actual sin contrastar esas fuentes.
+
+## Recuperación y Deshacer — 25/12/2026 — ZEUVE 0.22.5.0
+
+El usuario aprueba el plan por fases y sus decisiones:
+
+- **Diario:** el plan se guarda antes de mover. Si no se puede guardar, no se organiza. Sustituye la decisión del 07/09/2026 que dejaba sin Deshacer una organización cuyo historial no se pudo guardar.
+- **Recuperación:** al abrir solo se avisa. Se ofrece Revisar, Restaurar los verificables, Más tarde y Dejar como está; no se ofrece continuar organizando.
+- **Deshacer:** los impedimentos que se pueden resolver permiten reintentar; pide confirmación desde el Historial.
+- **Historial:** las rutas no caducan. Un botón borra lo resuelto y nunca lo pendiente.
+- **Limpiador al salir:** la restauración se detiene y se puede continuar después; el aviso lo explica.
+- **Pruebas:** se corrigen las cifras publicadas de 0.22.3.0 y 0.22.4.0.
+
+Metadata Apple 0.22.5, revisión 0/build 85; Organizador 0.1.8. Migración aditiva del almacenamiento. Sin dependencias, motores, permisos ni servicios nuevos.
 
 ## Descargador y seguridad — 25/12/2026 — ZEUVE 0.22.4.0
 
@@ -613,7 +626,7 @@ Plan aprobado por el usuario con «ok» el 04/10/2026: corregir únicamente los 
 - La mecánica genérica de bookmarks de carpetas y acceso `security-scoped` se comparte desde `ZEUVECore`. Cada módulo mantiene sus propias claves persistentes, validadores, migraciones y políticas de salida.
 - Si una operación principal termina correctamente y falla únicamente el guardado de historial, la operación **permanece correcta** y ZEUVE muestra un aviso específico. El fallo del historial no puede convertir retrospectivamente en fallida una descarga, conversión, análisis, comparación u organización ya completada.
 - El diagnóstico de ese fallo se limita a metadatos técnicos saneados, actualmente el tipo de error. No se registran rutas, nombres de archivos, URLs, contenido tratado, sesiones, cookies, tokens ni credenciales.
-- Si una capacidad posterior depende obligatoriamente del registro de historial, esa capacidad queda no disponible únicamente para la ejecución cuyo registro no pudo persistirse. En el Organizador esto significa que no se ofrece «Deshacer» para esa ejecución concreta; los movimientos ya completados no se revierten ni se marcan como fallidos.
+- Si una capacidad posterior depende obligatoriamente del registro de historial, esa capacidad queda no disponible únicamente para la ejecución cuyo registro no pudo persistirse. En el Organizador esto significaba no ofrecer «Deshacer» para esa ejecución; **sustituido en 0.22.5.0** por el diario de recuperación. Los movimientos ya completados no se revierten ni se marcan como fallidos.
 - Cada operación pesada tiene un único propietario de su ciclo en `OperationCoordinator`. Para módulos nuevos se prefiere que sea el servicio responsable de la ejecución pesada; una orquestación en `ZEUVEApp` sigue siendo válida cuando esa capa coordina explícitamente varias responsabilidades. No debe haber doble `begin/finish` para una misma operación y la liberación debe garantizarse en éxito, error y cancelación.
 
 ## Organización interna por responsabilidad — 0.12.3 / Fase 4

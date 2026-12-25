@@ -67,8 +67,8 @@
 		AE97BE1D39A714474213F778 /* MultimediaVideoPreviewSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = C79E0F90AB778473F9A1EC3F /* MultimediaVideoPreviewSurface.swift */; };
 		823B7B2B216AB8D339D27CEA /* MultimediaWaveformView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E33D3D9D7D94E1FCBADF9892 /* MultimediaWaveformView.swift */; };
 		8C99A0DD14B1B35E1C11192E /* OrganizerHelp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B048FB46107BBCCA5B37054 /* OrganizerHelp.swift */; };
-		649879F0573C63038D3BCA83 /* OrganizerRecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC4475263D322BA32A19E8DD /* OrganizerRecoveryView.swift */; };
 		168A98E38909340296AFD59E /* OrganizerPlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46D4D408A8CD43603353DF76 /* OrganizerPlanView.swift */; };
+		37143D77A8ABEBBD59BD54B4 /* OrganizerRecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6741294A6DCED02BA5906A /* OrganizerRecoveryView.swift */; };
 		403FFD158F8A1734E62A1198 /* OrganizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3F3BCF1C20BBA11DA887F40 /* OrganizerView.swift */; };
 		D6BD1BFB3E56F89075549ABA /* OrganizerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E8E51415A3637D96801E267 /* OrganizerViewModel.swift */; };
 		9C459C6DB287F097138E0C7E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11E6A48249857C83329C14CB /* RootView.swift */; };
@@ -167,8 +167,8 @@
 		C79E0F90AB778473F9A1EC3F /* MultimediaVideoPreviewSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MultimediaInspector/Views/MultimediaVideoPreviewSurface.swift"; sourceTree = "<group>"; };
 		E33D3D9D7D94E1FCBADF9892 /* MultimediaWaveformView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MultimediaInspector/Views/MultimediaWaveformView.swift"; sourceTree = "<group>"; };
 		9B048FB46107BBCCA5B37054 /* OrganizerHelp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Organizer/OrganizerHelp.swift"; sourceTree = "<group>"; };
-		DC4475263D322BA32A19E8DD /* OrganizerRecoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Organizer/OrganizerRecoveryView.swift"; sourceTree = "<group>"; };
 		46D4D408A8CD43603353DF76 /* OrganizerPlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Organizer/OrganizerPlanView.swift"; sourceTree = "<group>"; };
+		1A6741294A6DCED02BA5906A /* OrganizerRecoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Organizer/OrganizerRecoveryView.swift"; sourceTree = "<group>"; };
 		C3F3BCF1C20BBA11DA887F40 /* OrganizerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Organizer/OrganizerView.swift"; sourceTree = "<group>"; };
 		1E8E51415A3637D96801E267 /* OrganizerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Organizer/OrganizerViewModel.swift"; sourceTree = "<group>"; };
 		11E6A48249857C83329C14CB /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootView.swift"; sourceTree = "<group>"; };
@@ -291,8 +291,8 @@
 				C79E0F90AB778473F9A1EC3F /* MultimediaVideoPreviewSurface.swift */,
 				E33D3D9D7D94E1FCBADF9892 /* MultimediaWaveformView.swift */,
 				9B048FB46107BBCCA5B37054 /* OrganizerHelp.swift */,
-				DC4475263D322BA32A19E8DD /* OrganizerRecoveryView.swift */,
 				46D4D408A8CD43603353DF76 /* OrganizerPlanView.swift */,
+				1A6741294A6DCED02BA5906A /* OrganizerRecoveryView.swift */,
 				C3F3BCF1C20BBA11DA887F40 /* OrganizerView.swift */,
 				1E8E51415A3637D96801E267 /* OrganizerViewModel.swift */,
 				11E6A48249857C83329C14CB /* RootView.swift */,
@@ -495,8 +495,8 @@
 				AE97BE1D39A714474213F778 /* MultimediaVideoPreviewSurface.swift in Sources */,
 				823B7B2B216AB8D339D27CEA /* MultimediaWaveformView.swift in Sources */,
 				8C99A0DD14B1B35E1C11192E /* OrganizerHelp.swift in Sources */,
-				649879F0573C63038D3BCA83 /* OrganizerRecoveryView.swift in Sources */,
 				168A98E38909340296AFD59E /* OrganizerPlanView.swift in Sources */,
+				37143D77A8ABEBBD59BD54B4 /* OrganizerRecoveryView.swift in Sources */,
 				403FFD158F8A1734E62A1198 /* OrganizerView.swift in Sources */,
 				D6BD1BFB3E56F89075549ABA /* OrganizerViewModel.swift in Sources */,
 				9C459C6DB287F097138E0C7E /* RootView.swift in Sources */,
@@ -556,7 +556,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = Resources/ZEUVE.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 84;
+				CURRENT_PROJECT_VERSION = 85;
 				ENABLE_HARDENED_RUNTIME = YES;
 				OTHER_CODE_SIGN_FLAGS = "--options runtime";
 				ENABLE_DEBUG_DYLIB = NO;
@@ -567,7 +567,7 @@
 				INFOPLIST_KEY_ZEUVEReleaseRevision = 0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.22.4;
+				MARKETING_VERSION = 0.22.5;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zeuve.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -585,7 +585,7 @@
 				CODE_SIGN_ENTITLEMENTS = Resources/ZEUVE.entitlements;
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 84;
+				CURRENT_PROJECT_VERSION = 85;
 				ENABLE_HARDENED_RUNTIME = YES;
 				OTHER_CODE_SIGN_FLAGS = "--options runtime";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -595,7 +595,7 @@
 				INFOPLIST_KEY_ZEUVEReleaseRevision = 0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.22.4;
+				MARKETING_VERSION = 0.22.5;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zeuve.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";

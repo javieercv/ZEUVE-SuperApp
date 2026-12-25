@@ -1,4 +1,4 @@
-# Contexto operativo para agentes — ZEUVE 0.22.4.0
+# Contexto operativo para agentes — ZEUVE 0.22.5.0
 
 Este documento es un mapa rápido. No sustituye a `SUPERAPP_PROJECT_RULES.md`, `PROJECT_DECISIONS.md` ni a la documentación funcional concreta.
 
@@ -22,9 +22,9 @@ No uses `force-push`, no reescribas historial compartido y no sobrescribas cambi
 
 ## Estado de producto
 
-- ZEUVE: `0.22.4.0`.
-- Versión visible de desarrollo y marketing: `0.22.4.0`; metadata Apple: `0.22.4`.
-- Build: `84`.
+- ZEUVE: `0.22.5.0`.
+- Versión visible de desarrollo y marketing: `0.22.5.0`; metadata Apple: `0.22.5`.
+- Build: `85`.
 - Plataforma: macOS 14+ Apple Silicon.
 - Swift 6; SwiftUI + AppKit; Hardened Runtime; sin App Sandbox en esta fase.
 
@@ -32,7 +32,7 @@ No uses `force-push`, no reescribas historial compartido y no sobrescribas cambi
 
 | ID | Versión | Atajo por defecto |
 | --- | --- | --- |
-| `com.zeuve.organizer` | 0.1.7 | ⌘1 |
+| `com.zeuve.organizer` | 0.1.8 | ⌘1 |
 | `com.zeuve.universal-downloader` | 0.7.10 | ⌘2 |
 | `com.zeuve.chat-analyzer` | 0.1.8 | ⌘3 |
 | `com.zeuve.universal-converter` | 0.3.4 | ⌘4 |

@@ -5,6 +5,7 @@ Fecha: 25/12/2026. Entorno: Mac con Apple Silicon y Xcode. Verificación sobre l
 ## Verificación automática
 
 - Swift: 541 pruebas (332 XCTest y 209 Swift Testing), cero fallos y una omitida. Las suites se ejecutaron por grupos.
+  - **Corrección (0.22.5.0):** de esas 541 pruebas, 535 se superaron y 6 se omitieron: una medición opcional y cinco pruebas nativas que requieren fixtures.
 - Python: 144 pruebas, cero fallos. Una de ellas maneja una alerta real y necesita la pantalla desbloqueada.
 - Verificadores de `Scripts/verify`: correctos.
 - `build_macos.sh Release`: correcto. Motores empaquetados, Hardened Runtime, firma, autorizaciones y metadata 0.22.4/build 84 verificados.

@@ -1,4 +1,4 @@
-# Seguridad y privacidad — ZEUVE 0.22.4.0
+# Seguridad y privacidad — ZEUVE 0.22.5.0
 
 ## Principio general
 
@@ -48,7 +48,9 @@ El Organizador mueve originales porque esa es su función explícita, siempre de
 ## Historial, logs y ajustes
 
 - Logs: diagnósticos mínimos; no URLs firmadas completas, headers, tokens, cookies, listas privadas o contenido sensible.
-- Historial: estado, contadores y metadata operativa mínima; evitar rutas y contenido innecesarios.
+- Historial: estado, contadores y metadata operativa mínima; evitar rutas y contenido innecesarios. El Organizador conserva, solo en este Mac, las rutas necesarias para deshacer; no caducan y se retiran con «Borrar historial…» cuando ya no hay nada pendiente.
+- Diario del Organizador: rutas e identidad de los archivos de una organización en curso o interrumpida. Se borra al terminar y nunca se copia en los registros de diagnóstico.
+- Restauración: usa descriptores de carpeta sin seguir enlaces simbólicos y un cambio de nombre que no puede sobrescribir. En volúmenes que no lo admiten, como exFAT, comprueba antes que el sitio esté libre.
 - Ajustes: preferencias técnicas y de UX, no secretos. Un valor ilegible se sustituye por el de fábrica al leerlo; no se borra ni bloquea los demás.
 - Favoritos/presets: configuración reutilizable, no rutas privadas salvo una decisión específica y justificada.
 
@@ -72,7 +74,7 @@ Las importaciones deben impedir path traversal, rutas absolutas, colisiones norm
 
 ## Plataforma
 
-La app usa Hardened Runtime. No está dentro de App Sandbox en 0.22.4.0; por ello las protecciones de alcance, validación, permisos internos y UI no pueden delegarse al sandbox.
+La app usa Hardened Runtime. No está dentro de App Sandbox en 0.22.5.0; por ello las protecciones de alcance, validación, permisos internos y UI no pueden delegarse al sandbox.
 
 ## Estado de permisos tras la retirada
 

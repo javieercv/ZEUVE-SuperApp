@@ -12,6 +12,7 @@ Fecha: 25/12/2026. Entorno: Mac con Apple Silicon y Xcode. Verificación sobre l
 ## Verificación automática
 
 - Swift: 311 XCTest y 209 Swift Testing superadas, cero fallos. Se omiten una medición opcional de rendimiento y cinco pruebas nativas que requieren fixtures.
+  - **Corrección (0.22.5.0):** las 209 de Swift Testing incluían esas cinco omitidas; las superadas fueron 204.
 - Python: 142 pruebas, cero fallos.
 - Los 14 verificadores de `Scripts/verify`: correctos.
 - `verify_engines_macos.sh`, `build_macos.sh Release` y `verify_app_macos.sh`: correctos. Motores empaquetados, Hardened Runtime, firma y metadata 0.22.3/build 83 verificados.
