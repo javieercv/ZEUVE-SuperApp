@@ -66,7 +66,7 @@ struct MultimediaInspectorView: View {
                     ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaInspectorOverview)
                 }
                 if let inspection = model.inspection {
-                    Text(headerSummary(inspection)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(headerSummary(inspection)).foregroundStyle(.zeuveSecondary).lineLimit(1)
                 }
             }
             Spacer()
@@ -110,11 +110,11 @@ struct MultimediaInspectorView: View {
                 if model.isEditing {
                     Label(model.isDirty ? "Editando un borrador con cambios pendientes" : "Modo edición: borrador limpio", systemImage: "pencil.and.outline")
                         .font(.caption)
-                        .foregroundStyle(model.isDirty ? .orange : .secondary)
+                        .foregroundStyle(model.isDirty ? Color.zeuveOrange : Color.zeuveSecondary)
                 } else {
                     Label("Modo inspección · solo lectura", systemImage: "lock")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 }
                 Group {
                     switch model.selectedTab {
@@ -136,7 +136,7 @@ struct MultimediaInspectorView: View {
                 if let warning = model.warningMessage {
                     Label(warning, systemImage: "info.circle")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 12)
                 }
@@ -155,12 +155,12 @@ struct MultimediaInspectorView: View {
     private var candidatePicker: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Seleccionar pista").font(.title2.bold())
-            Text("El archivo contiene varias pistas compatibles. Elige cuál añadir; ZEUVE no seleccionará una de forma silenciosa.").foregroundStyle(.secondary)
+            Text("El archivo contiene varias pistas compatibles. Elige cuál añadir; ZEUVE no seleccionará una de forma silenciosa.").foregroundStyle(.zeuveSecondary)
             List(model.pendingExternalCandidates) { c in
                 Button { model.addExternalCandidate(c) } label: {
                     VStack(alignment: .leading) {
                         Text("Stream \(c.stream.index ?? -1) · \(c.stream.codec_name?.uppercased() ?? "")")
-                        Text([c.stream.language, c.stream.title, c.stream.channel_layout].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(.secondary)
+                        Text([c.stream.language, c.stream.title, c.stream.channel_layout].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(.zeuveSecondary)
                     }
                 }
             }

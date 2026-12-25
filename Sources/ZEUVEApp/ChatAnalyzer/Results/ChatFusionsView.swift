@@ -36,7 +36,7 @@ struct ChatFusionsView: View {
                 }
                 HelpGroupBox("Fusiones activas", topic: ZEUVEHelpTopics.chatActiveFusions) {
                     if model.identityMap.isEmpty {
-                        Text("No hay fusiones activas.").foregroundStyle(.secondary)
+                        Text("No hay fusiones activas.").foregroundStyle(.zeuveSecondary)
                     } else {
                         ForEach(Dictionary(grouping: model.identityMap.keys, by: { model.identityMap[$0] ?? $0 }).keys.sorted(), id: \.self) { merged in
                             LabeledContent(

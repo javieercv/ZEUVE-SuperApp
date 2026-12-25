@@ -1,9 +1,9 @@
-# Conversor universal 0.3.6 — ZEUVE 0.22.7.0
+# Conversor universal 0.3.7 — ZEUVE 0.23.0.0
 
 ## Identidad
 
 - Identificador: `com.zeuve.universal-converter`.
-- Versión del módulo: `0.3.6`.
+- Versión del módulo: `0.3.7`.
 - ZEUVE mínimo declarado: `0.7.0`.
 - Funcionamiento local; no declara acceso de red.
 
@@ -50,6 +50,7 @@ Calibre y Ghostscript no figuran en `engines.json`, no se localizan en ejecució
 - Los originales se abren en lectura y nunca se sustituyen sin autorización.
 - Los resultados normales se generan en temporales, se validan y se publican de forma segura.
 - Vídeo a fotogramas usa una carpeta visible controlada en el destino para evitar una copia completa final y conserva resultados incompletos según la decisión aprobada.
+- En la vista previa, un aviso que afecta a varios archivos se muestra una sola vez, al final; los propios de un archivo quedan junto a él.
 - Sustituir una carpeta de fotogramas usa la sustitución segura del sistema. Si falla, la anterior vuelve a su sitio; si tampoco se puede, el aviso indica su ruta exacta y ZEUVE intenta devolverla al abrir de nuevo.
 - La carpeta de salida puede ser o atravesar un enlace simbólico. Un enlace situado dentro de ella no puede llevar el resultado fuera, y uno roto se rechaza.
 - Si no puede prepararse la vista previa —por ejemplo, al mezclar categorías—, su sección muestra el motivo en lugar de seguir esperando.

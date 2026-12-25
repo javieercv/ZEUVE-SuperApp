@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import AppKit
 import CleanerModule
 
@@ -16,7 +17,7 @@ struct CleanerSettingsView: View {
                 }
                 Toggle("Preseleccionar únicamente elementos seguros", isOn: $model.preferences.safeSelectionEnabled)
                 if model.preferences.deletionMode == .permanent {
-                    Text("El borrado permanente no dispone de Deshacer y requiere confirmación reforzada.").foregroundStyle(.orange)
+                    Text("El borrado permanente no dispone de Deshacer y requiere confirmación reforzada.").foregroundStyle(.zeuveOrange)
                 }
             }
 
@@ -26,7 +27,7 @@ struct CleanerSettingsView: View {
                 Toggle("Xcode DerivedData e índices regenerables", isOn: $model.preferences.scanXcode)
                 Toggle("Instaladores antiguos", isOn: $model.preferences.scanOldInstallers)
                 if model.preferences.scanOldInstallers {
-                    Stepper("Antigüedad mínima: \(model.preferences.oldInstallerDays) días", value: $model.preferences.oldInstallerDays, in: 1...3650)
+                    Stepper("Antigüedad mínima: \(SpanishCount.text(model.preferences.oldInstallerDays, "día", "días"))", value: $model.preferences.oldInstallerDays, in: 1...3650)
                 }
                 Button("Añadir ubicación adicional…") { addLocation() }
                 ForEach(Array(model.additionalLocationNames().enumerated()), id: \.offset) { index, path in
@@ -35,7 +36,7 @@ struct CleanerSettingsView: View {
             }
 
             Section("Conservados") {
-                if model.conservedPaths.isEmpty { Text("No hay decisiones de conservación guardadas.").foregroundStyle(.secondary) }
+                if model.conservedPaths.isEmpty { Text("No hay decisiones de conservación guardadas.").foregroundStyle(.zeuveSecondary) }
                 ForEach(model.conservedPaths, id: \.self) { path in
                     HStack { Text(path).lineLimit(1).truncationMode(.middle); Spacer(); Button("Revocar") { model.revokeConservedPath(path) } }
                 }
@@ -43,7 +44,7 @@ struct CleanerSettingsView: View {
 
             Section("Privacidad y cobertura") {
                 Text("El Limpiador funciona localmente y no usa Internet. Poder analizar una ubicación no autoriza a eliminarla: cada eliminación exige un plan revisable y revalidación justo antes de ejecutarse.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
                 Button("Abrir Acceso total al disco en Ajustes del Sistema") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") { NSWorkspace.shared.open(url) }
                 }

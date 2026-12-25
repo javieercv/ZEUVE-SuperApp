@@ -1,4 +1,8 @@
-# Pruebas y validación — ZEUVE 0.22.7.0
+# Pruebas y validación — ZEUVE 0.23.0.0
+
+## Accesibilidad y diseño 0.23.0.0
+
+Cobertura automática nueva: `test_accessibility_ui_rules.py` impide controles sin nombre, botones de icono sin descripción, colores de texto por debajo de 4,5:1 y códigos internos en pantalla; recuentos en singular y plural; nombre previsto frente al del motor real; petición de progreso al motor; avisos compartidos del Conversor; y orden, aplicaciones internas y nombres vacíos en el Limpiador. Evidencia y límites: [TEST_RESULTS_0.23.0.0](../Historico/Pruebas/TEST_RESULTS_0.23.0.0.md).
 
 ## Chats y análisis 0.22.7.0
 

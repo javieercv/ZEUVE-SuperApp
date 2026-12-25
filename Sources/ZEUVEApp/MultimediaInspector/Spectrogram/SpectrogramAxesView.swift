@@ -13,7 +13,7 @@ struct SpectrogramFrequencyAxis: View {
                     let normalized = SpectrogramRenderMapping.normalizedFromBottom(frequency: frequency, nyquist: result.nyquist, scale: scale)
                     Text(formatFrequency(frequency))
                         .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                         .position(x: geometry.size.width / 2, y: (1 - normalized) * geometry.size.height)
                 }
             }
@@ -40,7 +40,7 @@ struct SpectrogramTimeAxis: View {
                     let fraction = (time - result.startTime) / max(result.endTime - result.startTime, .leastNonzeroMagnitude)
                     Text(formatTime(time))
                         .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                         .position(x: fraction * geometry.size.width, y: geometry.size.height / 2)
                 }
             }
@@ -91,7 +91,7 @@ struct SpectrogramDBLegend: View {
                 Text("0"); Spacer(); Text(String(format: "%.0f", (range.minimumDB + range.maximumDB) / 2)); Spacer(); Text(String(format: "%.0f", range.minimumDB))
             }
             .font(.caption2.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.zeuveSecondary)
         }
         .frame(width: 42)
         .accessibilityLabel("Leyenda de intensidad en decibelios")

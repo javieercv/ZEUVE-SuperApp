@@ -39,7 +39,7 @@ struct ChatSummaryView: View {
                         if !importSummary.warnings.isEmpty {
                             Divider()
                             ForEach(importSummary.warnings) { warning in
-                                Label(warning.message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                                Label(warning.message, systemImage: "exclamationmark.triangle").foregroundStyle(.zeuveOrange)
                             }
                         }
                     }

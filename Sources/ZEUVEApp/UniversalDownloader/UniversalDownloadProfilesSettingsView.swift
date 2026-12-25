@@ -23,7 +23,7 @@ struct UniversalDownloadProfilesSettingsView: View {
                     systemImage: "slider.horizontal.3"
                 )
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
 
                 Menu("Aplicar un preset") {
                     ForEach(model.presets) { preset in
@@ -38,7 +38,7 @@ struct UniversalDownloadProfilesSettingsView: View {
             } header: {
                 Text("Plataformas incorporadas")
             } footer: {
-                Text("Los valores de fábrica solo se conservan para restaurarlos. El perfil que edites será el utilizado en las operaciones futuras.")
+                Text("Los valores de fábrica solo se conservan para restaurarlos. El perfil que edites será el utilizado en las operaciones futuras.").foregroundStyle(.zeuveSecondary)
             }
 
             DownloadProfileSettingsEditor(settings: platformSettings)
@@ -57,11 +57,11 @@ struct UniversalDownloadProfilesSettingsView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(profile.name).font(.headline)
-                                Text(profile.host).font(.caption).foregroundStyle(.secondary)
+                                Text(profile.host).font(.caption).foregroundStyle(.zeuveSecondary)
                             }
                             Spacer()
                             if !profile.isEnabled {
-                                Text("Desactivada").font(.caption).foregroundStyle(.secondary)
+                                Text("Desactivada").font(.caption).foregroundStyle(.zeuveSecondary)
                             }
                             Button("Editar") { selectedCustomID = profile.id }
                         }
@@ -70,7 +70,7 @@ struct UniversalDownloadProfilesSettingsView: View {
             } header: {
                 Text("Plataformas personalizadas")
             } footer: {
-                Text("ZEUVE guarda únicamente el dominio normalizado. Crear una regla no añade compatibilidad a una web que los motores no puedan resolver.")
+                Text("ZEUVE guarda únicamente el dominio normalizado. Crear una regla no añade compatibilidad a una web que los motores no puedan resolver.").foregroundStyle(.zeuveSecondary)
             }
 
             Section("Restablecer") {
@@ -79,7 +79,7 @@ struct UniversalDownloadProfilesSettingsView: View {
                 }
                 Text("Las plataformas personalizadas no se eliminarán.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
         }
         .formStyle(.grouped)
@@ -183,7 +183,7 @@ private struct DownloadProfileSettingsEditor: View {
             } else {
                 Text("Se conservará el archivo original de mayor calidad que ofrezca la web, sin extraer audio ni forzar un contenedor.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
         }
 
@@ -259,7 +259,7 @@ private struct AddCustomDownloadProfileView: View {
             Toggle("Aplicar también a los subdominios", isOn: $includesSubdomains)
             Text("Se guardará únicamente el dominio. La ruta, los parámetros y posibles identificadores del enlace se descartarán.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             HStack {
                 Spacer()
                 Button("Cancelar", role: .cancel) { dismiss() }
@@ -299,7 +299,7 @@ private struct EditCustomDownloadProfileView: View {
                         .disabled(model.presets.isEmpty)
                         Text("Para cambiar el dominio, elimina esta regla y crea otra. Así no se guarda accidentalmente un dominio incompleto mientras lo escribes.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.zeuveSecondary)
                     }
                     DownloadProfileSettingsEditor(settings: binding.settings)
                     Section {

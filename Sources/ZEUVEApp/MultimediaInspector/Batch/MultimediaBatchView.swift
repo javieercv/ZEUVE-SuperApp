@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import MultimediaInspectorModule
 
 struct MultimediaBatchView: View {
@@ -29,12 +30,12 @@ struct MultimediaBatchView: View {
                     if let warning = model.warningMessage {
                         Label(warning, systemImage: "info.circle")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.zeuveSecondary)
                     }
                     if let error = model.errorMessage {
                         Label(error, systemImage: "exclamationmark.triangle")
                             .font(.caption)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(.zeuveRed)
                     }
                 }
                 .padding(20)
@@ -56,11 +57,11 @@ struct MultimediaBatchView: View {
                             if let plan = item.plan, let inspection = item.originalInspection {
                                 MultimediaEditPreview(plan: plan, inspection: inspection)
                                 ForEach(item.warnings.filter { !plan.warnings.contains($0) }, id: \.self) {
-                                    Label($0, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                                    Label($0, systemImage: "exclamationmark.triangle").foregroundStyle(.zeuveOrange)
                                 }
                             } else {
                                 ForEach(item.warnings, id: \.self) { Label($0, systemImage: "exclamationmark.triangle") }
-                                if let error = item.errorMessage { Text(error).foregroundStyle(.red) }
+                                if let error = item.errorMessage { Text(error).foregroundStyle(.zeuveRed) }
                                 if item.classification == .noChanges { Text("Las reglas no modifican este archivo. No se generará una salida.") }
                             }
                         }
@@ -86,9 +87,9 @@ struct MultimediaBatchView: View {
                     Text("Inspector multimedia · Lote").font(.headline)
                     ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaBatchMode)
                 }
-                Text("\(model.items.count) archivos · procesamiento secuencial")
+                Text("\(SpanishCount.files(model.items.count)) · procesamiento secuencial")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
             Spacer()
             if model.isPreflighting {
@@ -135,7 +136,7 @@ struct MultimediaBatchView: View {
                     }
                     Text("Los presets se administran en Ajustes. Los favoritos guardan solo configuraciones, nunca rutas multimedia.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 }
 
                 HStack(spacing: 18) {
@@ -161,7 +162,7 @@ struct MultimediaBatchView: View {
                         ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaBatchOutputFolder)
                         if let folder = model.outputDirectory {
                             Text(folder.lastPathComponent)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                                 .lineLimit(1)
                             Button("Cambiar…") { model.chooseOutputFolder() }
                             Button("Quitar") { model.clearOutputFolder() }
@@ -225,8 +226,10 @@ struct MultimediaBatchView: View {
                         Button { model.toggleFavoriteRuleSet(model.structuralRuleSet) } label: {
                             Image(systemName: model.isFavoriteRuleSet(model.structuralRuleSet.id) ? "star.fill" : "star")
                         }.buttonStyle(.borderless)
+                            .accessibilityLabel(model.isFavoriteRuleSet(model.structuralRuleSet.id) ? "Quitar el conjunto de favoritos" : "Marcar el conjunto como favorito")
                         Button("Actualizar") { model.updateCurrentRuleSet() }.buttonStyle(.borderless)
                         Button(role: .destructive) { model.deleteRuleSet(model.structuralRuleSet) } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
+                            .accessibilityLabel("Eliminar el conjunto de reglas \(model.structuralRuleSet.name)")
                     }
                     Spacer()
                     TextField("Nombre para guardar", text: $ruleSetName).frame(maxWidth: 220)
@@ -255,14 +258,15 @@ struct MultimediaBatchView: View {
                 .disabled(model.isBusy)
 
                 if model.structuralRuleSet.rules.isEmpty {
-                    Text("Sin reglas estructurales. El lote normal de análisis sigue funcionando independientemente.").font(.caption).foregroundStyle(.secondary)
+                    Text("Sin reglas estructurales. El lote normal de análisis sigue funcionando independientemente.").font(.caption).foregroundStyle(.zeuveSecondary)
                 } else {
                     ForEach(model.structuralRuleSet.rules) { rule in
                         HStack {
                             Text(rule.name).font(.caption.weight(.semibold))
-                            Text(ruleSummary(rule)).font(.caption).foregroundStyle(.secondary)
+                            Text(ruleSummary(rule)).font(.caption).foregroundStyle(.zeuveSecondary)
                             Spacer()
                             Button(role: .destructive) { model.removeStructuralRule(rule.id) } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
+                                .accessibilityLabel("Eliminar la regla \(rule.name)")
                         }
                     }
                     HStack {
@@ -272,7 +276,7 @@ struct MultimediaBatchView: View {
                         if model.isPreflighting { ProgressView().controlSize(.small) }
                         Spacer()
                         if let folder = model.structuralOutputDirectory {
-                            Text(folder.lastPathComponent).font(.caption).foregroundStyle(.secondary)
+                            Text(folder.lastPathComponent).font(.caption).foregroundStyle(.zeuveSecondary)
                             Button("Cambiar salida…") { model.chooseStructuralOutputFolder() }
                         } else {
                             Button("Carpeta de salidas…") { model.chooseStructuralOutputFolder() }
@@ -293,15 +297,15 @@ struct MultimediaBatchView: View {
                             Image(systemName: preflightIcon(item.classification))
                             Text(item.url.lastPathComponent).lineLimit(1)
                             Spacer()
-                            Text(preflightLabel(item.classification)).font(.caption).foregroundStyle(.secondary)
-                            if !item.warnings.isEmpty { Text("\(item.warnings.count) avisos").font(.caption).foregroundStyle(.orange) }
+                            Text(preflightLabel(item.classification)).font(.caption).foregroundStyle(.zeuveSecondary)
+                            if !item.warnings.isEmpty { Text("\(SpanishCount.text(item.warnings.count, "aviso", "avisos"))").font(.caption).foregroundStyle(.zeuveOrange) }
                             Button("Revisar plan") { reviewedPreflightID = item.id }.disabled(model.isBusy)
                         }
                     }
                     HStack {
                         if model.isExecutingStructural {
                             ProgressView()
-                            Text("Editando secuencialmente · \(model.structuralCompleted) correctos · \(model.structuralFailed) fallidos").font(.caption)
+                            Text("Editando secuencialmente · \(SpanishCount.correct(model.structuralCompleted)) · \(SpanishCount.failed(model.structuralFailed))").font(.caption)
                             Button("Cancelar") { model.cancelStructural() }
                         } else {
                             Spacer()
@@ -356,14 +360,14 @@ struct MultimediaBatchView: View {
                                 .lineLimit(1)
                             Text(item.phase ?? item.status.displayName)
                                 .font(.caption)
-                                .foregroundStyle(item.status == .failed ? .red : .secondary)
+                                .foregroundStyle(item.status == .failed ? Color.zeuveRed : Color.zeuveSecondary)
                                 .lineLimit(2)
                         }
                         Spacer()
                         if let summary = item.summary {
                             Text(summaryText(summary))
                                 .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                         }
                         if !model.isRunning, item.status.isTerminal {
                             Button("Abrir en Inspector") { openSingle(item.url) }
@@ -375,6 +379,7 @@ struct MultimediaBatchView: View {
                             }
                             .buttonStyle(.borderless)
                             .help("Quitar del lote")
+                            .accessibilityLabel("Quitar \(item.url.lastPathComponent) del lote")
                         }
                     }
                     .padding(.vertical, 8)
@@ -390,9 +395,9 @@ struct MultimediaBatchView: View {
     private func summaryCard(_ summary: MultimediaBatchRunSummary) -> some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 10) {
-                Text("\(summary.total) archivos · \(summary.completed) correctos · \(summary.warnings) con avisos · \(summary.skipped) omitidos · \(summary.failed) fallidos · \(summary.cancelled) cancelados")
-                Text("\(summary.reportsGenerated) informes · \(summary.spectrogramsGenerated) espectrogramas · \(formatDuration(summary.durationSeconds))")
-                    .foregroundStyle(.secondary)
+                Text("\(SpanishCount.files(summary.total)) · \(SpanishCount.correct(summary.completed)) · \(summary.warnings) con avisos · \(SpanishCount.skipped(summary.skipped)) · \(SpanishCount.failed(summary.failed)) · \(SpanishCount.cancelled(summary.cancelled))")
+                Text("\(SpanishCount.text(summary.reportsGenerated, "informe", "informes")) · \(SpanishCount.text(summary.spectrogramsGenerated, "espectrograma", "espectrogramas")) · \(formatDuration(summary.durationSeconds))")
+                    .foregroundStyle(.zeuveSecondary)
                 HStack {
                     if model.outputDirectory != nil {
                         Button("Abrir carpeta de resultados") { model.openResultsFolder() }

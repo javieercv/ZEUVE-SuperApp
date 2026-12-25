@@ -18,6 +18,7 @@ struct RootView: View {
                     navigationRow(.settings)
                 }
             }
+            .navigationSplitViewColumnWidth(min: 220, ideal: 285, max: 360)
             .navigationTitle("ZEUVE")
             .listStyle(.sidebar)
             .safeAreaInset(edge: .bottom) {
@@ -50,6 +51,8 @@ struct RootView: View {
 
     private func moduleNavigationRow(_ module: RegisteredBuiltInModule) -> some View {
         Label(module.descriptor.registrationName, systemImage: module.manifest.presentation.systemImage)
+            .lineLimit(2)
+            .help(module.descriptor.registrationName)
             .tag(AppDestination.module(module.id))
     }
 }
@@ -61,7 +64,7 @@ private struct ActiveOperationCard: View {
             HStack { ProgressView().controlSize(.small); Text(operation.name).font(.caption.weight(.semibold)).lineLimit(1) }
             if let progress = operation.progress {
                 if let fraction = progress.fraction { ProgressView(value: fraction) } else { ProgressView() }
-                Text(progress.currentItem ?? progress.phase).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                Text(progress.currentItem ?? progress.phase).font(.caption2).foregroundStyle(.zeuveSecondary).lineLimit(1)
             }
         }.padding(10).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
     }

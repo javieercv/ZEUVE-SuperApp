@@ -99,8 +99,8 @@ extension OrganizerRecoveryEntry {
 }
 
 enum ZEUVEPlural {
-    static func files(_ count: Int) -> String { count == 1 ? "1 archivo" : "\(count.formatted()) archivos" }
-    static func operations(_ count: Int) -> String { count == 1 ? "1 operación" : "\(count.formatted()) operaciones" }
+    static func files(_ count: Int) -> String { SpanishCount.files(count) }
+    static func operations(_ count: Int) -> String { SpanishCount.operations(count) }
 }
 
 struct OrganizerCompletion: Identifiable {
@@ -534,7 +534,7 @@ final class OrganizerViewModel: ObservableObject {
                 )
                 completion = OrganizerCompletion(
                     title: "Organización completada",
-                    message: "Se han organizado \(result.moved) archivos. Se omitieron \(result.skipped).",
+                    message: "\(result.moved == 1 ? "Se ha organizado 1 archivo" : "Se han organizado \(result.moved.formatted()) archivos").\(result.skipped == 0 ? "" : result.skipped == 1 ? " Se omitió 1." : " Se omitieron \(result.skipped.formatted()).")",
                     folder: result.baseFolder,
                     moved: result.moved,
                     foldersCreated: result.createdDirectories.count,

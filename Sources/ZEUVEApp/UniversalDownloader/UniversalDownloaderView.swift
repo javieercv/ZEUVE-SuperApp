@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import AppKit
 import UniformTypeIdentifiers
 import UniversalDownloaderModule
@@ -91,7 +92,7 @@ struct UniversalDownloaderView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(model.inputText).font(.caption).lineLimit(3).textSelection(.enabled)
                     Text("El análisis usa Internet. Se conserva la compatibilidad y las protecciones del Descargador; no se garantiza detectar todos los vídeos de cualquier página.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.zeuveSecondary)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(8)
             }
         }
@@ -100,9 +101,9 @@ struct UniversalDownloaderView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Descargador universal").font(.largeTitle.bold())
-            Text("Descarga fotos, vídeos, audio, publicaciones, stories, galerías y contenido multimedia de redes sociales o páginas web.").font(.title3).foregroundStyle(.secondary)
+            Text("Descarga fotos, vídeos, audio, publicaciones, stories, galerías y contenido multimedia de redes sociales o páginas web.").font(.title3).foregroundStyle(.zeuveSecondary)
             Label("Internet solo se utiliza al analizar o descargar", systemImage: "network.badge.shield.half.filled")
-                .font(.callout.weight(.medium)).foregroundStyle(.blue)
+                .font(.callout.weight(.medium)).foregroundStyle(.zeuveBlue)
         }
     }
 
@@ -122,14 +123,15 @@ struct UniversalDownloaderView: View {
                     Spacer()
                     if model.universalPreferences.allowAdultContent {
                         Label("Contenido adulto permitido", systemImage: "18.circle")
-                            .font(.caption).foregroundStyle(.orange)
+                            .font(.caption).foregroundStyle(.zeuveOrange)
                     }
                 }
                 Text(model.selectedPlatform == .instagram
                      ? "Pega un nombre de usuario de Instagram, un perfil o un enlace concreto."
                      : "Pega el enlace concreto del contenido. En Automático también puedes pegar una página web.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.zeuveSecondary)
                 TextEditor(text: $model.inputText)
+                    .accessibilityLabel("Enlaces o páginas")
                     .font(.body.monospaced())
                     .frame(minHeight: 95)
                     .padding(6)
@@ -141,7 +143,7 @@ struct UniversalDownloaderView: View {
                         .buttonStyle(.borderedProminent)
                         .disabled(model.acceptedURLs.isEmpty || model.state.isBusy || model.importingInstagramSession || model.unavailableMessage != nil)
                     Spacer()
-                    Text("También puedes arrastrar enlaces o páginas aquí").font(.caption).foregroundStyle(.secondary)
+                    Text("También puedes arrastrar enlaces o páginas aquí").font(.caption).foregroundStyle(.zeuveSecondary)
                 }
             }.padding(8)
         }
@@ -151,10 +153,10 @@ struct UniversalDownloaderView: View {
         if !model.acceptedURLs.isEmpty || !model.rejected.isEmpty || !model.duplicates.isEmpty {
             GroupBox("Revisión de enlaces") {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("\(model.acceptedURLs.count) enlaces válidos", systemImage: "checkmark.circle").foregroundStyle(.green)
-                    if !model.duplicates.isEmpty { Label("\(model.duplicates.count) duplicados eliminados", systemImage: "doc.on.doc").foregroundStyle(.orange) }
+                    Label("\(SpanishCount.text(model.acceptedURLs.count, "enlace válido", "enlaces válidos"))", systemImage: "checkmark.circle").foregroundStyle(.zeuveGreen)
+                    if !model.duplicates.isEmpty { Label("\(model.duplicates.count) duplicados eliminados", systemImage: "doc.on.doc").foregroundStyle(.zeuveOrange) }
                     ForEach(model.rejected.keys.sorted(), id: \.self) { value in
-                        Label("\(value): \(model.rejected[value] ?? "No compatible")", systemImage: "xmark.circle").foregroundStyle(.red)
+                        Label("\(value): \(model.rejected[value] ?? "No compatible")", systemImage: "xmark.circle").foregroundStyle(.zeuveRed)
                     }
                 }.padding(8)
             }
@@ -168,9 +170,9 @@ struct UniversalDownloaderView: View {
                     ForEach(model.analysisFailures) { failure in
                         VStack(alignment: .leading, spacing: 3) {
                             Label(failure.canonicalID, systemImage: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
-                            Text(failure.userMessage).font(.caption).foregroundStyle(.secondary)
-                            Text("Referencia: \(failure.technicalReference)").font(.caption2).foregroundStyle(.tertiary)
+                                .foregroundStyle(.zeuveOrange)
+                            Text(failure.userMessage).font(.caption).foregroundStyle(.zeuveSecondary)
+                            Text("Referencia: \(failure.technicalReference)").font(.caption2).foregroundStyle(.zeuveTertiary)
                         }
                     }
                 }.padding(8)
@@ -199,50 +201,51 @@ struct UniversalDownloaderView: View {
                             .frame(width: 72, height: 58)
                             .clipped()
                             .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.zeuveSecondary)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(analysis.title).font(.headline)
-                                if let uploader = analysis.uploader { Text(uploader).foregroundStyle(.secondary) }
-                                if let service = analysis.serviceName { Text(service).font(.caption).foregroundStyle(.secondary) }
+                                if let uploader = analysis.uploader { Text(uploader).foregroundStyle(.zeuveSecondary) }
+                                if let service = analysis.serviceName { Text(service).font(.caption).foregroundStyle(.zeuveSecondary) }
                                 HStack(spacing: 6) {
                                     if let platform = analysis.platform { Label(platform.spanishName, systemImage: "network") }
                                     if let kind = analysis.mediaKind { Label(kind.spanishName, systemImage: kind.systemImage) }
                                     if let engine = analysis.engineKind { Text("Motor: \(engine.spanishName)") }
                                 }
-                                .font(.caption2).foregroundStyle(.secondary)
+                                .font(.caption2).foregroundStyle(.zeuveSecondary)
                                 if analysis.downloadSource == .pageDiscovered {
                                     HStack(spacing: 6) {
                                         Label("Descarga original", systemImage: "arrow.down.doc")
                                         ContextualHelpButton(topic: ZEUVEHelpTopics.pageOriginalDownload)
                                     }
                                     .font(.caption)
-                                    .foregroundStyle(.blue)
+                                    .foregroundStyle(.zeuveBlue)
                                 }
                                 if analysis.duplicateCount > 0 {
-                                    Label("\(analysis.duplicateCount) referencias duplicadas omitidas antes de descargar", systemImage: "doc.on.doc")
-                                        .font(.caption).foregroundStyle(.orange)
+                                    Label("\(SpanishCount.text(analysis.duplicateCount, "referencia duplicada omitida", "referencias duplicadas omitidas")) antes de descargar", systemImage: "doc.on.doc")
+                                        .font(.caption).foregroundStyle(.zeuveOrange)
                                 }
                                 if model.isPreviouslyDownloaded(analysis.canonicalID), analysis.kind == .video {
                                     Label("Ya descargado anteriormente", systemImage: "clock.arrow.circlepath")
-                                        .font(.caption).foregroundStyle(.secondary)
+                                        .font(.caption).foregroundStyle(.zeuveSecondary)
                                 }
                                 if model.isPossibleDuplicate(analysis.canonicalID), analysis.kind == .video {
                                     Label("Posible duplicado", systemImage: "exclamationmark.triangle")
-                                        .font(.caption).foregroundStyle(.orange)
+                                        .font(.caption).foregroundStyle(.zeuveOrange)
                                 }
                                 HStack(spacing: 10) {
                                     if let duration = analysis.duration { Text(durationText(duration)) }
                                     if let date = analysis.publicationDate { Text(date.formatted(date: .abbreviated, time: .omitted)) }
-                                    if analysis.kind == .video { Text("\(analysis.formats.count) formatos") }
-                                    if !analysis.subtitles.isEmpty { Text("\(analysis.subtitles.count) pistas de subtítulos") }
-                                }.font(.caption).foregroundStyle(.secondary)
+                                    if analysis.kind == .video { Text("\(SpanishCount.text(analysis.formats.count, "formato", "formatos"))") }
+                                    if !analysis.subtitles.isEmpty { Text("\(SpanishCount.text(analysis.subtitles.count, "pista", "pistas")) de subtítulos") }
+                                }.font(.caption).foregroundStyle(.zeuveSecondary)
                                 if analysis.mediaKind?.mediaClass == .video || analysis.kind == .video {
-                                    Text(analysis.liveStatus.spanishDescription).font(.caption).foregroundStyle(analysis.liveStatus.canDownloadInVersion020 ? Color.secondary : Color.orange)
+                                    Text(analysis.liveStatus.spanishDescription).font(.caption).foregroundStyle(analysis.liveStatus.canDownloadInVersion020 ? Color.zeuveSecondary : Color.zeuveOrange)
                                 }
                             }
                             Spacer()
                             if analysis.kind == .video {
-                                Toggle("Seleccionar", isOn: selectionBinding(analysis: analysis)).toggleStyle(.checkbox).disabled(!analysis.isDownloadable)
+                                Toggle("Seleccionar", isOn: selectionBinding(analysis: analysis)).toggleStyle(.checkbox)
+                                    .accessibilityLabel("Seleccionar \(analysis.title)").disabled(!analysis.isDownloadable)
                             }
                         }
                         if analysis.instagramSessionPresentation == .required {
@@ -255,7 +258,7 @@ struct UniversalDownloaderView: View {
                         }
                         if !analysis.requiresAuthentication, let description = analysis.description,
                            analysis.availability == "unavailable" || analysis.availability == "partial" {
-                            Text(description).font(.callout).foregroundStyle(.orange).textSelection(.enabled)
+                            Text(description).font(.callout).foregroundStyle(.zeuveOrange).textSelection(.enabled)
                         }
                         if analysis.kind == .profile,
                            analysis.platform == .instagram,
@@ -272,10 +275,10 @@ struct UniversalDownloaderView: View {
                                 if model.archiveSearchInProgress { ProgressView().controlSize(.small) }
                                 Spacer()
                                 Text("Búsqueda opcional; no garantiza resultados")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.caption).foregroundStyle(.zeuveSecondary)
                             }
                             if let message = model.archiveSearchMessage {
-                                Text(message).font(.caption).foregroundStyle(.secondary)
+                                Text(message).font(.caption).foregroundStyle(.zeuveSecondary)
                             }
                             if !model.archivedProfilePictures.isEmpty {
                                 archiveCandidates(username: analysis.profileUsername ?? analysis.uploader ?? "instagram")
@@ -298,11 +301,11 @@ struct UniversalDownloaderView: View {
                 .font(.headline)
             Text("El contenido público disponible puede seleccionarse y descargarse normalmente.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             ForEach(sections) { section in
                 Label("\(section.spanishName): requieren una sesión con permiso de acceso", systemImage: "lock")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
         }
         .padding(10)
@@ -317,13 +320,14 @@ struct UniversalDownloaderView: View {
                     : "Sesión de Instagram (opcional)",
                 systemImage: "lock.shield"
             )
-            .font(.headline).foregroundStyle(.orange)
+            .font(.headline).foregroundStyle(.zeuveOrange)
             if let detail = analysis.description, !detail.isEmpty {
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(detail).font(.caption).foregroundStyle(.zeuveSecondary)
             }
             Text("Pega una cabecera Cookie o el contenido de cookies.txt de una sesión autorizada. ZEUVE no solicita tu contraseña ni intenta saltar la privacidad.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(.zeuveSecondary)
             TextEditor(text: $model.instagramSessionText)
+                .accessibilityLabel("Sesión de Instagram")
                 .font(.caption.monospaced())
                 .frame(minHeight: 70)
                 .padding(5)
@@ -349,7 +353,7 @@ struct UniversalDownloaderView: View {
             if let status = model.instagramSessionStatus {
                 HStack {
                     Label(status, systemImage: "checkmark.shield")
-                        .font(.caption).foregroundStyle(.green)
+                        .font(.caption).foregroundStyle(.zeuveGreen)
                     Spacer()
                     Button("Quitar sesión") { model.clearTemporaryInstagramSession() }
                         .buttonStyle(.link)
@@ -364,7 +368,7 @@ struct UniversalDownloaderView: View {
                     .buttonStyle(.borderedProminent)
             }
             Text("La sesión es temporal por defecto. También puedes importarla expresamente desde un navegador. macOS puede pedir permiso para leer sus cookies. Si eliges recordarla, se guarda cifrada en el Llavero y nunca aparece en registros o historial.")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.caption2).foregroundStyle(.zeuveSecondary)
         }
         .padding(10)
         .background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
@@ -381,8 +385,8 @@ struct UniversalDownloaderView: View {
                     .frame(width: 54, height: 54).clipShape(RoundedRectangle(cornerRadius: 7))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(candidate.capturedAt?.formatted(date: .abbreviated, time: .omitted) ?? "Fecha no disponible")
-                        Text(candidate.sourceName).font(.caption).foregroundStyle(.secondary)
-                        Text(candidate.confidence).font(.caption2).foregroundStyle(.secondary)
+                        Text(candidate.sourceName).font(.caption).foregroundStyle(.zeuveSecondary)
+                        Text(candidate.confidence).font(.caption2).foregroundStyle(.zeuveSecondary)
                     }
                     Spacer()
                     Button("Añadir") { model.addArchivedProfilePicture(candidate, username: username) }
@@ -419,7 +423,7 @@ struct UniversalDownloaderView: View {
                 )
                 Text("La procedencia está desactivada por defecto. Se guarda la URL limpia de la página, nunca la URL temporal del vídeo, cookies, tokens ni cabeceras privadas.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
             .padding(8)
         }
@@ -442,7 +446,7 @@ struct UniversalDownloaderView: View {
                     }
                     Text("Se eliminarán los identificadores técnicos. Si varios vídeos comparten título, se nombrarán (1), (2), (3)… incluyendo el primero.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 } else {
                     HelpPickerRow(
                         "Nombre de archivo",
@@ -459,7 +463,7 @@ struct UniversalDownloaderView: View {
                     if model.hasPageDiscoveredSelection {
                         Text("Esta opción solo afecta a los enlaces directos. Los vídeos encontrados en páginas usan nombres limpios y numeración automática.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.zeuveSecondary)
                     }
                 }
                 HelpPickerRow(
@@ -484,22 +488,22 @@ struct UniversalDownloaderView: View {
         GroupBox("Resumen") {
             HStack {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("\(model.selectedDownloadItems().count) elementos seleccionados").font(.headline)
+                    Text(SpanishCount.text(model.selectedDownloadItems().count, "elemento seleccionado", "elementos seleccionados")).font(.headline)
                     if let estimate = estimatedSelectedBytes {
                         Text("Tamaño estimado: " + ByteCountFormatter.string(fromByteCount: estimate, countStyle: .file))
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(.zeuveSecondary)
                     } else {
                         Text("El tamaño total no está disponible para todos los elementos.")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(.zeuveSecondary)
                     }
-                    Text(model.formatExplanation).font(.caption).foregroundStyle(.secondary)
+                    Text(model.formatExplanation).font(.caption).foregroundStyle(.zeuveSecondary)
                     if let preview = model.expectedFilenamePreview() {
-                        Text("Nombre previsto: " + preview).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        Text("Nombre previsto: " + preview).font(.caption).foregroundStyle(.zeuveSecondary).lineLimit(2)
                     }
                     if model.hasDirectSelection && (model.settings.metadata.saveThumbnail || model.settings.metadata.saveDescription || model.settings.metadata.saveInfoJSON || !model.settings.subtitles.languages.isEmpty) {
-                        Text("La operación también puede crear archivos auxiliares seleccionados.").font(.caption).foregroundStyle(.secondary)
+                        Text("La operación también puede crear archivos auxiliares seleccionados.").font(.caption).foregroundStyle(.zeuveSecondary)
                     }
-                    Text(model.outputFolder?.path(percentEncoded: false) ?? "Selecciona una carpeta de salida").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(model.outputFolder?.path(percentEncoded: false) ?? "Selecciona una carpeta de salida").font(.caption).foregroundStyle(.zeuveSecondary).lineLimit(1)
                 }
                 Spacer()
                 Button("Descargar", systemImage: "arrow.down.circle.fill") {
@@ -517,12 +521,15 @@ struct UniversalDownloaderView: View {
             VStack(spacing: 14) {
                 if let fraction = model.progress?.fraction { ProgressView(value: fraction) } else { ProgressView() }
                 Text(progressTitle).font(.headline)
-                if let current = model.progress?.currentItem { Text(current).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
+                if let progress = model.progress, model.state == .downloading, progress.itemTotal > 1 {
+                    Text("Elemento \(progress.itemIndex) de \(progress.itemTotal)").font(.caption).foregroundStyle(.zeuveSecondary)
+                }
+                if let current = model.progress?.currentItem { Text(current).font(.caption).foregroundStyle(.zeuveSecondary).lineLimit(2) }
                 if let progress = model.progress {
                     HStack(spacing: 14) {
                         if let speed = progress.speedBytesPerSecond { Text(ByteCountFormatter.string(fromByteCount: Int64(speed), countStyle: .file) + "/s") }
                         if let eta = progress.estimatedSecondsRemaining { Text("Quedan aprox. \(Int(eta)) s") }
-                    }.font(.caption).foregroundStyle(.secondary)
+                    }.font(.caption).foregroundStyle(.zeuveSecondary)
                 }
                 Button("Cancelar", role: .destructive) { model.cancel() }.disabled(model.state == .cancelling)
             }
@@ -534,7 +541,11 @@ struct UniversalDownloaderView: View {
     private var progressTitle: String {
         switch model.state {
         case .analysing: return "Analizando enlaces"
-        case .downloading: return "Descargando"
+        case .downloading:
+            guard let progress = model.progress else { return "Descargando" }
+            let phase = progress.phase.spanishName
+            guard let fraction = progress.fraction else { return phase }
+            return "\(phase) · \(fraction.formatted(.percent.precision(.fractionLength(0)).locale(Locale(identifier: "es_ES"))))"
         case .cancelling: return "Cancelando de forma segura"
         default: return "Procesando"
         }

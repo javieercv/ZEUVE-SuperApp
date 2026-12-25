@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import UniformTypeIdentifiers
 import OrganizerModule
 
@@ -50,7 +51,7 @@ struct OrganizerView: View {
             isPresented: $confirmExecution,
             titleVisibility: .visible
         ) {
-            Button("Organizar \(model.selectedCount) archivos") { model.execute() }
+            Button("Organizar \(SpanishCount.files(model.selectedCount))") { model.execute() }
             Button("Cancelar", role: .cancel) { }
         } message: {
             Text("Los archivos se moverán según la vista previa. No se sobrescribirá ningún archivo existente y la operación podrá deshacerse desde el historial mientras los resultados no hayan cambiado.")
@@ -63,10 +64,10 @@ struct OrganizerView: View {
                 .font(.largeTitle.bold())
             Text("Revisa exactamente qué ocurrirá antes de mover ningún archivo.")
                 .font(.title3)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             Label("Los originales no se eliminan ni se sobrescriben", systemImage: "lock.shield")
                 .font(.callout.weight(.medium))
-                .foregroundStyle(.green)
+                .foregroundStyle(.zeuveGreen)
         }
     }
 
@@ -82,7 +83,7 @@ struct OrganizerView: View {
                             .font(.headline)
                         Text(model.folderURL?.path ?? "También puedes arrastrarla a esta zona")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.zeuveSecondary)
                             .lineLimit(2)
                     }
                     Spacer()
@@ -95,7 +96,7 @@ struct OrganizerView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Carpetas recientes")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.zeuveSecondary)
                         FlowLayout(spacing: 8) {
                             ForEach(model.recentFolders, id: \.path) { folder in
                                 Button {
@@ -133,7 +134,7 @@ struct OrganizerView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     HelpLabel("Nivel", topic: ZEUVEHelpTopics.organizationLevel)
-                    Picker("", selection: $model.options.organizationLevel) {
+                    Picker("Nivel", selection: $model.options.organizationLevel) {
                         ForEach(OrganizationLevel.allCases, id: \.self) { level in
                             Text(level.displayName).tag(level)
                         }
@@ -159,7 +160,7 @@ struct OrganizerView: View {
                         HelpToggleRow("Incluir archivos y carpetas ocultos", topic: ZEUVEHelpTopics.hiddenFiles, isOn: $model.options.includeHidden)
                         Text("Los enlaces simbólicos y los paquetes de macOS nunca se recorren.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.zeuveSecondary)
                     }
                     .padding(.top, 8)
                 }
@@ -201,7 +202,7 @@ struct OrganizerView: View {
                 if let current = model.progress?.currentItem {
                     Text(current)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                         .lineLimit(1)
                         .frame(maxWidth: 320)
                 }
@@ -226,12 +227,12 @@ struct OrganizerCompletionView: View {
         VStack(spacing: 20) {
             Image(systemName: completion.issues.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .font(.system(size: 52))
-                .foregroundStyle(completion.issues.isEmpty ? .green : .orange)
+                .foregroundStyle(completion.issues.isEmpty ? Color.zeuveGreen : Color.zeuveOrange)
                 .accessibilityHidden(true)
             VStack(spacing: 6) {
                 Text(completion.title).font(.title2.bold())
                 Text(completion.message)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
                     .multilineTextAlignment(.center)
             }
             if completion.moved != nil || completion.foldersCreated != nil || completion.renamed != nil {
@@ -246,7 +247,7 @@ struct OrganizerCompletionView: View {
                     List(completion.issues) { issue in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(issue.name)
-                            Text(issue.reason).font(.caption).foregroundStyle(.secondary)
+                            Text(issue.reason).font(.caption).foregroundStyle(.zeuveSecondary)
                         }.accessibilityElement(children: .combine)
                     }
                     .frame(height: 200)
@@ -276,7 +277,7 @@ private struct CompletionMetric: View {
     var body: some View {
         VStack(spacing: 3) {
             Text("\(value)").font(.title2.bold())
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.caption).foregroundStyle(.zeuveSecondary)
         }
         .frame(maxWidth: .infinity)
         .padding(12)

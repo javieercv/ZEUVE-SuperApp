@@ -135,7 +135,7 @@ final class MultimediaBatchViewModel: ObservableObject {
         currentIndex = nil
         currentFraction = nil
         runSummary = nil
-        warningMessage = rejected.isEmpty ? nil : "Se omitieron \(rejected.count) elementos que no eran archivos regulares o no podían leerse."
+        warningMessage = rejected.isEmpty ? nil : "Sin añadir: \(SpanishCount.elements(rejected.count)), por no ser archivos normales o no poder leerse."
         errorMessage = nil
     }
 
@@ -184,7 +184,7 @@ final class MultimediaBatchViewModel: ObservableObject {
                 guard !Task.isCancelled else { return }
                 self.append(urls: result.files.map(\.url))
                 let ignored = result.ignoredSymlinks + result.ignoredHidden + result.ignoredByFilter + result.unreadable
-                if ignored > 0 { self.warningMessage = "Carpeta añadida: \(result.files.count) archivos; \(ignored) elementos omitidos por filtros o seguridad." }
+                if ignored > 0 { self.warningMessage = "Carpeta añadida: \(SpanishCount.files(result.files.count)); \(SpanishCount.text(ignored, "elemento omitido", "elementos omitidos")) por filtros o seguridad." }
             } catch is CancellationError { } catch { self.errorMessage = error.localizedDescription }
         }
     }
@@ -219,7 +219,7 @@ final class MultimediaBatchViewModel: ObservableObject {
                 if self.folderOptions.incompatiblePolicy == .skip {
                     let omitted = prepared.filter { $0.classification == .incompatible }.count
                     self.preflightItems = prepared.filter { $0.classification != .incompatible }
-                    if omitted > 0 { self.warningMessage = "Preflight: se omitieron \(omitted) archivos incompatibles según la política configurada." }
+                    if omitted > 0 { self.warningMessage = "Comprobación previa: \(SpanishCount.text(omitted, "archivo incompatible omitido", "archivos incompatibles omitidos")) según la política configurada." }
                 } else {
                     self.preflightItems = prepared
                 }
@@ -258,7 +258,7 @@ final class MultimediaBatchViewModel: ObservableObject {
                         self.structuralCompleted += 1
                     } catch MultimediaInspectorError.cancelled { return } catch is CancellationError { return } catch { self.structuralFailed += 1 }
                 }
-                if self.structuralFailed > 0 { self.warningMessage = "Edición por lotes finalizada: \(self.structuralCompleted) correctos y \(self.structuralFailed) fallidos. Los originales permanecen intactos." }
+                if self.structuralFailed > 0 { self.warningMessage = "Edición por lotes finalizada: \(SpanishCount.correct(self.structuralCompleted)) y \(SpanishCount.failed(self.structuralFailed)). Los originales permanecen intactos." }
             } catch { self.errorMessage = error.localizedDescription }
         }
     }

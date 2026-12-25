@@ -3,6 +3,7 @@ import AppKit
 import ZEUVECore
 
 struct ShortcutRecorderView: View {
+    let name: String
     let shortcut: KeyboardShortcutDescriptor?
     let onChange: (KeyboardShortcutDescriptor?) -> Void
     @State private var isRecording = false
@@ -14,8 +15,9 @@ struct ShortcutRecorderView: View {
                 isRecording ? stopRecording() : startRecording()
             }
             .frame(minWidth: 150)
-            if shortcut != nil { Button("Quitar") { onChange(nil) }.buttonStyle(.borderless) }
-            if isRecording { Button("Cancelar") { stopRecording() }.buttonStyle(.borderless) }
+            .accessibilityLabel(isRecording ? "Pulsa el nuevo atajo de \(name)" : "Atajo de \(name): \(shortcut?.displayName ?? "sin atajo")")
+            if shortcut != nil { Button("Quitar") { onChange(nil) }.buttonStyle(.borderless).fixedSize().accessibilityLabel("Quitar el atajo de \(name)") }
+            if isRecording { Button("Cancelar") { stopRecording() }.buttonStyle(.borderless).fixedSize() }
         }
         .onDisappear { stopRecording() }
     }

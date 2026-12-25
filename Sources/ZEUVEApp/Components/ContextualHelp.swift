@@ -22,7 +22,7 @@ struct ContextualHelpButton: View {
         } label: {
             Image(systemName: "info.circle")
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
         }
         .buttonStyle(.plain)
         .help("Más información sobre \(topic.title)")
@@ -37,7 +37,7 @@ struct ContextualHelpButton: View {
                     Divider()
                     Label(recommendation, systemImage: "lightbulb")
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -89,7 +89,7 @@ struct HelpPickerRow<Selection: Hashable, Content: View>: View {
         HStack(spacing: 12) {
             HelpLabel(title, topic: topic)
             Spacer(minLength: 12)
-            Picker("", selection: $selection, content: content)
+            Picker(title, selection: $selection, content: content)
                 .labelsHidden()
                 .frame(maxWidth: 360)
         }

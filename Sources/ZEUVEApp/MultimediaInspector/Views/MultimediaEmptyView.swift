@@ -8,11 +8,11 @@ struct MultimediaEmptyView: View {
         VStack(spacing: 18) {
             Image(systemName: "waveform.path.ecg")
                 .font(.system(size: 44))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             Text("Arrastra uno o varios archivos de audio o vídeo aquí")
                 .font(.title3.weight(.semibold))
             Text("Un archivo abre el Inspector normal; varios preparan un lote. La inspección comienza siempre en modo de solo lectura.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 620)
             HStack(spacing: 10) {

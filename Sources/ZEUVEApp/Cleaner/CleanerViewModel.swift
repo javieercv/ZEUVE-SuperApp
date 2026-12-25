@@ -295,8 +295,8 @@ final class CleanerViewModel: ObservableObject {
             let summary = output.summary
             let missed = summary.skippedCount + summary.failedCount
             resultMessage = summary.unprocessedCount > 0
-                ? "Restauración detenida: \(summary.restoredCount) restaurados, \(summary.unprocessedCount) sin procesar. Pulsa Deshacer para continuar."
-                : "\(summary.restoredCount) elementos restaurados; \(missed) no se pudieron restaurar."
+                ? "Restauración detenida: \(SpanishCount.text(summary.restoredCount, "restaurado", "restaurados")), \(summary.unprocessedCount) sin procesar. Pulsa Deshacer para continuar."
+                : "\(SpanishCount.text(summary.restoredCount, "elemento restaurado", "elementos restaurados")); sin restaurar: \(missed)."
             if summary.unprocessedCount > 0, missed > 0 { resultMessage = "\(resultMessage ?? "") \(missed) no se pudieron restaurar." }
             if let warning = output.historyWarning { resultMessage = "\(resultMessage ?? "") \(warning)" }
             executionSummary = nil

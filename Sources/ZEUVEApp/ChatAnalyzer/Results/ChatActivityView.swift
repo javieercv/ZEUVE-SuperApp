@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import Charts
 import ChatAnalyzerModule
 
@@ -28,7 +29,7 @@ struct ChatActivityView: View {
                     )
                     Spacer()
                     HelpLabel("Granularidad", topic: ZEUVEHelpTopics.chatGranularity)
-                    Picker("", selection: $model.granularity) {
+                    Picker("Granularidad", selection: $model.granularity) {
                         ForEach(TimeGranularity.allCases) { Text($0.displayName).tag($0) }
                     }
                     .labelsHidden()
@@ -44,7 +45,7 @@ struct ChatActivityView: View {
                         }
                         if let hoveredDate {
                             RuleMark(x: .value("Fecha seleccionada", hoveredDate))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                             ForEach(activityPoints(at: hoveredDate)) { point in
                                 PointMark(x: .value("Fecha", point.date), y: .value("Mensajes", point.count))
@@ -78,7 +79,7 @@ struct ChatActivityView: View {
                         }
                         if let hoveredHour {
                             RuleMark(x: .value("Hora seleccionada", hoveredHour))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         }
                     }
@@ -106,7 +107,7 @@ struct ChatActivityView: View {
                         }
                         if let hoveredWeekday {
                             RuleMark(x: .value("Día seleccionado", weekdayName(hoveredWeekday + 1)))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         }
                     }
@@ -215,7 +216,7 @@ struct HeatmapView: View {
                                             }
                                     }
                                 }
-                                .help("\(weekdayName(day)), \(hour):00: \(cell.count) mensajes")
+                                .help("\(weekdayName(day)), \(hour):00: \(SpanishCount.text(cell.count, "mensaje", "mensajes"))")
                         }
                     }
                 }
@@ -228,7 +229,7 @@ struct HeatmapView: View {
                     Text("23 h")
                 }
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             }
             .padding(8)
             .coordinateSpace(name: coordinateSpaceName)

@@ -17,7 +17,7 @@ struct OrganizerPlanView: View {
                 Text("Movimientos")
                     .font(.title2.bold())
                 Text("\(model.selectedCount) de \(plan.operations.count) seleccionados")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
                 Spacer()
                 Button("Todos") { model.selectAll() }
                 Button("Ninguno") { model.selectNone() }
@@ -31,7 +31,7 @@ struct OrganizerPlanView: View {
                         : "No se han podido leer \(unreadable.count) carpetas. El resto puede organizarse con normalidad; están en «Elementos omitidos».",
                     systemImage: "exclamationmark.triangle"
                 )
-                .foregroundStyle(.orange)
+                .foregroundStyle(.zeuveOrange)
                 .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -110,7 +110,7 @@ struct OrganizerPlanView: View {
                                     Spacer()
                                     Text("\(categoryIDs.count)")
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.zeuveSecondary)
                                 }
                             }
                             FlowLayout(spacing: 7) {
@@ -145,34 +145,33 @@ struct OrganizerPlanView: View {
 
     private func operationRow(_ operation: OrganizerMoveOperation) -> some View {
         HStack(spacing: 12) {
-            Toggle("", isOn: Binding(
+            Toggle("Seleccionar \(operation.source.lastPathComponent)", isOn: Binding(
                 get: { model.selectedIDs.contains(operation.id) },
                 set: { model.setSelected([operation.id], selected: $0) }
             ))
             .labelsHidden()
-            .accessibilityLabel("Seleccionar \(operation.source.lastPathComponent)")
             Image(systemName: icon(for: operation.category))
                 .frame(width: 26)
-                .foregroundStyle(operation.conflict ? Color.orange : Color.accentColor)
+                .foregroundStyle(operation.conflict ? Color.zeuveOrange : Color.accentColor)
             VStack(alignment: .leading, spacing: 3) {
                 Text(operation.source.lastPathComponent)
                     .font(.body.weight(.medium))
                     .lineLimit(1)
                 Text(relativeDestination(operation.destination))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
                     .lineLimit(1)
             }
             Spacer()
             if operation.conflict {
                 Label("Renombrado", systemImage: "arrow.triangle.2.circlepath")
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(.zeuveOrange)
                     .lineLimit(1)
             }
             Text(operation.formatFolder)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
         }
         .lineLimit(1)
         .padding(.horizontal, 12)
@@ -182,12 +181,12 @@ struct OrganizerPlanView: View {
     private func ignoredRow(_ item: OrganizerIgnoredItem) -> some View {
         HStack {
             Image(systemName: "minus.circle")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             Text(item.url.lastPathComponent)
             Spacer()
             Text(item.reason)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
         }
         .lineLimit(1)
     }
@@ -228,7 +227,7 @@ private struct SummaryTile: View {
                 .foregroundStyle(Color.accentColor)
             VStack(alignment: .leading, spacing: 1) {
                 Text(value).font(.title3.bold())
-                Text(title).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.caption).foregroundStyle(.zeuveSecondary)
             }
             Spacer()
         }

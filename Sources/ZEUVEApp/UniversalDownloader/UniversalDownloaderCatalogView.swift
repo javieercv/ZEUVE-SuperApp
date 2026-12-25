@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import ZEUVECore
 import UniversalDownloaderModule
 
 struct UniversalDownloaderCatalogView: View {
@@ -20,11 +21,11 @@ struct UniversalDownloaderCatalogView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("\(visibleEntries.count) elementos visibles")
+                Text(SpanishCount.text(visibleEntries.count, "elemento visible", "elementos visibles"))
                     .font(.subheadline.weight(.semibold))
                 if visibleEntries.count != analysis.playlistEntries.count {
                     Text("de \(analysis.playlistEntries.count)")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.zeuveSecondary)
                 }
                 Spacer()
                 Button("Seleccionar visibles") { model.selectAll(in: analysis) }
@@ -73,7 +74,7 @@ struct UniversalDownloaderCatalogView: View {
 
     private func listRow(_ entry: DownloadCatalogItem) -> some View {
         HStack {
-            Toggle("", isOn: selectionBinding(entry))
+            Toggle("Seleccionar \(entry.title)", isOn: selectionBinding(entry))
                 .labelsHidden().toggleStyle(.checkbox).disabled(!entry.isAvailable)
             Text(entry.playlistIndex.map(String.init) ?? "–")
                 .font(.caption.monospacedDigit()).frame(width: 38, alignment: .trailing)
@@ -81,12 +82,12 @@ struct UniversalDownloaderCatalogView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title).lineLimit(1)
                 Label((entry.mediaKind ?? .unknown).spanishName, systemImage: (entry.mediaKind ?? .unknown).systemImage)
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.caption2).foregroundStyle(.zeuveSecondary)
             }
             Spacer()
-            if let duration = entry.duration { Text(durationText(duration)).font(.caption).foregroundStyle(.secondary) }
+            if let duration = entry.duration { Text(durationText(duration)).font(.caption).foregroundStyle(.zeuveSecondary) }
             statusLabels(entry)
-            if let service = entry.serviceName { Text(service).font(.caption2).foregroundStyle(.secondary) }
+            if let service = entry.serviceName { Text(service).font(.caption2).foregroundStyle(.zeuveSecondary) }
         }
         .padding(.vertical, 6)
     }
@@ -99,7 +100,7 @@ struct UniversalDownloaderCatalogView: View {
                     width: CGFloat(max(120, model.universalPreferences.thumbnailSize)),
                     height: CGFloat(max(100, model.universalPreferences.thumbnailSize))
                 )
-                Toggle("Seleccionar", isOn: selectionBinding(entry))
+                Toggle("Seleccionar \(entry.title)", isOn: selectionBinding(entry))
                     .labelsHidden().toggleStyle(.checkbox)
                     .padding(7)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
@@ -108,7 +109,7 @@ struct UniversalDownloaderCatalogView: View {
             }
             Text(entry.title).font(.subheadline.weight(.medium)).lineLimit(2)
             Label((entry.mediaKind ?? .unknown).spanishName, systemImage: (entry.mediaKind ?? .unknown).systemImage)
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(.zeuveSecondary)
             HStack(spacing: 6) {
                 if let duration = entry.duration { Text(durationText(duration)) }
                 statusLabels(entry)
@@ -141,19 +142,19 @@ struct UniversalDownloaderCatalogView: View {
 
     private func placeholder(_ entry: DownloadCatalogItem) -> some View {
         Image(systemName: (entry.mediaKind ?? .unknown).systemImage)
-            .resizable().scaledToFit().padding(12).foregroundStyle(.secondary)
+            .resizable().scaledToFit().padding(12).foregroundStyle(.zeuveSecondary)
     }
 
     @ViewBuilder
     private func statusLabels(_ entry: DownloadCatalogItem) -> some View {
         if model.isPreviouslyDownloaded(entry.canonicalID) {
-            Text("Ya descargado").foregroundStyle(.secondary)
+            Text("Ya descargado").foregroundStyle(.zeuveSecondary)
         }
         if model.isPossibleDuplicate(entry.canonicalID) {
-            Text("Posible duplicado").foregroundStyle(.orange)
+            Text("Posible duplicado").foregroundStyle(.zeuveOrange)
         }
         if !entry.isAvailable {
-            Text("No disponible").foregroundStyle(.orange)
+            Text("No disponible").foregroundStyle(.zeuveOrange)
         }
     }
 

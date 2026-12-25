@@ -6,6 +6,15 @@ public enum DownloadItemResultStatus: String, Codable, Sendable, Equatable {
     case skipped
     case failed
     case cancelled
+
+    public var spanishName: String {
+        switch self {
+        case .completed: return "Completado"
+        case .skipped: return "Omitido"
+        case .failed: return "Fallido"
+        case .cancelled: return "Cancelado"
+        }
+    }
 }
 
 public struct UniversalDownloadItemResult: Codable, Sendable, Equatable, Identifiable {

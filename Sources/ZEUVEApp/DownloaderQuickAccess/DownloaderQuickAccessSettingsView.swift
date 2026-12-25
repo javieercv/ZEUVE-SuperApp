@@ -24,18 +24,18 @@ struct DownloaderQuickAccessSettingsView: View {
             ))
             if preferences.loginStatus == .requiresApproval {
                 Label("Pendiente de autorización en Ajustes del Sistema", systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(.zeuveOrange)
                 Button("Abrir ítems de inicio") { SMAppService.openSystemSettingsLoginItems() }
             } else {
                 LabeledContent("Inicio de sesión efectivo", value: loginStatusText)
             }
             if let error = preferences.errorMessage {
-                Text(error).font(.callout).foregroundStyle(.orange)
+                Text(error).font(.callout).foregroundStyle(.zeuveOrange)
             }
         } header: {
             Text("Acceso rápido al Descargador")
         } footer: {
-            Text("El icono permite analizar y descargar sin abrir la ventana principal. Cerrar las ventanas mantiene ZEUVE disponible; Salir de ZEUVE detiene la aplicación y sus operaciones. El inicio con macOS es opcional y no se activa automáticamente.")
+            Text("El icono permite analizar y descargar sin abrir la ventana principal. Cerrar las ventanas mantiene ZEUVE disponible; Salir de ZEUVE detiene la aplicación y sus operaciones. El inicio con macOS es opcional y no se activa automáticamente.").foregroundStyle(.zeuveSecondary)
         }
         .onAppear { preferences.refreshLoginStatus() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

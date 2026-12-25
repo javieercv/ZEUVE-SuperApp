@@ -1,4 +1,4 @@
-# Descargador universal 0.7.11 — ZEUVE 0.22.7.0
+# Descargador universal 0.7.12 — ZEUVE 0.23.0.0
 
 ## Identidad
 
@@ -10,6 +10,10 @@
 ## Acceso desde la barra de menús
 
 El icono de ZEUVE permite analizar la pestaña activa de un navegador compatible y seleccionar/configurar la descarga desde una ventana rápida ampliable. Comparte el catálogo, las opciones y la operación con la ventana principal. No instala una extensión ni amplía la detección de vídeos respecto a los motores actuales. [Uso, navegadores, permisos y límites](DOWNLOADER_QUICK_ACCESS.md).
+
+## Progreso y nombre de los archivos
+
+La descarga muestra fase y porcentaje cuando el servidor informa del tamaño. El nombre previsto reproduce las reglas del motor (`DownloadExpectedFilename`, que debe mantenerse alineado con `YTDLPDownloadCommandBuilder.outputTemplate`). Puede variar si ya existe un archivo igual, si el servicio cambia el título entre el análisis y la descarga o si falta la fecha o el canal. El resultado enumera los archivos guardados.
 
 ## Errores, espacio y cancelación
 

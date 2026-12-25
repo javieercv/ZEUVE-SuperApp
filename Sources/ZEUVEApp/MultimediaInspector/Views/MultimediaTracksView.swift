@@ -76,7 +76,7 @@ struct MultimediaTracksView: View {
                 if model.isCompletingComparisonAnalysis {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text(comparisonProgressLabel).font(.caption).foregroundStyle(.secondary)
+                        Text(comparisonProgressLabel).font(.caption).foregroundStyle(.zeuveSecondary)
                     }
                 }
 
@@ -84,7 +84,7 @@ struct MultimediaTracksView: View {
 
                 Text("A/B conserva el mismo instante y el estado de reproducción. La pista seleccionada para el espectrograma no cambia al alternar A/B.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
             .padding(.top, 4)
         } label: {
@@ -124,7 +124,7 @@ struct MultimediaTracksView: View {
         let b = model.comparisonMetrics(for: .b)
         return Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 6) {
             GridRow {
-                Text("Dato").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Dato").font(.caption.weight(.semibold)).foregroundStyle(.zeuveSecondary)
                 Text("A").font(.caption.weight(.semibold))
                 Text("B").font(.caption.weight(.semibold))
             }
@@ -148,7 +148,7 @@ struct MultimediaTracksView: View {
     private func comparisonRow(_ title: String, a: String?, b: String?, topic: ContextualHelpTopic? = nil) -> some View {
         GridRow {
             HStack(spacing: 4) {
-                Text(title).foregroundStyle(.secondary)
+                Text(title).foregroundStyle(.zeuveSecondary)
                 if let topic { ContextualHelpButton(topic: topic) }
             }
             Text(a ?? "n/d")
@@ -181,7 +181,7 @@ struct MultimediaTracksView: View {
         GroupBox {
             VStack(spacing: 10) {
                 if tracks.isEmpty {
-                    Text("Sin pistas").foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Sin pistas").foregroundStyle(.zeuveSecondary).frame(maxWidth: .infinity, alignment: .leading)
                 }
 
                 ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
@@ -206,7 +206,7 @@ struct MultimediaTracksView: View {
                             systemImage: "square.and.arrow.down"
                         )
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -226,11 +226,11 @@ struct MultimediaTracksView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Image(systemName: "line.3.horizontal")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.zeuveTertiary)
                         .help("Arrastra para reordenar")
                     VStack(alignment: .leading, spacing: 2) {
                         Text(track.codec.uppercased()).font(.headline)
-                        if let detail = technicalTrackDetail(track), !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary) }
+                        if let detail = technicalTrackDetail(track), !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.zeuveSecondary) }
                     }
                     Spacer()
                     if track.kind == .video { videoPreviewButton(track) }
@@ -299,7 +299,7 @@ struct MultimediaTracksView: View {
                         Text([
                             track.codec.uppercased(), technicalTrackDetail(track), track.title.isEmpty ? nil : track.title,
                             track.isDefault ? "Default" : nil, track.isForced ? "Forced" : nil,
-                        ].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(.secondary)
+                        ].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(.zeuveSecondary)
                     }
                     Spacer()
                     if track.kind == .video { videoPreviewButton(track) }
@@ -411,58 +411,58 @@ struct MultimediaTracksView: View {
         if model.isSignalAnalysisActive(for: track) {
             HStack(spacing: 8) {
                 ProgressView(value: model.signalAnalysisProgress).frame(maxWidth: 180)
-                Text("Analizando señal…").font(.caption).foregroundStyle(.secondary)
+                Text("Analizando señal…").font(.caption).foregroundStyle(.zeuveSecondary)
             }
         } else if let result = model.signalAnalysisResult(for: track) {
             HStack(spacing: 5) {
-                Text(signalAnalysisLine(result)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(signalAnalysisLine(result)).font(.caption.monospacedDigit()).foregroundStyle(.zeuveSecondary)
                 ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaSignalAnalysis)
             }
         }
         if model.isLoudnessAnalysisActive(for: track) {
             HStack(spacing: 8) {
                 ProgressView(value: model.loudnessProgress).frame(maxWidth: 180)
-                Text("Analizando sonoridad…").font(.caption).foregroundStyle(.secondary)
+                Text("Analizando sonoridad…").font(.caption).foregroundStyle(.zeuveSecondary)
             }
         } else if let result = model.loudnessResult(for: track) {
             HStack(spacing: 5) {
-                Text(loudnessLine(result)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(loudnessLine(result)).font(.caption.monospacedDigit()).foregroundStyle(.zeuveSecondary)
                 ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaLoudness)
             }
         }
         if model.isAdvancedAudioAnalysisActive(for: track) {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Analizando indicios y anomalías espectrales…").font(.caption).foregroundStyle(.secondary)
+                Text("Analizando indicios y anomalías espectrales…").font(.caption).foregroundStyle(.zeuveSecondary)
                 ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaAdvancedAudioAnalysis)
             }
         } else if let result = model.advancedAudioResult(for: track) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Text("\(result.indication.displayName) · confianza descriptiva \(Int(result.confidence * 100)) %")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.caption.monospacedDigit()).foregroundStyle(.zeuveSecondary)
                     ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaAdvancedAudioAnalysis)
                 }
                 if let rolloff = result.spectralRolloffHz {
                     Text("Rolloff 99,5 %: \(Int(rolloff.rounded())) Hz")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(.zeuveSecondary)
                 }
                 if let bandwidth = result.effectiveBandwidthHz {
                     Text("Banda efectiva: \(Int(bandwidth.rounded())) Hz")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(.zeuveSecondary)
                 }
                 if let cutoff = result.persistentCutoffCandidateHz {
                     Text("Caída persistente candidata: \(Int(cutoff.rounded())) Hz")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(.zeuveSecondary)
                 }
                 ForEach(result.evidence.prefix(3)) { evidence in
-                    Text("• \(evidence.title): \(evidence.detail)").font(.caption2).foregroundStyle(.secondary)
+                    Text("• \(evidence.title): \(evidence.detail)").font(.caption2).foregroundStyle(.zeuveSecondary)
                 }
                 if result.totalAnomalyCount > 0 {
                     Text(result.anomaliesWereTruncated
                          ? "\(result.anomalies.count) eventos representativos de \(result.totalAnomalyCount); límite de visualización alcanzado."
                          : "\(result.totalAnomalyCount) anomalías temporales señaladas en la timeline.")
-                        .font(.caption2).foregroundStyle(.secondary)
+                        .font(.caption2).foregroundStyle(.zeuveSecondary)
                 }
             }
         }
@@ -473,7 +473,7 @@ struct MultimediaTracksView: View {
             ].compactMap { $0 }
             if !values.isEmpty {
                 HStack(spacing: 5) {
-                    Text(values.joined(separator: " · ")).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(values.joined(separator: " · ")).font(.caption.monospacedDigit()).foregroundStyle(.zeuveSecondary)
                     ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaAudioTiming)
                 }
             }

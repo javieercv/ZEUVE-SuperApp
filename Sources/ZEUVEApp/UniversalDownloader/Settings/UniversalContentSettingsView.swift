@@ -22,15 +22,16 @@ struct UniversalContentSettingsView: View {
                     }
                 ))
                 Text("Está desactivado por defecto. Cuando está desactivado, ZEUVE bloquea el análisis antes de cargar miniaturas o contenido de dominios identificados como adultos.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.zeuveSecondary)
             } header: {
                 Text("Contenido adulto")
             } footer: {
-                Text("La detección combina dominios conocidos, la plataforma elegida y la clasificación de los extractores. Ningún clasificador puede reconocer de forma perfecta todas las páginas genéricas.")
+                Text("La detección combina dominios conocidos, la plataforma elegida y la clasificación de los extractores. Ningún clasificador puede reconocer de forma perfecta todas las páginas genéricas.").foregroundStyle(.zeuveSecondary)
             }
 
             Section("Dominios adicionales") {
                 TextEditor(text: $customDomainsText)
+                    .accessibilityLabel("Dominios personalizados")
                     .font(.body.monospaced())
                     .frame(minHeight: 100)
                 Button("Guardar dominios") {
@@ -41,7 +42,7 @@ struct UniversalContentSettingsView: View {
                     model.persistUniversalPreferences()
                 }
                 Text("Un dominio por línea. Se usa para bloquear páginas no incluidas todavía en la lista local.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.zeuveSecondary)
             }
 
             Section("Sesión de Instagram") {
@@ -49,7 +50,7 @@ struct UniversalContentSettingsView: View {
                     .onChange(of: model.rememberInstagramSession) { _, _ in model.persistUniversalPreferences() }
                 Button("Eliminar sesión recordada", role: .destructive) { model.clearRememberedInstagramSession() }
                 Text("Las sesiones temporales se eliminan al terminar. ZEUVE nunca pide la contraseña de Instagram ni guarda cookies en registros, historial o presets.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.zeuveSecondary)
             }
         }
         .formStyle(.grouped)

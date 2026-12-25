@@ -38,17 +38,17 @@ struct ChatAnalyzerResultsView: View {
             }
             .popover(isPresented: $showFilters, arrowEdge: .bottom) { ChatFilterPanel(model: model).frame(width: 430, height: 560) }
             Text("\(model.filteredMessageCount.formatted(.number.locale(Locale(identifier: "es_ES")))) de \(model.messageCount.formatted(.number.locale(Locale(identifier: "es_ES")))) mensajes")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.zeuveSecondary)
             if model.isUpdatingStatistics {
                 ProgressView().controlSize(.small)
                 Text("Actualizando estadísticas…")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             } else if model.isSearching {
                 ProgressView().controlSize(.small)
                 Text("Buscando…")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
             Spacer()
             Button("Analizar otro chat") { confirmAnother = true }

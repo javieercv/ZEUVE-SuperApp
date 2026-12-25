@@ -9,6 +9,18 @@ public enum ConverterExecutionKind: String, Codable, Sendable, Equatable, Hashab
     case nativePDFToText
     case nativeImagesToPDF
     case pandoc
+
+    public var displayName: String {
+        switch self {
+        case .copy: return "Copia directa"
+        case .nativeImage: return "Imagen con macOS"
+        case .ffmpeg: return "FFmpeg"
+        case .nativePDFToImages: return "PDF a imágenes"
+        case .nativePDFToText: return "Texto del PDF"
+        case .nativeImagesToPDF: return "Imágenes a PDF"
+        case .pandoc: return "Pandoc"
+        }
+    }
 }
 
 public struct ConversionPlanItem: Codable, Sendable, Equatable, Identifiable {
@@ -92,4 +104,16 @@ public struct ConversionPlan: Codable, Sendable, Equatable, Identifiable {
         self.safetyMarginBytes = safetyMarginBytes
         self.containsArchiveEntries = containsArchiveEntries
     }
+}
+
+public extension ConversionPlan {
+    /// Lo que se muestra una sola vez, al final: avisos generales, compartidos por varios elementos o de elementos que la vista previa no llega a enseñar.
+    var sharedWarnings: [String] {
+        let visible = items.prefix(Self.previewItemLimit).flatMap { Set($0.warnings) }
+        let counts = Dictionary(grouping: items.flatMap { Set($0.warnings) }, by: { $0 }).mapValues(\.count)
+        let specific = Set(visible.filter { counts[$0] == 1 })
+        return warnings.filter { !specific.contains($0) }
+    }
+
+    static var previewItemLimit: Int { 100 }
 }

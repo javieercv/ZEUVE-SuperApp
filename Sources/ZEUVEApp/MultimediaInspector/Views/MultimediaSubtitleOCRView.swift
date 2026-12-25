@@ -21,7 +21,7 @@ struct MultimediaSubtitleOCRView: View {
                             Text("Reconociendo subtítulos bitmap localmente…")
                             Text("FFmpeg extrae los eventos y Vision reconoce el texto. El contenido no sale del Mac.")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                         }
                         .frame(maxWidth: .infinity, minHeight: 260)
                     }
@@ -44,7 +44,7 @@ struct MultimediaSubtitleOCRView: View {
                 }
                 Text("Borrador revisable · la pista original nunca se sustituye automáticamente")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
             Spacer()
             Button("Cerrar") { model.dismissOCRDraft() }
@@ -63,7 +63,7 @@ struct MultimediaSubtitleOCRView: View {
                 Spacer()
                 Text("\(included) incluidos · \(review) por revisar")
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(review > 0 ? .orange : .secondary)
+                    .foregroundStyle(review > 0 ? Color.zeuveOrange : Color.zeuveSecondary)
             }
             .padding(.vertical, 4)
         } label: {
@@ -80,21 +80,22 @@ struct MultimediaSubtitleOCRView: View {
                     TextField("Inicio", text: timeBinding(event, keyPath: \.start))
                         .frame(width: 90)
                         .textFieldStyle(.roundedBorder)
-                    Text("→").foregroundStyle(.secondary)
+                    Text("→").foregroundStyle(.zeuveSecondary)
                     TextField("Fin", text: timeBinding(event, keyPath: \.end))
                         .frame(width: 90)
                         .textFieldStyle(.roundedBorder)
                     Text("Confianza \(Int(event.confidence * 100)) %")
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(event.needsReview ? .orange : .secondary)
+                        .foregroundStyle(event.needsReview ? Color.zeuveOrange : Color.zeuveSecondary)
                     Spacer()
                     if event.needsReview {
                         Label("Revisar", systemImage: "exclamationmark.triangle")
                             .font(.caption)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.zeuveOrange)
                     }
                 }
                 TextEditor(text: eventBinding(event, \.text))
+                    .accessibilityLabel("Texto del subtítulo")
                     .font(.body)
                     .frame(minHeight: 52, maxHeight: 110)
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(.quaternary))

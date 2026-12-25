@@ -91,7 +91,7 @@ public struct UniversalConverterHistoryPresenter: ModuleHistoryPresenter {
         let engines = payload.engineKinds.map(\.rawValue).joined(separator: ", ")
         return ModuleHistoryPresentation(
             title: payload.operation,
-            subtitle: "\(payload.completed) correctos · \(payload.failed) fallidos · \(payload.skipped) omitidos"
+            subtitle: "\(SpanishCount.correct(payload.completed)) · \(SpanishCount.failed(payload.failed)) · \(SpanishCount.skipped(payload.skipped))"
                 + (payload.cancelled > 0 ? " · \(payload.cancelled) sin procesar" : ""),
             details: [
                 sources.isEmpty ? nil : "Entradas: \(sources)",
@@ -99,7 +99,7 @@ public struct UniversalConverterHistoryPresenter: ModuleHistoryPresenter {
                 "Preajuste: \(payload.quality.displayName)",
                 "Metadatos: \(payload.metadataPolicy.displayName)",
                 engines.isEmpty ? nil : "Motores: \(engines)",
-                "\(payload.generated) resultados",
+                "\(SpanishCount.text(payload.generated, "resultado", "resultados"))",
                 String(format: "Duración: %.1f s", payload.durationSeconds),
             ].compactMap { $0 },
             outputFolder: record.baseFolder.map { URL(fileURLWithPath: $0, isDirectory: true) },

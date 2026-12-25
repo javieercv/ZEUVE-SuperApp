@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import AppKit
 import UniformTypeIdentifiers
 import Charts
@@ -66,18 +67,18 @@ private struct ChatAnalyzerImportView: View {
         VStack(alignment: .leading, spacing: 7) {
             Text("Analizador de chats").font(.largeTitle.bold())
             Text("Importa conversaciones exportadas de WhatsApp e Instagram y explora su actividad sin enviar datos fuera del Mac.")
-                .font(.title3).foregroundStyle(.secondary)
+                .font(.title3).foregroundStyle(.zeuveSecondary)
         }
     }
 
     private var privacyCard: some View {
         GroupBox {
             HStack(alignment: .top, spacing: 14) {
-                Image(systemName: "lock.shield.fill").font(.title).foregroundStyle(.green)
+                Image(systemName: "lock.shield.fill").font(.title).foregroundStyle(.zeuveGreen)
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Análisis privado y completamente local").font(.headline)
                     Text("Los originales se abren en lectura, los adjuntos no se decodifican, los enlaces no se abren y el análisis temporal se elimina al cerrarlo.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(4)
         }
@@ -92,18 +93,18 @@ private struct ChatAnalyzerImportView: View {
             .frame(maxWidth: 520)
             .disabled(!model.inputs.isEmpty)
             Image(systemName: isTargeted ? "tray.and.arrow.down.fill" : "bubble.left.and.bubble.right")
-                .font(.system(size: 42)).foregroundStyle(isTargeted ? Color.accentColor : .secondary)
+                .font(.system(size: 42)).foregroundStyle(isTargeted ? Color.accentColor : Color.zeuveSecondary)
             Text(dropTitle)
                 .font(.headline)
             Text(dropSubtitle)
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.zeuveSecondary)
             HStack {
                 Button("Seleccionar archivos…") { openPanel() }.buttonStyle(.borderedProminent)
                 if model.isPreparingInput { ProgressView().controlSize(.small) }
             }
             Toggle("Modo avanzado", isOn: $model.advancedMode).toggleStyle(.switch).fixedSize()
             if !model.inputs.isEmpty {
-                Text("Vacía la selección para cambiar el tipo de importación.").font(.caption).foregroundStyle(.secondary)
+                Text("Vacía la selección para cambiar el tipo de importación.").font(.caption).foregroundStyle(.zeuveSecondary)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 210)
@@ -129,25 +130,26 @@ private struct ChatAnalyzerImportView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 12) {
                             Image(systemName: input.estimatedPlatform == .instagram ? "camera" : "message.fill")
-                                .frame(width: 28).foregroundStyle(input.estimatedPlatform == .instagram ? .pink : .green)
+                                .frame(width: 28).foregroundStyle(input.estimatedPlatform == .instagram ? .pink : Color.zeuveGreen)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(input.url.lastPathComponent).fontWeight(.medium).lineLimit(1)
                                 Text("\(input.estimatedPlatform?.displayName ?? "Desconocido") · \(ByteCountFormatter.string(fromByteCount: input.fingerprint.size, countStyle: .file))")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.caption).foregroundStyle(.zeuveSecondary)
                             }
                             Spacer()
                             Button(role: .destructive) { model.remove(input) } label: { Image(systemName: "trash") }
+                                .accessibilityLabel("Quitar \(input.url.lastPathComponent)")
                                 .buttonStyle(.borderless).help("Quitar de la selección")
                         }
                         if let conversations = model.instagramCatalogs[input.url] {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Conversación de Instagram").font(.caption).foregroundStyle(.secondary)
+                                    Text("Conversación de Instagram").font(.caption).foregroundStyle(.zeuveSecondary)
                                     if let selectedID = model.instagramSelections[input.url],
                                        let selected = conversations.first(where: { $0.id == selectedID }) {
                                         Text(conversationLabel(selected)).lineLimit(2)
                                     } else {
-                                        Text("Todavía no has seleccionado una conversación").foregroundStyle(.orange)
+                                        Text("Todavía no has seleccionado una conversación").foregroundStyle(.zeuveOrange)
                                     }
                                 }
                                 Spacer()
@@ -183,20 +185,20 @@ private struct ChatAnalyzerImportView: View {
                 HStack {
                     HelpLabel("Zona horaria de Instagram", topic: ZEUVEHelpTopics.chatTimeZone)
                     Spacer()
-                    Picker("", selection: $model.operationSettings.instagramTimeZone) {
+                    Picker("Zona horaria de Instagram", selection: $model.operationSettings.instagramTimeZone) {
                         ForEach(InstagramTimeZoneStrategy.allCases) { Text($0.displayName).tag($0) }
                     }.labelsHidden().frame(maxWidth: 280)
                 }
                 HStack {
                     HelpLabel("Fechas numéricas ambiguas", topic: ZEUVEHelpTopics.chatNumericDates)
                     Spacer()
-                    Picker("", selection: $model.operationSettings.numericDateOrder) {
+                    Picker("Fechas numéricas ambiguas", selection: $model.operationSettings.numericDateOrder) {
                         ForEach(AmbiguousNumericDateOrder.allCases) { Text($0.displayName).tag($0) }
                     }.labelsHidden().frame(maxWidth: 280)
                 }
                 Divider()
                 Text("Estas opciones se copian al iniciar. Los valores predeterminados se administran en Ajustes > Analizador de chats.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.zeuveSecondary)
             }.padding(6)
         }
     }
@@ -204,7 +206,7 @@ private struct ChatAnalyzerImportView: View {
     private var actionBar: some View {
         HStack {
             Text(model.inputs.isEmpty ? "Añade al menos una fuente para continuar." : "\(model.inputs.count) fuente(s) preparada(s)")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             Spacer()
             if model.isAnalyzing {
                 Button("Cancelar", role: .destructive) { model.cancel() }
@@ -316,7 +318,7 @@ private struct InstagramConversationSelectorSheet: View {
                     }
                     .frame(maxWidth: 280)
                     Spacer()
-                    Text("\(conversations.count) conversaciones").foregroundStyle(.secondary)
+                    Text(SpanishCount.text(conversations.count, "conversación", "conversaciones")).foregroundStyle(.zeuveSecondary)
                 }
                 .padding()
                 Divider()
@@ -330,16 +332,16 @@ private struct InstagramConversationSelectorSheet: View {
                         } label: {
                             HStack(alignment: .top, spacing: 12) {
                                 Image(systemName: conversation.category == .broadcast ? "megaphone" : "bubble.left.and.bubble.right")
-                                    .frame(width: 28).foregroundStyle(.secondary)
+                                    .frame(width: 28).foregroundStyle(.zeuveSecondary)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(conversation.displayName).fontWeight(.medium).foregroundStyle(.primary)
                                     HStack(spacing: 8) {
                                         Text(conversation.category.displayName)
                                         Text("\(conversation.pages.count) página(s)")
                                         if conversation.duplicateDisplayName {
-                                            Text("Nombre duplicado · \(conversation.id.prefix(6))").foregroundStyle(.orange)
+                                            Text("Nombre duplicado · \(conversation.id.prefix(6))").foregroundStyle(.zeuveOrange)
                                         }
-                                    }.font(.caption).foregroundStyle(.secondary)
+                                    }.font(.caption).foregroundStyle(.zeuveSecondary)
                                 }
                                 Spacer()
                                 if model.instagramSelections[input.url] == conversation.id {
@@ -354,7 +356,7 @@ private struct InstagramConversationSelectorSheet: View {
                 Divider()
                 HStack {
                     Label("Solo se leen los índices necesarios para mostrar este catálogo.", systemImage: "lock.shield")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.zeuveSecondary)
                     Spacer()
                     Button("Cancelar") { dismiss() }
                 }.padding()

@@ -13,7 +13,7 @@ struct UniversalDownloaderDiagnosticsSettingsView: View {
                     Text("Diagnóstico de motores")
                         .font(.title2.bold())
                     Text("Comprueba los componentes incluidos que utiliza el Descargador.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 }
                 Spacer()
                 Button("Comprobar de nuevo") {
@@ -32,12 +32,12 @@ struct UniversalDownloaderDiagnosticsSettingsView: View {
                 List(model.diagnostics) { diagnostic in
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: diagnostic.isReady ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                            .foregroundStyle(diagnostic.isReady ? .green : .orange)
+                            .foregroundStyle(diagnostic.isReady ? Color.zeuveGreen : Color.zeuveOrange)
                         VStack(alignment: .leading, spacing: 4) {
                             Text("\(diagnostic.descriptor.name) \(diagnostic.descriptor.version)")
                                 .font(.headline)
                             Text(diagnostic.message)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                             Text(diagnostic.descriptor.architecture.spanishName)
                                 .font(.caption)
                             if !diagnostic.technicalDetails.isEmpty {

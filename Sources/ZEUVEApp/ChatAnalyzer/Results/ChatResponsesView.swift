@@ -26,7 +26,7 @@ struct ChatResponsesView: View {
                 )
                 HStack {
                     HelpLabel("Ventana máxima", topic: ZEUVEHelpTopics.chatResponseWindow)
-                    Picker("", selection: $model.operationSettings.responseWindowMinutes) {
+                    Picker("Ventana máxima", selection: $model.operationSettings.responseWindowMinutes) {
                         Text("1 hora").tag(60)
                         Text("6 horas").tag(360)
                         Text("12 horas").tag(720)
@@ -38,7 +38,7 @@ struct ChatResponsesView: View {
                 }
                 GroupBox {
                     Label("Estas cifras no demuestran una respuesta directa. En grupos deben interpretarse con especial precaución.", systemImage: "info.circle")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 12)], spacing: 12) {
                     MetricCard(title: "Respuestas", value: stats.sampleCount.formatted(), detail: "cambios de turno", topic: ZEUVEHelpTopics.chatResponseCount)
@@ -87,7 +87,7 @@ struct ChatResponsesView: View {
                         if let hoveredBucket, buckets.indices.contains(hoveredBucket) {
                             let item = buckets[hoveredBucket]
                             RuleMark(x: .value("Intervalo seleccionado", item.label))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         }
                     }

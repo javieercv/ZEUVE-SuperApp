@@ -110,10 +110,10 @@ public struct InstagramFollowersHistoryPresenter: ModuleHistoryPresenter {
         }
         return ModuleHistoryPresentation(
             title: "Comparación de seguidores",
-            subtitle: "\(payload.followingCount) seguidos · \(payload.followerCount) seguidores",
+            subtitle: "\(SpanishCount.text(payload.followingCount, "seguido", "seguidos")) · \(SpanishCount.text(payload.followerCount, "seguidor", "seguidores"))",
             details: [
                 "\(payload.notFollowingBackCount) no te siguen · \(payload.followersNotFollowedCount) no sigues · \(payload.mutualCount) mutuos",
-                "\(payload.inputType.rawValue) · \(payload.followerFileCount) archivos de seguidores",
+                "\(payload.inputType.rawValue) · \(SpanishCount.text(payload.followerFileCount, "archivo", "archivos")) de seguidores",
                 "\(payload.warningCount) advertencias · " + (payload.exported ? "resultado exportado" : "sin exportar")
             ],
             outputFolder: nil

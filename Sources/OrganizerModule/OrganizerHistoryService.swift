@@ -68,7 +68,7 @@ public final class OrganizerHistoryService: @unchecked Sendable {
                     : .init(succeeded: 0, failed: interruption.selected))
         }
         return OperationHistorySummary(title: execution.baseFolder.lastPathComponent,
-            subtitle: "\(execution.moved) archivos organizados", details: Array(payload.undoDetails.prefix(5)),
+            subtitle: SpanishCount.text(execution.moved, "archivo organizado", "archivos organizados"), details: Array(payload.undoDetails.prefix(5)),
             outputFolder: execution.baseFolder,
             counts: ["moved": execution.moved, "skipped": execution.skipped, "renamed": execution.renamed,
                      "folders": execution.createdDirectories.count, "undoIssues": payload.undoDetails.count],

@@ -371,14 +371,14 @@ public actor UniversalConverterExecutionService {
         } catch is CancellationError {
             progressCoalescer.cancel()
             let preserved = await preserveIncompleteFrames(session: session, item: item)
-            let message = preserved.map { "Cancelado. Se han conservado \($0.count.formatted()) fotogramas válidos en una carpeta marcada como incompleta." } ?? "Cancelado"
+            let message = preserved.map { "Cancelado. Conservado: \(SpanishCount.text($0.count, "fotograma válido", "fotogramas válidos")) en una carpeta marcada como incompleta." } ?? "Cancelado"
             return .init(sourceNames: sourceNames, status: .cancelled, outputURLs: preserved.map { [$0.url] } ?? [], message: message)
         } catch {
             progressCoalescer.cancel()
             let preserved = await preserveIncompleteFrames(session: session, item: item)
             var message = error.localizedDescription
             if let preserved {
-                message += " Se han conservado \(preserved.count.formatted()) fotogramas válidos en una carpeta marcada como incompleta."
+                message += " Conservado: \(SpanishCount.text(preserved.count, "fotograma válido", "fotogramas válidos")) en una carpeta marcada como incompleta."
             }
             await log(.error, "Extracción de fotogramas fallida", ["entrada": sourceNames.joined(separator: ", "), "error": error.localizedDescription])
             return .init(sourceNames: sourceNames, status: .failed, outputURLs: preserved.map { [$0.url] } ?? [], message: message)

@@ -32,11 +32,11 @@ struct UniversalDownloaderDefaultsSettingsView: View {
                         systemImage: "wand.and.stars"
                     )
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
                 } else if model.defaultSettings.mode == .original {
                     Text("Se conservará el contenido original de máxima calidad sin conversión automática.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 } else if model.defaultSettings.mode == .video {
                     HelpPickerRow(
                         "Resolución máxima",
@@ -93,7 +93,7 @@ struct UniversalDownloaderDefaultsSettingsView: View {
                     ContextualHelpButton(topic: ZEUVEHelpTopics.moduleDefaults)
                 }
             } footer: {
-                Text("Las selecciones exactas de pistas, el proxy y las cookies siguen siendo decisiones de cada operación y no se guardan como valores generales.")
+                Text("Las selecciones exactas de pistas, el proxy y las cookies siguen siendo decisiones de cada operación y no se guardan como valores generales.").foregroundStyle(.zeuveSecondary)
             }
 
             Section("Nombre y listas") {
@@ -160,7 +160,7 @@ struct UniversalDownloaderDefaultsSettingsView: View {
                 )
                 Text("Estos valores se aplicarán a operaciones nuevas. Las opciones de formato y los presets no modifican los vídeos encontrados al analizar una página.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
 
             Section("Subtítulos") {
@@ -181,7 +181,7 @@ struct UniversalDownloaderDefaultsSettingsView: View {
                 )
                 Text("Desactivado por seguridad. Solo debe habilitarse para servidores locales de confianza.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
                 HelpStepperRow(
                     "Reintentos: \(model.defaultSettings.network.retryCount)",
                     topic: ZEUVEHelpTopics.retries,

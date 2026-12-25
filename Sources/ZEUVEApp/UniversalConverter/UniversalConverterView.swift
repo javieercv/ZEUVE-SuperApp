@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import AppKit
 import UniversalConverterModule
 
@@ -40,8 +41,8 @@ struct UniversalConverterView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text("Conversor universal").font(.largeTitle.bold())
                 Text("Convierte imágenes, audio, vídeo, PDF y documentos sin modificar los originales.")
-                    .foregroundStyle(.secondary)
-                Text(model.engineSummary).font(.caption).foregroundStyle(.tertiary)
+                    .foregroundStyle(.zeuveSecondary)
+                Text(model.engineSummary).font(.caption).foregroundStyle(.zeuveTertiary)
             }
             Spacer()
         }
@@ -52,11 +53,11 @@ struct UniversalConverterView: View {
             VStack(spacing: 12) {
                 VStack(spacing: 8) {
                     Image(systemName: model.isDropTargeted ? "arrow.down.doc.fill" : "doc.on.doc")
-                        .font(.system(size: 30)).foregroundStyle(model.isDropTargeted ? Color.accentColor : .secondary)
+                        .font(.system(size: 30)).foregroundStyle(model.isDropTargeted ? Color.accentColor : Color.zeuveSecondary)
                     Text(model.state == .scanning ? "Inspeccionando entradas…" : "Arrastra archivos, carpetas o un ZIP")
                         .font(.headline)
                     Text("Elige un archivo, varios archivos o un ZIP. Las carpetas y el arrastrar y soltar siguen disponibles como métodos complementarios.")
-                        .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .font(.caption).foregroundStyle(.zeuveSecondary).multilineTextAlignment(.center)
                     HStack {
                         Button("Un archivo") { model.chooseSingleInput() }
                         Button("Varios archivos") { model.chooseMultipleInputs() }
@@ -91,32 +92,34 @@ struct UniversalConverterView: View {
                     }
                     .buttonStyle(.plain)
                     .help(model.isArchivePasswordVisible ? "Ocultar contraseña" : "Mostrar contraseña")
+                    .accessibilityLabel(model.isArchivePasswordVisible ? "Ocultar contraseña" : "Mostrar contraseña")
                     .disabled(model.state == .running)
                 }
 
                 if model.state == .scanning { ProgressView().controlSize(.small) }
                 if !model.inputs.isEmpty {
                     HStack {
-                        Text("\(model.inputs.count) entradas compatibles").font(.subheadline.weight(.semibold))
+                        Text(SpanishCount.text(model.inputs.count, "entrada compatible", "entradas compatibles")).font(.subheadline.weight(.semibold))
                         Spacer(); Button("Quitar todas", role: .destructive) { model.clearInputs() }.disabled(model.isBusy)
                     }
                     LazyVStack(spacing: 6) {
                         ForEach(model.inputs.prefix(200)) { item in
                             HStack {
-                                Image(systemName: icon(for: item.category)).foregroundStyle(.secondary).frame(width: 22)
+                                Image(systemName: icon(for: item.category)).foregroundStyle(.zeuveSecondary).frame(width: 22)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.relativePath).lineLimit(1).truncationMode(.middle)
                                     Text("\(item.format.displayName) · \(ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file))")
-                                        .font(.caption2).foregroundStyle(.secondary)
+                                        .font(.caption2).foregroundStyle(.zeuveSecondary)
                                 }
-                                Spacer(); Button { model.removeInput(item) } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.plain).foregroundStyle(.secondary)
+                                Spacer(); Button { model.removeInput(item) } label: { Image(systemName: "xmark.circle.fill") }
+                                    .accessibilityLabel("Quitar \(item.relativePath)").help("Quitar").buttonStyle(.plain).foregroundStyle(.zeuveSecondary)
                             }.padding(.vertical, 3)
                         }
-                        if model.inputs.count > 200 { Text("Se muestran las primeras 200 entradas.").font(.caption).foregroundStyle(.secondary) }
+                        if model.inputs.count > 200 { Text("Se muestran las primeras 200 entradas.").font(.caption).foregroundStyle(.zeuveSecondary) }
                     }
                 }
-                notices(model.scanWarnings, color: .orange)
-                notices(model.rejectedInputs.prefix(10).map { $0 }, color: .red, systemImage: "xmark.octagon")
+                notices(model.scanWarnings, color: .zeuveOrange)
+                notices(model.rejectedInputs.prefix(10).map { $0 }, color: .zeuveRed, systemImage: "xmark.octagon")
             }.padding(4)
         } label: { HelpLabel("Entradas", topic: ZEUVEHelpTopics.converterInputs) }
     }
@@ -128,7 +131,7 @@ struct UniversalConverterView: View {
                     HStack {
                         Label("Favorita", systemImage: "star")
                         Spacer()
-                        Picker("", selection: Binding(
+                        Picker("Favorita", selection: Binding(
                             get: { model.selectedFavoriteID },
                             set: { model.applyFavorite($0) }
                         )) {
@@ -147,7 +150,7 @@ struct UniversalConverterView: View {
                 HStack {
                     HelpLabel("Preajuste", topic: ZEUVEHelpTopics.converterPresets)
                     Spacer()
-                    Picker("", selection: Binding(
+                    Picker("Preajuste", selection: Binding(
                         get: { model.selectedPresetID },
                         set: { model.applyPreset($0) }
                     )) {
@@ -167,7 +170,7 @@ struct UniversalConverterView: View {
                 HStack {
                     HelpLabel("Operación", topic: ZEUVEHelpTopics.converterOperation)
                     Spacer()
-                    Picker("", selection: $model.options.operation) {
+                    Picker("Operación", selection: $model.options.operation) {
                         ForEach(model.availableOperations) { Text($0.displayName).tag($0) }
                     }.labelsHidden().frame(maxWidth: 360)
                 }.onChange(of: model.options.operation) { _, _ in model.operationChanged() }
@@ -176,7 +179,7 @@ struct UniversalConverterView: View {
                     HStack {
                         Text("Formato de salida")
                         Spacer()
-                        Picker("", selection: Binding(get: { model.options.targetFormat ?? model.availableTargetFormats.first ?? .unknown }, set: { model.options.targetFormat = $0; model.optionsChanged() })) {
+                        Picker("Formato de salida", selection: Binding(get: { model.options.targetFormat ?? model.availableTargetFormats.first ?? .unknown }, set: { model.options.targetFormat = $0; model.optionsChanged() })) {
                             ForEach(model.availableTargetFormats) { Text($0.displayName).tag($0) }
                         }.labelsHidden().frame(maxWidth: 300)
                     }
@@ -185,7 +188,7 @@ struct UniversalConverterView: View {
                 HStack {
                     HelpLabel("Calidad", topic: ZEUVEHelpTopics.converterQuality)
                     Spacer()
-                    Picker("", selection: $model.options.quality) {
+                    Picker("Calidad", selection: $model.options.quality) {
                         ForEach(ConverterQualityProfile.allCases) { Text($0.displayName).tag($0) }
                     }.labelsHidden().frame(maxWidth: 300)
                 }.onChange(of: model.options.quality) { _, _ in model.qualityChanged() }
@@ -202,7 +205,7 @@ struct UniversalConverterView: View {
                     HStack {
                         HelpLabel("Metadatos", topic: ZEUVEHelpTopics.converterMetadata)
                         Spacer()
-                        Picker("", selection: $model.options.metadataPolicy) {
+                        Picker("Metadatos", selection: $model.options.metadataPolicy) {
                             ForEach(ConverterMetadataPolicy.allCases) { Text($0.displayName).tag($0) }
                         }
                         .labelsHidden()
@@ -337,7 +340,7 @@ struct UniversalConverterView: View {
 
     private var frameOptions: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack { HelpLabel("Formato de fotogramas", topic: ZEUVEHelpTopics.converterFrames); Spacer(); Picker("", selection: $model.options.frameFormat) { ForEach(ConverterFrameFormat.allCases) { Text($0.displayName).tag($0) } }.labelsHidden() }
+            HStack { HelpLabel("Formato de fotogramas", topic: ZEUVEHelpTopics.converterFrames); Spacer(); Picker("Formato de fotogramas", selection: $model.options.frameFormat) { ForEach(ConverterFrameFormat.allCases) { Text($0.displayName).tag($0) } }.labelsHidden() }
                 .onChange(of: model.options.frameFormat) { _, _ in model.optionsChanged() }
             Toggle("Usar 16 bits automáticamente cuando la fuente lo requiera", isOn: $model.options.automaticHighBitDepthFrames).onChange(of: model.options.automaticHighBitDepthFrames) { _, _ in model.optionsChanged() }
             Toggle("Crear tiempos.csv", isOn: $model.options.createFrameTimingCSV).onChange(of: model.options.createFrameTimingCSV) { _, _ in model.optionsChanged() }
@@ -377,7 +380,7 @@ struct UniversalConverterView: View {
                 HStack {
                     HelpLabel("Si ya existe el nombre", topic: ZEUVEHelpTopics.converterConflict)
                     Spacer()
-                    Picker("", selection: $model.options.conflictPolicy) {
+                    Picker("Si ya existe el nombre", selection: $model.options.conflictPolicy) {
                         ForEach(ConverterConflictPolicy.allCases) { Text($0.displayName).tag($0) }
                     }
                     .labelsHidden().frame(maxWidth: 300)
@@ -386,7 +389,7 @@ struct UniversalConverterView: View {
                 HStack {
                     Text("Estilo de nombre")
                     Spacer()
-                    Picker("", selection: $model.options.filenameStyle) {
+                    Picker("Estilo de nombre", selection: $model.options.filenameStyle) {
                         ForEach(ConverterFilenameStyle.allCases) { Text($0.displayName).tag($0) }
                     }
                     .labelsHidden().frame(maxWidth: 300)
@@ -409,55 +412,52 @@ struct UniversalConverterView: View {
         GroupBox("Vista previa") {
             VStack(alignment: .leading, spacing: 12) {
                 if let plan = model.plan {
+                    let sharedWarnings = plan.sharedWarnings
                     HStack {
-                        Text("\(plan.items.count) operaciones preparadas").font(.headline)
+                        Text(SpanishCount.text(plan.items.count, "operación preparada", "operaciones preparadas")).font(.headline)
                         Spacer()
                         if let bytes = plan.estimatedOutputBytes {
                             Text("Estimación: \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(.zeuveSecondary)
                         }
                     }
                     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
-                        GridRow { Text("Destino").foregroundStyle(.secondary); Text(plan.outputFolder.path).lineLimit(1).truncationMode(.middle) }
-                        GridRow { Text("Preajuste").foregroundStyle(.secondary); Text(plan.options.quality.displayName) }
-                        GridRow { Text("Metadatos").foregroundStyle(.secondary); Text(plan.options.metadataPolicy.displayName) }
-                        GridRow { Text("ZIP").foregroundStyle(.secondary); Text(plan.options.zipStructureMode.displayName) }
+                        GridRow { Text("Destino").foregroundStyle(.zeuveSecondary); Text(plan.outputFolder.path).lineLimit(1).truncationMode(.middle) }
+                        GridRow { Text("Preajuste").foregroundStyle(.zeuveSecondary); Text(plan.options.quality.displayName) }
+                        GridRow { Text("Metadatos").foregroundStyle(.zeuveSecondary); Text(plan.options.metadataPolicy.displayName) }
+                        GridRow { Text("ZIP").foregroundStyle(.zeuveSecondary); Text(plan.options.zipStructureMode.displayName) }
                         if let available = plan.availableOutputBytes {
-                            GridRow { Text("Espacio disponible").foregroundStyle(.secondary); Text(ByteCountFormatter.string(fromByteCount: available, countStyle: .file)) }
+                            GridRow { Text("Espacio disponible").foregroundStyle(.zeuveSecondary); Text(ByteCountFormatter.string(fromByteCount: available, countStyle: .file)) }
                         }
                         if let margin = plan.safetyMarginBytes {
-                            GridRow { Text("Margen de seguridad").foregroundStyle(.secondary); Text(ByteCountFormatter.string(fromByteCount: margin, countStyle: .file)) }
+                            GridRow { Text("Margen de seguridad").foregroundStyle(.zeuveSecondary); Text(ByteCountFormatter.string(fromByteCount: margin, countStyle: .file)) }
                         }
                     }
                     .font(.caption)
-                    if plan.mayHaveInsufficientSpace {
-                        Label("El espacio disponible puede ser insuficiente.", systemImage: "externaldrive.badge.exclamationmark")
-                            .font(.caption).foregroundStyle(.red)
-                    }
-                    ForEach(plan.items.prefix(100)) { item in
+                    ForEach(plan.items.prefix(ConversionPlan.previewItemLimit)) { item in
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.sources.map(\.displayName).joined(separator: ", ")).lineLimit(1)
-                                Text(item.destinationRelativePath).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                ForEach(item.warnings, id: \.self) { Text($0).font(.caption2).foregroundStyle(.orange) }
+                                Text(item.destinationRelativePath).font(.caption).foregroundStyle(.zeuveSecondary).lineLimit(1)
+                                ForEach(item.warnings.filter { !sharedWarnings.contains($0) }, id: \.self) { Text($0).font(.caption2).foregroundStyle(.zeuveOrange) }
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text(item.targetFormat.displayName).font(.caption.weight(.medium))
-                                Text(item.executionKind.rawValue).font(.caption2).foregroundStyle(.secondary)
+                                Text(item.executionKind.displayName).font(.caption2).foregroundStyle(.zeuveSecondary)
                             }
                         }.padding(.vertical, 4)
                     }
-                    notices(plan.warnings, color: .orange)
+                    notices(sharedWarnings, color: .zeuveOrange)
                     HStack {
                         Spacer()
                         Button("Convertir") { model.executePlan() }.buttonStyle(.borderedProminent).disabled(!model.canExecute)
                     }
                 } else if model.outputFolder == nil {
-                    Text("Selecciona la carpeta de salida para preparar la vista previa.").foregroundStyle(.secondary)
+                    Text("Selecciona la carpeta de salida para preparar la vista previa.").foregroundStyle(.zeuveSecondary)
                 } else if let reason = model.planBlockReason {
                     Label(reason, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.zeuveOrange)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     ProgressView("Preparando vista previa…").controlSize(.small)
@@ -472,18 +472,18 @@ struct UniversalConverterView: View {
                 if let progress = model.progress {
                     if let fraction = progress.overallFraction { ProgressView(value: fraction) } else { ProgressView() }
                     if let currentItem = progress.currentItem {
-                        Text(currentItem).font(.caption).foregroundStyle(.secondary)
-                        Text(progress.phase).font(.caption2).foregroundStyle(.tertiary)
+                        Text(currentItem).font(.caption).foregroundStyle(.zeuveSecondary)
+                        Text(progress.phase).font(.caption2).foregroundStyle(.zeuveTertiary)
                     } else {
-                        Text(progress.phase).font(.caption).foregroundStyle(.secondary)
+                        Text(progress.phase).font(.caption).foregroundStyle(.zeuveSecondary)
                     }
-                    Text("\(progress.completedItems) correctos · \(progress.failedItems) fallidos · \(progress.skippedItems) omitidos · \(progress.cancelledItems) cancelados")
-                        .font(.caption2).foregroundStyle(.tertiary)
+                    Text("\(SpanishCount.correct(progress.completedItems)) · \(SpanishCount.failed(progress.failedItems)) · \(SpanishCount.skipped(progress.skippedItems)) · \(SpanishCount.cancelled(progress.cancelledItems))")
+                        .font(.caption2).foregroundStyle(.zeuveTertiary)
                     HStack {
                         Text("Transcurrido: \(durationText(progress.elapsed))")
                         if let remaining = progress.estimatedRemaining { Text("Restante aprox.: \(durationText(remaining))") }
                     }
-                    .font(.caption2).foregroundStyle(.tertiary)
+                    .font(.caption2).foregroundStyle(.zeuveTertiary)
                     ForEach(progress.itemStates.prefix(8)) { item in
                         HStack {
                             Image(systemName: progressIcon(item.status)).frame(width: 16)
@@ -503,23 +503,23 @@ struct UniversalConverterView: View {
         GroupBox {
             VStack(alignment: .leading, spacing: 14) {
                 Label(result.outcome.statusText(), systemImage: result.outcome.status == .completed && result.failedCount == 0 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .font(.title2.bold()).foregroundStyle(result.outcome.status == .completed && result.failedCount == 0 ? Color.green : Color.orange)
+                    .font(.title2.bold()).foregroundStyle(result.outcome.status == .completed && result.failedCount == 0 ? Color.zeuveGreen : Color.zeuveOrange)
                 HStack(spacing: 18) {
-                    summary("Correctos", result.completedCount, .green)
-                    summary("Omitidos", result.skippedCount, .orange)
-                    summary("Fallidos", result.failedCount, .red)
-                    summary("Sin procesar", result.cancelledCount, .secondary)
+                    summary("Correctos", result.completedCount, .zeuveGreen)
+                    summary("Omitidos", result.skippedCount, .zeuveOrange)
+                    summary("Fallidos", result.failedCount, .zeuveRed)
+                    summary("Sin procesar", result.cancelledCount, .zeuveSecondary)
                 }
                 ForEach(result.items) { item in
                     HStack(alignment: .top) {
                         Image(systemName: statusIcon(item.status)).foregroundStyle(statusColor(item.status))
                         VStack(alignment: .leading) {
                             Text(item.sourceNames.joined(separator: ", ")).lineLimit(1)
-                            if let message = item.message { Text(message).font(.caption).foregroundStyle(.secondary) }
+                            if let message = item.message { Text(message).font(.caption).foregroundStyle(.zeuveSecondary) }
                         }
                     }
                 }
-                Text("Duración total: \(durationText(result.duration))").font(.caption).foregroundStyle(.secondary)
+                Text("Duración total: \(durationText(result.duration))").font(.caption).foregroundStyle(.zeuveSecondary)
                 if let first = result.generatedFiles.first {
                     Button("Abrir primer resultado") { NSWorkspace.shared.open(first) }
                 }
@@ -542,7 +542,7 @@ struct UniversalConverterView: View {
     }
 
     private func summary(_ title: String, _ value: Int, _ color: Color) -> some View {
-        VStack(alignment: .leading) { Text(value.formatted()).font(.title2.bold()).foregroundStyle(color); Text(title).font(.caption).foregroundStyle(.secondary) }
+        VStack(alignment: .leading) { Text(value.formatted()).font(.title2.bold()).foregroundStyle(color); Text(title).font(.caption).foregroundStyle(.zeuveSecondary) }
     }
     private func icon(for category: ConverterCategory) -> String {
         switch category {
@@ -582,6 +582,6 @@ struct UniversalConverterView: View {
         switch status { case .completed: return "checkmark.circle"; case .skipped: return "minus.circle"; case .failed: return "xmark.circle"; case .cancelled: return "stop.circle" }
     }
     private func statusColor(_ status: ConverterItemResultStatus) -> Color {
-        switch status { case .completed: return .green; case .skipped: return .orange; case .failed: return .red; case .cancelled: return .secondary }
+        switch status { case .completed: return .zeuveGreen; case .skipped: return .zeuveOrange; case .failed: return .zeuveRed; case .cancelled: return .zeuveSecondary }
     }
 }

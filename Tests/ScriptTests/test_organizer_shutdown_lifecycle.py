@@ -548,7 +548,7 @@ import ZEUVEOperations
                  "-I", str(ROOT / "Sources/CSQLite"),
                  str(ROOT / "Sources/ZEUVEApp/Organizer/OrganizerViewModel.swift"),
                  str(ROOT / "Sources/ZEUVEApp/Organizer/OrganizerHelp.swift"),
-                 str(ROOT / "Sources/ZEUVEApp/Components/ContextualHelp.swift"),
+                 str(ROOT / "Sources/ZEUVEApp/Components/ContextualHelp.swift"), str(ROOT / "Sources/ZEUVEApp/Components/ZEUVEColors.swift"),
                  str(ROOT / "Sources/ZEUVEApp/Organizer/OrganizerRecoveryView.swift"),
                  str(organizer_source),
                  str(view_source), str(source), *objects, "-o", str(binary)],

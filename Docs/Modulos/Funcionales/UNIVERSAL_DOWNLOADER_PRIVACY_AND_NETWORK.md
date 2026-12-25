@@ -1,4 +1,4 @@
-# Privacidad y red del Descargador universal 0.7.11
+# Privacidad y red del Descargador universal 0.7.12
 
 ## Entrada rápida desde el navegador
 

@@ -115,7 +115,7 @@ public struct InstagramImporter: Sendable {
         }
         messages = MessageDeduplicator.deduplicate(messages).messages
         if messages.count > settings.archiveLimits.messageMaximumCount { throw ChatAnalyzerError.archiveLimit("demasiados mensajes") }
-        if missing > 0 { warnings.append(.init(code: "instagram-missing-attachments", message: "Faltan \(missing) adjuntos internos referenciados.")) }
+        if missing > 0 { warnings.append(.init(code: "instagram-missing-attachments", message: "\(missing == 1 ? "Falta 1 adjunto interno referenciado" : "Faltan \(missing.formatted()) adjuntos internos referenciados").")) }
         var summary = ChatImportSummary()
         summary.sourceCount = 1; summary.processedFiles = conversation.pages.count; summary.processedHTMLPages = conversation.pages.count
         summary.recognizedMessages = messages.count; summary.discardedMessages = discarded
@@ -280,7 +280,7 @@ public struct InstagramImporter: Sendable {
         }
         guard recognized > 0 else { throw ChatAnalyzerError.instagramNoMessages }
         if missing > 0 {
-            warnings.append(.init(code: "instagram-missing-attachments", message: "Faltan \(missing) adjuntos internos referenciados."))
+            warnings.append(.init(code: "instagram-missing-attachments", message: "\(missing == 1 ? "Falta 1 adjunto interno referenciado" : "Faltan \(missing.formatted()) adjuntos internos referenciados")."))
         }
         var summary = ChatImportSummary()
         summary.sourceCount = 1

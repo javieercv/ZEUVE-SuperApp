@@ -165,7 +165,7 @@ private struct GlobalHistoryContent: View {
                 }
             }.frame(maxWidth: 340)
             Spacer()
-            Text(ZEUVEPlural.operations(model.entries.count)).font(.caption).foregroundStyle(.secondary)
+            Text(ZEUVEPlural.operations(model.entries.count)).font(.caption).foregroundStyle(.zeuveSecondary)
         }.padding(14)
     }
 
@@ -182,8 +182,8 @@ private struct GlobalHistoryContent: View {
                 }
                 Text("\(record.statusText) · \(record.createdAt.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption.weight(.medium))
-                Text(entry.presentation.subtitle).font(.caption).foregroundStyle(.secondary)
-                ForEach(entry.presentation.details, id: \.self) { detail in Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
+                Text(entry.presentation.subtitle).font(.caption).foregroundStyle(.zeuveSecondary)
+                ForEach(entry.presentation.details, id: \.self) { detail in Text(detail).font(.caption2).foregroundStyle(.zeuveSecondary).lineLimit(2) }
             }
             Spacer()
             if isOrganizer, (record.summary?.counts["undoIssues"] ?? 0) > 0 {
@@ -208,12 +208,12 @@ private struct GlobalHistoryContent: View {
 
     private func statusColor(_ record: OperationHistoryRecord) -> Color {
         switch record.displayStatus {
-        case .completed: return record.summary?.outcome?.hasPartialFailure == true ? .orange : .green
-        case .cancelled: return .orange
-        case .failed, .undoUnavailable: return .red
-        case .undone: return .blue
-        case .partiallyUndone: return .orange
-        default: return .secondary
+        case .completed: return record.summary?.outcome?.hasPartialFailure == true ? .zeuveOrange : .zeuveGreen
+        case .cancelled: return .zeuveOrange
+        case .failed, .undoUnavailable: return .zeuveRed
+        case .undone: return .zeuveBlue
+        case .partiallyUndone: return .zeuveOrange
+        default: return .zeuveSecondary
         }
     }
 }
@@ -238,7 +238,7 @@ struct OrganizerGlobalHistoryPresenter: ModuleHistorySummaryPresenter {
         let execution = payload.execution
         return ModuleHistoryPresentation(
             title: execution.baseFolder.lastPathComponent,
-            subtitle: "\(execution.moved) archivos organizados",
+            subtitle: SpanishCount.text(execution.moved, "archivo organizado", "archivos organizados"),
             details: payload.undoDetails,
             outputFolder: execution.baseFolder
         )

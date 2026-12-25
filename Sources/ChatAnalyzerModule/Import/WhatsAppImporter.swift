@@ -1,4 +1,5 @@
 import CryptoKit
+import ZEUVECore
 import Foundation
 
 public struct WhatsAppInspection: Sendable, Equatable {
@@ -344,16 +345,16 @@ public struct WhatsAppImporter: Sendable {
             ? mediaEntries.filter { !referenced.contains(URL(fileURLWithPath: $0.path).lastPathComponent.lowercased()) }.count
             : 0
         if missing > 0 {
-            warnings.append(.init(code: "missing-attachments", message: "Faltan \(missing) adjuntos referenciados."))
+            warnings.append(.init(code: "missing-attachments", message: "\(missing == 1 ? "Falta 1 adjunto referenciado" : "Faltan \(missing.formatted()) adjuntos referenciados")."))
         }
         if unverified > 0 {
             warnings.append(.init(
                 code: "unverified-attachments",
-                message: "No se han comprobado \(unverified) adjuntos porque solo se ha seleccionado el TXT."
+                message: "Sin comprobar: \(SpanishCount.text(unverified, "adjunto", "adjuntos")), porque solo se ha seleccionado el TXT."
             ))
         }
         if unreferenced > 0 {
-            warnings.append(.init(code: "unreferenced-attachments", message: "Hay \(unreferenced) archivos adjuntos no vinculados a un mensaje reconocido."))
+            warnings.append(.init(code: "unreferenced-attachments", message: "Hay \(SpanishCount.text(unreferenced, "adjunto no vinculado", "adjuntos no vinculados")) a un mensaje reconocido."))
         }
         if let warning = dateOrder.warning(
             name: URL(fileURLWithPath: sourceFile).lastPathComponent,

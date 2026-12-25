@@ -299,6 +299,20 @@ final class AppModel: ObservableObject {
         var updated = navigationPreferences; updated.moduleOrder = order; applyNavigationPreferences(updated)
     }
 
+    func canShiftNavigationModule(_ id: String, by offset: Int) -> Bool {
+        let order = navigationPreferences.moduleOrder
+        guard let index = order.firstIndex(of: id) else { return false }
+        return order.indices.contains(index + offset)
+    }
+
+    func shiftNavigationModule(_ id: String, by offset: Int) {
+        guard canShiftNavigationModule(id, by: offset),
+              let index = navigationPreferences.moduleOrder.firstIndex(of: id) else { return }
+        var updated = navigationPreferences
+        updated.moduleOrder.swapAt(index, index + offset)
+        applyNavigationPreferences(updated)
+    }
+
     func restoreNavigationDefaults() {
         applyNavigationPreferences(KeyboardShortcutValidator.normalized(NavigationPreferences(), availableModuleIDs: BuiltInModuleCatalog.navigationDefaults.moduleOrder, defaults: BuiltInModuleCatalog.navigationDefaults))
     }

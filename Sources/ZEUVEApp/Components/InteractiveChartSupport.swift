@@ -22,7 +22,7 @@ struct ChartTooltipCard: View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
                 .lineLimit(2)
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 14) {

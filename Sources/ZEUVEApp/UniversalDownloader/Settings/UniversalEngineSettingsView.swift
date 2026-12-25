@@ -16,10 +16,10 @@ struct UniversalEngineSettingsView: View {
         Form {
             Section {
                 Label(EngineOverrideManager.updateWarning, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(.zeuveOrange)
                 if model.engineUpdateChannel == .experimental {
                     Label(EngineOverrideManager.experimentalWarning, systemImage: "flask.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.zeuveRed)
                 }
             } header: { Text("Advertencia obligatoria") }
 
@@ -28,7 +28,7 @@ struct UniversalEngineSettingsView: View {
                     ForEach(EngineUpdateChannel.allCases) { Text($0.spanishName).tag($0) }
                 }
                 Text("La advertencia se aplica también a las versiones estables. Las actualizaciones son siempre manuales; nunca se comprueban ni instalan en segundo plano.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.zeuveSecondary)
             }
 
             Section("Instalar o sustituir desde un archivo local") {
@@ -48,19 +48,19 @@ struct UniversalEngineSettingsView: View {
                 }
                 .disabled(version.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Text("El archivo se copia a ~/Library/Application Support/ZEUVE/Engines. La versión incluida dentro de la aplicación permanece intacta.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.zeuveSecondary)
             }
 
             Section("Versiones activas externas") {
                 if model.installedEngineOverrides.isEmpty {
                     Text("Se están utilizando únicamente las versiones incluidas con ZEUVE.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 } else {
                     ForEach(model.installedEngineOverrides) { item in
                         HStack {
                             VStack(alignment: .leading) {
                                 Text("\(item.engineName) \(item.version)")
-                                Text(item.channel.spanishName).font(.caption).foregroundStyle(.secondary)
+                                Text(item.channel.spanishName).font(.caption).foregroundStyle(.zeuveSecondary)
                             }
                             Spacer()
                             Button("Restaurar incluida") { model.restoreBundledEngine(named: item.engineName) }
@@ -72,7 +72,7 @@ struct UniversalEngineSettingsView: View {
 
             Section("Navegador opcional") {
                 Text("No forma parte del peso principal de ZEUVE. Puede instalarse como motor verificado para páginas dinámicas y solo se usa como último recurso cuando los extractores normales fallan.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
                 Text("La guía completa para preparar, instalar, actualizar, probar y restaurar motores se encuentra en Docs/Motores/ENGINE_MANAGEMENT.md.")
                     .font(.caption)
             }

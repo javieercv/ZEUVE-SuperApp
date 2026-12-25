@@ -140,10 +140,10 @@ public struct ChatAnalyzerHistoryPresenter: ModuleHistoryPresenter {
         }
         return ModuleHistoryPresentation(
             title: "Análisis de chats",
-            subtitle: "\(statusText) · \(payload.messages) mensajes · \(payload.participants) participantes",
+            subtitle: "\(statusText) · \(SpanishCount.text(payload.messages, "mensaje", "mensajes")) · \(SpanishCount.text(payload.participants, "participante", "participantes"))",
             details: [
                 payload.platforms.isEmpty ? "Sin plataforma reconocida" : payload.platforms.joined(separator: " + "),
-                "\(payload.processedFiles) archivos · \(payload.htmlPages) páginas HTML",
+                "\(SpanishCount.files(payload.processedFiles)) · \(SpanishCount.text(payload.htmlPages, "página", "páginas")) HTML",
                 "\(payload.warningCount) advertencias"
             ],
             outputFolder: nil

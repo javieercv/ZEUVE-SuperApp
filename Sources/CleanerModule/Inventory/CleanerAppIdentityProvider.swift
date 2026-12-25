@@ -16,8 +16,11 @@ public struct SystemCleanerAppIdentityProvider: CleanerAppIdentityProviding {
         let standardized = url.standardizedFileURL
         guard standardized.pathExtension.lowercased() == "app", let bundle = Bundle(url: standardized) else { return nil }
         let bundleID = bundle.bundleIdentifier
-        let name = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
-            ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
+        // Algunas aplicaciones declaran un nombre vacío: se usa entonces el del archivo.
+        let name = ["CFBundleDisplayName", "CFBundleName"]
+            .compactMap { bundle.object(forInfoDictionaryKey: $0) as? String }
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
             ?? standardized.deletingPathExtension().lastPathComponent
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String

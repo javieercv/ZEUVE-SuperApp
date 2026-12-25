@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import AppKit
 import UniformTypeIdentifiers
 import InstagramFollowersModule
@@ -68,7 +69,7 @@ private struct InstagramFollowersImportView: View {
             VStack(alignment: .leading, spacing: 7) {
                 Text("Comparador de seguidores de Instagram").font(.largeTitle.bold())
                 Text("Compara una exportación de Instagram sin iniciar sesión ni enviar datos fuera del Mac.")
-                    .font(.title3).foregroundStyle(.secondary)
+                    .font(.title3).foregroundStyle(.zeuveSecondary)
             }
             Spacer()
             Button { model.showingGuide = true } label: { Label("Cómo exportar", systemImage: "questionmark.circle") }
@@ -78,11 +79,11 @@ private struct InstagramFollowersImportView: View {
     private var privacyCard: some View {
         GroupBox {
             HStack(alignment: .top, spacing: 14) {
-                Image(systemName: "lock.shield.fill").font(.title).foregroundStyle(.green)
+                Image(systemName: "lock.shield.fill").font(.title).foregroundStyle(.zeuveGreen)
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Lectura privada y completamente local").font(.headline)
                     Text("ZEUVE abre los originales en lectura, no extrae el ZIP completo y no guarda permanentemente nombres de usuario ni resultados.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(4)
         }
@@ -91,9 +92,9 @@ private struct InstagramFollowersImportView: View {
     private var inputArea: some View {
         VStack(spacing: 15) {
             Image(systemName: isTargeted ? "tray.and.arrow.down.fill" : "person.2.badge.gearshape")
-                .font(.system(size: 44)).foregroundStyle(isTargeted ? Color.accentColor : .secondary)
+                .font(.system(size: 44)).foregroundStyle(isTargeted ? Color.accentColor : Color.zeuveSecondary)
             if model.importMode == .archive { archiveControls } else { jsonControls }
-            if model.isPreparing { HStack { ProgressView().controlSize(.small); Text("Inspeccionando archivos…").foregroundStyle(.secondary) } }
+            if model.isPreparing { HStack { ProgressView().controlSize(.small); Text("Inspeccionando archivos…").foregroundStyle(.zeuveSecondary) } }
         }
         .frame(maxWidth: .infinity, minHeight: 220)
         .padding(18)
@@ -116,7 +117,7 @@ private struct InstagramFollowersImportView: View {
         VStack(spacing: 10) {
             Text("Suelta aquí el ZIP completo exportado por Instagram").font(.headline)
             Text("Se localizarán following.json y todos los followers_<número>.json, aunque exista una carpeta raíz adicional.")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.subheadline).foregroundStyle(.zeuveSecondary).multilineTextAlignment(.center)
             Button("Seleccionar ZIP…") { model.selectArchive() }.buttonStyle(.borderedProminent)
             if let url = model.archiveURL { Label(url.lastPathComponent, systemImage: "archivebox").font(.caption) }
         }
@@ -126,15 +127,15 @@ private struct InstagramFollowersImportView: View {
         VStack(spacing: 12) {
             Text("Selecciona los JSON de seguidores y seguidos").font(.headline)
             Text("Debes incluir un following.json y todos los followers_<número>.json de la misma exportación.")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(.subheadline).foregroundStyle(.zeuveSecondary).multilineTextAlignment(.center)
             HStack {
                 Button("Elegir following.json…") { model.selectFollowing() }
                 Button("Elegir followers_*.json…") { model.selectFollowers() }
             }
             VStack(alignment: .leading, spacing: 4) {
                 Label(model.followingURL?.lastPathComponent ?? "following.json no seleccionado", systemImage: model.followingURL == nil ? "circle" : "checkmark.circle.fill")
-                Label("\(model.followerURLs.count) archivos followers seleccionados", systemImage: model.followerURLs.isEmpty ? "circle" : "checkmark.circle.fill")
-            }.font(.caption).foregroundStyle(.secondary)
+                Label("\(SpanishCount.text(model.followerURLs.count, "archivo followers seleccionado", "archivos followers seleccionados"))", systemImage: model.followerURLs.isEmpty ? "circle" : "checkmark.circle.fill")
+            }.font(.caption).foregroundStyle(.zeuveSecondary)
         }
     }
 
@@ -147,9 +148,9 @@ private struct InstagramFollowersImportView: View {
                 if let count = catalog.archiveEntryCount {
                     Divider()
                     Text("El ZIP contiene \(count) entradas; solo se leerán los \(catalog.followers.count + 1) JSON necesarios.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.zeuveSecondary)
                 }
-                ForEach(catalog.warnings, id: \.self) { Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                ForEach(catalog.warnings, id: \.self) { Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.zeuveOrange) }
             }.padding(4)
         }
     }
@@ -159,10 +160,10 @@ private struct InstagramFollowersImportView: View {
             Image(systemName: "doc.text")
             VStack(alignment: .leading, spacing: 2) {
                 Text(file.name).fontWeight(.medium)
-                Text(file.path).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                Text(file.path).font(.caption2).foregroundStyle(.zeuveSecondary).lineLimit(1).truncationMode(.middle)
             }
             Spacer()
-            Text(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file)).font(.caption).foregroundStyle(.secondary)
+            Text(ByteCountFormatter.string(fromByteCount: file.size, countStyle: .file)).font(.caption).foregroundStyle(.zeuveSecondary)
         }
     }
 
@@ -203,8 +204,8 @@ private struct InstagramFollowersResultsView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text("Resultado de la comparación").font(.largeTitle.bold())
                 if let result = model.result {
-                    Text("\(result.followingCount) cuentas seguidas · \(result.followerCount) seguidores · \(result.followerFileCount) archivos de seguidores")
-                        .foregroundStyle(.secondary)
+                    Text("\(SpanishCount.text(result.followingCount, "cuenta seguida", "cuentas seguidas")) · \(SpanishCount.text(result.followerCount, "seguidor", "seguidores")) · \(SpanishCount.text(result.followerFileCount, "archivo", "archivos")) de seguidores")
+                        .foregroundStyle(.zeuveSecondary)
                 }
             }
             Spacer()
@@ -233,7 +234,7 @@ private struct InstagramFollowersResultsView: View {
             VStack(alignment: .leading, spacing: 7) {
                 Image(systemName: systemImage).font(.title2)
                 Text("\(model.result?.accounts(in: category).count ?? 0)").font(.system(size: 30, weight: .bold, design: .rounded))
-                Text(category.title).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                Text(category.title).font(.subheadline).foregroundStyle(.zeuveSecondary).multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
@@ -254,7 +255,7 @@ private struct InstagramFollowersResultsView: View {
                 } label: {
                     Label(model.sortAscending ? "A–Z" : "Z–A", systemImage: model.sortAscending ? "arrow.up" : "arrow.down")
                 }
-                Text("\(model.visibleAccounts.count) de \(model.categoryTotal)").font(.caption).foregroundStyle(.secondary)
+                Text("\(model.visibleAccounts.count) de \(model.categoryTotal)").font(.caption).foregroundStyle(.zeuveSecondary)
             }
         }
     }
@@ -270,7 +271,7 @@ private struct InstagramFollowersResultsView: View {
             } else {
                 List(model.visibleAccounts) { account in
                     HStack {
-                        Image(systemName: "person.crop.circle").foregroundStyle(.secondary)
+                        Image(systemName: "person.crop.circle").foregroundStyle(.zeuveSecondary)
                         Text(account.username).textSelection(.enabled)
                         Spacer()
                         Button("Abrir en Instagram") { model.openProfile(account) }
@@ -293,15 +294,15 @@ private struct InstagramFollowersExportView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("Exportar resultados").font(.title.bold())
-            Text("Se exportarán \(count) cuentas de «\(model.selectedCategory.title)».")
-                .foregroundStyle(.secondary)
+            Text("\(count == 1 ? "Se exportará 1 cuenta" : "Se exportarán \(count.formatted()) cuentas") de «\(model.selectedCategory.title)».")
+                .foregroundStyle(.zeuveSecondary)
             Picker("Formato", selection: $format) {
                 Text("CSV").tag(InstagramFollowersExportFormat.csv)
                 Text("TXT").tag(InstagramFollowersExportFormat.txt)
             }.pickerStyle(.segmented)
             Toggle("Exportar solo los resultados visibles tras la búsqueda", isOn: $visibleOnly)
             Text(format == .csv ? "El CSV incluirá las columnas username, category y URL." : "El TXT incluirá un nombre de usuario por línea.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(.zeuveSecondary)
             HStack {
                 Button("Cancelar", role: .cancel) { dismiss() }
                 Spacer()
@@ -331,7 +332,7 @@ private struct InstagramFollowersGuideView: View {
             numbered(3, "Selecciona la información de seguidores y seguidos, el intervalo deseado y el formato JSON.")
             numbered(4, "Cuando Meta prepare el archivo, descárgalo y selecciónalo aquí como ZIP completo.")
             Label("La disponibilidad y los nombres exactos de los menús pueden cambiar en Instagram. ZEUVE no necesita tu contraseña, cookies ni acceso a la cuenta.", systemImage: "info.circle")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(.zeuveSecondary)
             Spacer()
         }.padding(28).frame(width: 620, height: 440)
     }

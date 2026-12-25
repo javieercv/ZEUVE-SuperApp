@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import ZEUVEEngines
 import MultimediaInspectorModule
 
@@ -25,6 +26,7 @@ struct MultimediaSummaryView: View {
                         Image(systemName: "chevron.down.circle")
                     }
                     .help("Elegir otro formato de informe")
+                    .accessibilityLabel("Elegir otro formato de informe")
                 }
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], alignment: .leading, spacing: 14) {
@@ -67,7 +69,7 @@ struct MultimediaSummaryView: View {
                     Text(inspection.videoStreams.count > 1 ? "Stream \(stream.index ?? offset)" : (stream.codec_long_name ?? stream.codec_name?.uppercased() ?? "Códec desconocido"))
                         .font(.headline)
                     if inspection.videoStreams.count > 1 { Text(stream.codec_long_name ?? stream.codec_name?.uppercased() ?? "Códec desconocido") }
-                    Text(videoDetails(stream)).foregroundStyle(.secondary)
+                    Text(videoDetails(stream)).foregroundStyle(.zeuveSecondary)
                 }
                 if offset < inspection.videoStreams.count - 1 { Divider() }
             }
@@ -81,7 +83,7 @@ struct MultimediaSummaryView: View {
             if let size = inspection.format?.sizeBytes { Text(ByteCountFormatter.string(fromByteCount: size, countStyle: .file)) }
             if inspection.isPartial {
                 HStack(spacing: 5) {
-                    Label("Análisis parcial", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    Label("Análisis parcial", systemImage: "exclamationmark.triangle").foregroundStyle(.zeuveOrange)
                     ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaPartialInspection)
                 }
             }
@@ -90,11 +92,11 @@ struct MultimediaSummaryView: View {
 
     private var audioCard: some View {
         summaryCard("AUDIO · \(inspection.audioStreams.count)", systemImage: "speaker.wave.2") {
-            if inspection.audioStreams.isEmpty { Text("Sin audio").foregroundStyle(.secondary) }
+            if inspection.audioStreams.isEmpty { Text("Sin audio").foregroundStyle(.zeuveSecondary) }
             ForEach(inspection.audioStreams, id: \.id) { stream in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(stream.language ?? "Idioma sin indicar").font(.headline)
-                    Text(audioLine(stream)).foregroundStyle(.secondary)
+                    Text(audioLine(stream)).foregroundStyle(.zeuveSecondary)
                 }
             }
         }
@@ -102,11 +104,11 @@ struct MultimediaSummaryView: View {
 
     private var subtitleCard: some View {
         summaryCard("SUBTÍTULOS · \(inspection.subtitleStreams.count)", systemImage: "captions.bubble") {
-            if inspection.subtitleStreams.isEmpty { Text("Sin subtítulos").foregroundStyle(.secondary) }
+            if inspection.subtitleStreams.isEmpty { Text("Sin subtítulos").foregroundStyle(.zeuveSecondary) }
             ForEach(inspection.subtitleStreams.prefix(5), id: \.id) { stream in
                 Text([stream.language ?? "Idioma sin indicar", stream.codec_name?.uppercased(), stream.subtitleRepresentation.map { $0 == .text ? "Texto" : "Bitmap" }, stream.isForced ? "Forced" : nil].compactMap { $0 }.joined(separator: " · "))
             }
-            if inspection.subtitleStreams.count > 5 { Text("+ \(inspection.subtitleStreams.count - 5) pistas más").foregroundStyle(.secondary) }
+            if inspection.subtitleStreams.count > 5 { Text("+ \(SpanishCount.text(inspection.subtitleStreams.count - 5, "pista", "pistas")) más").foregroundStyle(.zeuveSecondary) }
         }
     }
 
@@ -121,15 +123,15 @@ struct MultimediaSummaryView: View {
             }
             if let lra = result.loudnessRangeLU {
                 HStack(spacing: 5) { Text(String(format: "LRA %.1f LU", lra)); ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaLRA) }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
             if let peak = result.truePeakDBTP {
                 HStack(spacing: 5) { Text(String(format: "True Peak %.1f dBTP", peak)); ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaTruePeak) }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
             if let peak = result.samplePeakDBFS {
                 HStack(spacing: 5) { Text(String(format: "Sample Peak %.1f dBFS", peak)); ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaSamplePeak) }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
             if let timeline = result.timeline {
                 HStack(spacing: 5) {
@@ -141,7 +143,7 @@ struct MultimediaSummaryView: View {
                     ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaShortTermStats)
                 }
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             }
         }
     }
@@ -152,17 +154,17 @@ struct MultimediaSummaryView: View {
                 Text("Referencia: \(timing.referenceLabel)").font(.headline)
                 ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaAudioTiming)
             }
-            Text("\(timing.availableOffsetCount) pistas con offset calculable")
-                .foregroundStyle(.secondary)
+            Text("\(SpanishCount.text(timing.availableOffsetCount, "pista", "pistas")) con offset calculable")
+                .foregroundStyle(.zeuveSecondary)
             if let largest = timing.entries.compactMap(\.offsetFromReference).max(by: { abs($0) < abs($1) }) {
-                Text(String(format: "Mayor diferencia declarada: %+.3f s", largest)).foregroundStyle(.secondary)
+                Text(String(format: "Mayor diferencia declarada: %+.3f s", largest)).foregroundStyle(.zeuveSecondary)
             }
         }
     }
 
     private func summaryCard<Content: View>(_ title: String, systemImage: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: systemImage).font(.caption.weight(.bold)).foregroundStyle(.secondary)
+            Label(title, systemImage: systemImage).font(.caption.weight(.bold)).foregroundStyle(.zeuveSecondary)
             content()
         }
         .padding(16)
@@ -223,7 +225,7 @@ struct MultimediaSummaryView: View {
     @ViewBuilder private func technicalLine(_ key: String, _ value: String?) -> some View {
         if let value, !value.isEmpty, value.uppercased() != "N/A" {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(key).foregroundStyle(.secondary).frame(width: 150, alignment: .leading)
+                Text(key).foregroundStyle(.zeuveSecondary).frame(width: 150, alignment: .leading)
                 Text(value).textSelection(.enabled)
                 Spacer()
                 Button { MultimediaClipboard.copy(value) } label: { Image(systemName: "doc.on.doc") }

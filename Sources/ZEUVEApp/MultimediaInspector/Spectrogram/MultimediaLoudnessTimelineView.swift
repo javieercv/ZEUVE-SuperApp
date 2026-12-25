@@ -11,7 +11,7 @@ struct MultimediaLoudnessTimelineView: View {
             if model.isAnalyzingLoudness, model.loudnessSourceID == model.selectedSpectrogramSourceID {
                 HStack(spacing: 10) {
                     ProgressView(value: model.loudnessProgress).frame(maxWidth: 220)
-                    Text("Analizando sonoridad…").font(.caption).foregroundStyle(.secondary)
+                    Text("Analizando sonoridad…").font(.caption).foregroundStyle(.zeuveSecondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             } else if let timeline = model.selectedSpectrogramLoudness?.timeline, !timeline.samples.isEmpty {
@@ -20,7 +20,7 @@ struct MultimediaLoudnessTimelineView: View {
                 HStack(spacing: 10) {
                     Text("Analiza la sonoridad de esta pista para mostrar su evolución temporal.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                     Spacer()
                     if let track = model.selectedAudioTrack {
                         Button("Analizar sonoridad") { model.analyzeLoudness(track) }
@@ -83,8 +83,8 @@ struct MultimediaLoudnessTimelineView: View {
             line.addLine(to: CGPoint(x: size.width, y: y))
             context.stroke(line, with: .color(.secondary.opacity(0.18)), style: StrokeStyle(lineWidth: 0.6, dash: [3, 3]))
         }
-        let top = Text(String(format: "%.0f", bounds.max)).font(.caption2).foregroundStyle(.secondary)
-        let bottom = Text(String(format: "%.0f", bounds.min)).font(.caption2).foregroundStyle(.secondary)
+        let top = Text(String(format: "%.0f", bounds.max)).font(.caption2).foregroundStyle(.zeuveSecondary)
+        let bottom = Text(String(format: "%.0f", bounds.min)).font(.caption2).foregroundStyle(.zeuveSecondary)
         context.draw(top, at: CGPoint(x: 18, y: 8), anchor: .center)
         context.draw(bottom, at: CGPoint(x: 18, y: max(size.height - 8, 8)), anchor: .center)
     }

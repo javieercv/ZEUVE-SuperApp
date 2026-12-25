@@ -33,6 +33,7 @@
 		96592554B719FC6DBCCBE43B /* ContextualHelp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49AEAD39724A0DF3F0018A20 /* ContextualHelp.swift */; };
 		E1D4F9302C61218333CB66BC /* InteractiveChartSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F9FAA3C7C9FFA6F72C86681 /* InteractiveChartSupport.swift */; };
 		9544114008C6536D01540018 /* ShortcutRecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C570DC6FD3FD3F444E2692B5 /* ShortcutRecorderView.swift */; };
+		40A7387AF80676710B4547D6 /* ZEUVEColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3515B86E158B9D55AF83AC56 /* ZEUVEColors.swift */; };
 		3EC5D4A16577BD045420CA86 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2704D126067FC864A34CC860 /* DashboardView.swift */; };
 		123BD7470DBF19E247F8E506 /* ActiveBrowserPageReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC96D9B3B6106225B918523 /* ActiveBrowserPageReader.swift */; };
 		9B5B931D2AB0E5242EBA8A59 /* DownloaderQuickAccessController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F166D978F3AA6AE35DEBD211 /* DownloaderQuickAccessController.swift */; };
@@ -133,6 +134,7 @@
 		49AEAD39724A0DF3F0018A20 /* ContextualHelp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components/ContextualHelp.swift"; sourceTree = "<group>"; };
 		1F9FAA3C7C9FFA6F72C86681 /* InteractiveChartSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components/InteractiveChartSupport.swift"; sourceTree = "<group>"; };
 		C570DC6FD3FD3F444E2692B5 /* ShortcutRecorderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components/ShortcutRecorderView.swift"; sourceTree = "<group>"; };
+		3515B86E158B9D55AF83AC56 /* ZEUVEColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components/ZEUVEColors.swift"; sourceTree = "<group>"; };
 		2704D126067FC864A34CC860 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DashboardView.swift"; sourceTree = "<group>"; };
 		7FC96D9B3B6106225B918523 /* ActiveBrowserPageReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloaderQuickAccess/ActiveBrowserPageReader.swift"; sourceTree = "<group>"; };
 		F166D978F3AA6AE35DEBD211 /* DownloaderQuickAccessController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloaderQuickAccess/DownloaderQuickAccessController.swift"; sourceTree = "<group>"; };
@@ -257,6 +259,7 @@
 				49AEAD39724A0DF3F0018A20 /* ContextualHelp.swift */,
 				1F9FAA3C7C9FFA6F72C86681 /* InteractiveChartSupport.swift */,
 				C570DC6FD3FD3F444E2692B5 /* ShortcutRecorderView.swift */,
+				3515B86E158B9D55AF83AC56 /* ZEUVEColors.swift */,
 				2704D126067FC864A34CC860 /* DashboardView.swift */,
 				7FC96D9B3B6106225B918523 /* ActiveBrowserPageReader.swift */,
 				F166D978F3AA6AE35DEBD211 /* DownloaderQuickAccessController.swift */,
@@ -461,6 +464,7 @@
 				96592554B719FC6DBCCBE43B /* ContextualHelp.swift in Sources */,
 				E1D4F9302C61218333CB66BC /* InteractiveChartSupport.swift in Sources */,
 				9544114008C6536D01540018 /* ShortcutRecorderView.swift in Sources */,
+				40A7387AF80676710B4547D6 /* ZEUVEColors.swift in Sources */,
 				3EC5D4A16577BD045420CA86 /* DashboardView.swift in Sources */,
 				123BD7470DBF19E247F8E506 /* ActiveBrowserPageReader.swift in Sources */,
 				9B5B931D2AB0E5242EBA8A59 /* DownloaderQuickAccessController.swift in Sources */,
@@ -556,7 +560,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = Resources/ZEUVE.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				ENABLE_HARDENED_RUNTIME = YES;
 				OTHER_CODE_SIGN_FLAGS = "--options runtime";
 				ENABLE_DEBUG_DYLIB = NO;
@@ -567,7 +571,7 @@
 				INFOPLIST_KEY_ZEUVEReleaseRevision = 0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.22.7;
+				MARKETING_VERSION = 0.23.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zeuve.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -585,7 +589,7 @@
 				CODE_SIGN_ENTITLEMENTS = Resources/ZEUVE.entitlements;
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				ENABLE_HARDENED_RUNTIME = YES;
 				OTHER_CODE_SIGN_FLAGS = "--options runtime";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -595,7 +599,7 @@
 				INFOPLIST_KEY_ZEUVEReleaseRevision = 0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.22.7;
+				MARKETING_VERSION = 0.23.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zeuve.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";

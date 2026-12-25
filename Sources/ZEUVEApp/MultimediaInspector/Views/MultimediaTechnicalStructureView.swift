@@ -22,11 +22,11 @@ struct MultimediaTechnicalStructureView: View {
             DisclosureGroup {
                 VStack(alignment: .leading, spacing: 8) {
                     if model.editableChapters.isEmpty {
-                        Text("Sin capítulos en el borrador.").foregroundStyle(.secondary)
+                        Text("Sin capítulos en el borrador.").foregroundStyle(.zeuveSecondary)
                     }
                     ForEach(Array(model.editableChapters.enumerated()), id: \.element.id) { offset, chapter in
                         HStack(spacing: 8) {
-                            Text(String(format: "%02d", offset + 1)).font(.caption.monospaced()).foregroundStyle(.secondary)
+                            Text(String(format: "%02d", offset + 1)).font(.caption.monospaced()).foregroundStyle(.zeuveSecondary)
                             TextField("Título", text: Binding(
                                 get: { model.currentDraft?.chapters.first(where: { $0.id == chapter.id })?.title ?? chapter.title },
                                 set: { model.updateChapterTitle(chapter.id, title: $0) }
@@ -39,18 +39,18 @@ struct MultimediaTechnicalStructureView: View {
                             ), format: .number.precision(.fractionLength(3)))
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 105)
-                            Text("s").foregroundStyle(.secondary)
+                            Text("s").foregroundStyle(.zeuveSecondary)
                             Button { model.seekToEditableChapter(chapter) } label: { Image(systemName: "play.fill") }
-                                .buttonStyle(.borderless).help("Ir al inicio del capítulo")
+                                .buttonStyle(.borderless).help("Ir al inicio del capítulo").accessibilityLabel("Ir al inicio del capítulo \(chapter.title)")
                             Button(role: .destructive) { model.removeChapter(chapter.id) } label: { Image(systemName: "trash") }
-                                .buttonStyle(.borderless).help("Eliminar capítulo del borrador")
+                                .buttonStyle(.borderless).help("Eliminar capítulo del borrador").accessibilityLabel("Eliminar el capítulo \(chapter.title)")
                         }
                     }
                     Button("Añadir capítulo en posición actual") { model.addChapterAtCurrentPosition() }
                         .buttonStyle(.bordered)
                         .help("Usa la posición actual del reproductor. El final se calcula con el inicio del capítulo siguiente.")
                     Text("Los capítulos se editan como marcadores de inicio. El final de cada uno se calcula automáticamente.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.zeuveSecondary)
                 }.padding(.top, 6)
             } label: { HelpLabel("Capítulos · \(model.editableChapters.count)", topic: ZEUVEHelpTopics.multimediaChapters) }
         } else if let chapters = inspection.chapters, !chapters.isEmpty {
@@ -58,11 +58,11 @@ struct MultimediaTechnicalStructureView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(chapters.enumerated()), id: \.offset) { offset, chapter in
                         let content = HStack(alignment: .firstTextBaseline) {
-                            Text(String(format: "%02d", offset + 1)).font(.caption.monospaced()).foregroundStyle(.secondary)
+                            Text(String(format: "%02d", offset + 1)).font(.caption.monospaced()).foregroundStyle(.zeuveSecondary)
                             Text(chapter.tags?.first(where: { $0.key.caseInsensitiveCompare("title") == .orderedSame })?.value ?? "Capítulo \(offset + 1)")
                             Spacer()
                             Text([chapter.start_time, chapter.end_time].compactMap { $0 }.joined(separator: " → "))
-                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                .font(.caption.monospacedDigit()).foregroundStyle(.zeuveSecondary)
                         }
                         if MultimediaTimeParser.seconds(chapter.start_time) != nil {
                             Button { model.seekToChapter(chapter) } label: { content }
@@ -79,18 +79,18 @@ struct MultimediaTechnicalStructureView: View {
         if let timing, !timing.entries.isEmpty {
             DisclosureGroup {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text("Referencia: \(timing.referenceLabel)").font(.caption).foregroundStyle(.secondary)
+                    Text("Referencia: \(timing.referenceLabel)").font(.caption).foregroundStyle(.zeuveSecondary)
                     ForEach(timing.entries) { entry in
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Stream \(entry.streamIndex) · \(entry.label)")
-                                Text(timingDetail(entry)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                Text(timingDetail(entry)).font(.caption.monospacedDigit()).foregroundStyle(.zeuveSecondary)
                             }
                             Spacer()
                         }
                     }
                     Text("Los valores son diferencias de timestamps y duración declarados; no constituyen por sí solos un diagnóstico de desincronización.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.zeuveSecondary)
                 }.padding(.top, 6)
             } label: { HelpLabel("Sincronización de audio · \(timing.entries.count)", topic: ZEUVEHelpTopics.multimediaAudioTiming) }
         }
@@ -101,7 +101,7 @@ struct MultimediaTechnicalStructureView: View {
         if model.isEditing {
             DisclosureGroup {
                 VStack(alignment: .leading, spacing: 8) {
-                    if model.editableAttachments.isEmpty { Text("Sin adjuntos editables.").foregroundStyle(.secondary) }
+                    if model.editableAttachments.isEmpty { Text("Sin adjuntos editables.").foregroundStyle(.zeuveSecondary) }
                     ForEach(model.editableAttachments) { attachment in
                         HStack(spacing: 8) {
                             TextField("Nombre", text: Binding(
@@ -120,13 +120,13 @@ struct MultimediaTechnicalStructureView: View {
                                 Button("Extraer…") { model.extractAttachment(streamIndex: streamIndex) }.buttonStyle(.link)
                             }
                             Button(role: .destructive) { model.removeAttachment(attachment.id) } label: { Image(systemName: "trash") }
-                                .buttonStyle(.borderless).help("Eliminar adjunto del borrador")
+                                .buttonStyle(.borderless).help("Eliminar adjunto del borrador").accessibilityLabel("Eliminar adjunto")
                         }
                     }
                     Button("Añadir adjunto…") { model.chooseAttachment() }.buttonStyle(.bordered)
                     Divider()
                     HStack {
-                        Text("Carátula / attached_pic").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("Carátula / attached_pic").font(.caption.weight(.semibold)).foregroundStyle(.zeuveSecondary)
                         ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaAttachments)
                         Spacer()
                         Button(model.editableArtworks.isEmpty ? "Añadir carátula…" : "Sustituir…") { model.chooseArtwork() }
@@ -154,16 +154,16 @@ struct MultimediaTechnicalStructureView: View {
                                 .disabled(model.artworkTitleUnsupported && artwork.title.isEmpty)
                                 .help(model.artworkTitleUnsupported ? "MP4/MOV no representan títulos de carátula. Un título existente debe eliminarse o conservarse en otro contenedor." : "Título de la carátula")
                             if model.artworkTitleUnsupported {
-                                Text("Título no disponible en MP4/MOV").font(.caption).foregroundStyle(.secondary)
+                                Text("Título no disponible en MP4/MOV").font(.caption).foregroundStyle(.zeuveSecondary)
                             }
                             if case .original(let streamIndex) = artwork.source {
                                 Button("Extraer…") { model.extractArtwork(streamIndex: streamIndex) }.buttonStyle(.link)
                             }
                             Button(role: .destructive) { model.removeArtwork(artwork.id) } label: { Image(systemName: "trash") }
-                                .buttonStyle(.borderless).help("Eliminar carátula del borrador")
+                                .buttonStyle(.borderless).help("Eliminar carátula del borrador").accessibilityLabel("Eliminar carátula")
                         }
                     }
-                    if model.editableArtworks.isEmpty { Text("Sin carátula attached_pic en el borrador.").font(.caption).foregroundStyle(.secondary) }
+                    if model.editableArtworks.isEmpty { Text("Sin carátula attached_pic en el borrador.").font(.caption).foregroundStyle(.zeuveSecondary) }
                 }.padding(.top, 6)
             } label: { HelpLabel("Adjuntos · \(model.editableAttachments.count)", topic: ZEUVEHelpTopics.multimediaAttachments) }
         } else if !inspection.attachmentStreams.isEmpty || !attachedPictures.isEmpty {
@@ -183,7 +183,7 @@ struct MultimediaTechnicalStructureView: View {
         HStack {
             Text("Carátula · stream \(stream.index ?? -1) · \(stream.codec_name ?? "desconocido")")
             Spacer()
-            if let title = stream.title { Text(title).foregroundStyle(.secondary) }
+            if let title = stream.title { Text(title).foregroundStyle(.zeuveSecondary) }
             if let index = stream.index { Button("Extraer…") { model.extractArtwork(streamIndex: index) }.buttonStyle(.link) }
             Button("Copiar") { MultimediaClipboard.copy(MediaInspectionTextFormatter().stream(stream)) }.buttonStyle(.link)
         }
@@ -193,7 +193,7 @@ struct MultimediaTechnicalStructureView: View {
         HStack {
             Text("Stream \(stream.index ?? -1) · \(stream.codec_name ?? stream.codec_type ?? "desconocido")")
             Spacer()
-            if let title = stream.title { Text(title).foregroundStyle(.secondary) }
+            if let title = stream.title { Text(title).foregroundStyle(.zeuveSecondary) }
             if canExtract, let index = stream.index {
                 Button("Extraer…") { model.extractAttachment(streamIndex: index) }.buttonStyle(.link)
             }
@@ -208,10 +208,10 @@ struct MultimediaTechnicalStructureView: View {
                     ForEach(programs) { program in
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Programa \(program.program_id ?? program.program_num ?? -1)").font(.headline)
-                            Text("\(program.nb_streams ?? program.streams?.count ?? 0) streams").font(.caption).foregroundStyle(.secondary)
+                            Text("\(program.nb_streams ?? program.streams?.count ?? 0) streams").font(.caption).foregroundStyle(.zeuveSecondary)
                             if let tags = program.tags, !tags.isEmpty {
                                 Text(tags.keys.sorted().map { "\($0)=\(tags[$0] ?? "")" }.joined(separator: " · "))
-                                    .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                                    .font(.caption).foregroundStyle(.zeuveSecondary).textSelection(.enabled)
                             }
                         }
                     }

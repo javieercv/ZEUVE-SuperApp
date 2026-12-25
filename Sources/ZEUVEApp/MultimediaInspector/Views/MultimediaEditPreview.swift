@@ -15,7 +15,7 @@ struct MultimediaEditPreview: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 VStack(alignment: .leading) {
-                    Text("ARCHIVO RESULTANTE").font(.caption.bold()).foregroundStyle(.secondary)
+                    Text("ARCHIVO RESULTANTE").font(.caption.bold()).foregroundStyle(.zeuveSecondary)
                     Text(plan.targetContainer.displayName).font(.title2.bold())
                 }
                 Spacer()
@@ -39,7 +39,7 @@ struct MultimediaEditPreview: View {
             structuralSummary
 
             ForEach(plan.warnings, id: \.self) {
-                Label($0, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                Label($0, systemImage: "exclamationmark.triangle").foregroundStyle(.zeuveOrange)
             }
         }
         .padding(16)
@@ -67,7 +67,7 @@ struct MultimediaEditPreview: View {
             let preservedAuxiliaryCount = inspection.streams.filter { !["video", "audio", "subtitle", "attachment"].contains($0.codec_type ?? "") }.count
             if preservedAuxiliaryCount > 0 {
                 Label("Se preservarán \(preservedAuxiliaryCount) streams auxiliares no editables cuando el contenedor lo permita.", systemImage: "shippingbox")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
         }
     }
@@ -75,10 +75,10 @@ struct MultimediaEditPreview: View {
     private func row(_ item: PlannedTrack) -> some View {
         let presentation: (icon: String, detail: String, emphasis: Color) = {
             switch item.action {
-            case .keep: return ("checkmark.circle", "Copia exacta", .secondary)
-            case .add: return ("plus.circle", "+ Se añadirá · Copia exacta", .secondary)
-            case .remove: return ("xmark.circle", "✕ Se eliminará", .red)
-            case .convertSubtitle: return ("arrow.triangle.2.circlepath", "\(item.track.codec) → \(item.outputCodec)", .orange)
+            case .keep: return ("checkmark.circle", "Copia exacta", .zeuveSecondary)
+            case .add: return ("plus.circle", "+ Se añadirá · Copia exacta", .zeuveSecondary)
+            case .remove: return ("xmark.circle", "✕ Se eliminará", .zeuveRed)
+            case .convertSubtitle: return ("arrow.triangle.2.circlepath", "\(item.track.codec) → \(item.outputCodec)", .zeuveOrange)
             }
         }()
         return HStack {

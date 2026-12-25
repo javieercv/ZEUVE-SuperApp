@@ -38,7 +38,7 @@ struct MultimediaWaveformView: View {
                     } else {
                         Text("Forma de onda disponible al reproducir")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.zeuveSecondary)
                     }
                 } else {
                     Canvas { context, size in

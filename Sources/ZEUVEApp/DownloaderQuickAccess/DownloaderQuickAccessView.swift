@@ -27,7 +27,7 @@ struct DownloaderQuickAccessView: View {
                     Button("Ajustes…", action: openSettings)
                 }
                 if let source = state.sourceName {
-                    Text(source).font(.caption).foregroundStyle(.secondary)
+                    Text(source).font(.caption).foregroundStyle(.zeuveSecondary)
                 }
                 if state.isReadingPage {
                     HStack {

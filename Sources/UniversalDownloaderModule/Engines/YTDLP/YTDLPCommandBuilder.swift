@@ -58,6 +58,8 @@ public struct YTDLPDownloadCommandBuilder: Sendable {
         let selection = selector.selection(for: item, settings: settings)
         var result = [
             "--ignore-config", "--no-update", "--newline", "--no-playlist",
+            // `--print` activa el modo silencioso; sin esto el motor no informa del porcentaje.
+            "--progress",
             "--no-overwrites", "--no-continue", "--trim-filenames", "180",
             "--js-runtimes", "deno:\(engines.deno.path)",
             "--ffmpeg-location", engines.ffmpeg.path,

@@ -1,6 +1,10 @@
 import Foundation
 public enum CleanerPlanner{
-    public static func plan(candidates:[CleanerCandidate],selectSafeItems:Bool)->CleanerRemovalPlan{.init(candidates:candidates.map{copy($0,selected:selectSafeItems && $0.canBeSafelyPreselected)})}
+    public static func plan(candidates:[CleanerCandidate],selectSafeItems:Bool)->CleanerRemovalPlan{
+        let planned=candidates.map{copy($0,selected:selectSafeItems && $0.canBeSafelyPreselected)}
+        // Lo que se va a retirar aparece primero; marcar o desmarcar después no reordena la lista.
+        return .init(candidates:planned.filter(\.selected)+planned.filter{!$0.selected})
+    }
     public static func settingSelection(_ selected:Bool,candidateID:UUID,in plan:CleanerRemovalPlan)->CleanerRemovalPlan{.init(candidates:plan.candidates.map{$0.id==candidateID ? copy($0,selected:selected && canSelect($0)):$0})}
     public static func settingUninstallSelection(_ selected:Bool,candidateID:UUID,in plan:CleanerRemovalPlan)->CleanerRemovalPlan{
         guard let application=plan.candidates.first(where:{$0.category == .application}) else{return plan}

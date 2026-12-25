@@ -158,7 +158,7 @@ public struct CleanerExecutionSummary: Codable, Sendable, Equatable {
         .init(succeeded: removedCount + restoredCount, skipped: skippedCount, failed: failedCount, unprocessed: unprocessedCount)
     }
     public static func text(_ outcome: OperationOutcome) -> String {
-        "\(outcome.succeeded) retirados · \(outcome.skipped) omitidos · \(outcome.failed) fallidos"
+        "\(SpanishCount.text(outcome.succeeded, "retirado", "retirados")) · \(SpanishCount.skipped(outcome.skipped)) · \(SpanishCount.failed(outcome.failed))"
             + (outcome.unprocessed > 0 ? " · \(outcome.unprocessed) sin procesar" : "")
     }
 }
@@ -166,4 +166,15 @@ public struct CleanerExecutionSummary: Codable, Sendable, Equatable {
 public struct CleanerUndoItem: Codable, Sendable, Equatable, Identifiable {
     public let id: UUID; public let historyID: UUID; public let originalURL: URL; public let trashURL: URL; public let fingerprint: CleanerFileFingerprint
     public init(id: UUID = UUID(), historyID: UUID, originalURL: URL, trashURL: URL, fingerprint: CleanerFileFingerprint) { self.id=id; self.historyID=historyID; self.originalURL=originalURL; self.trashURL=trashURL; self.fingerprint=fingerprint }
+}
+
+public extension CleanerAppIdentity {
+    /// Aplicaciones de macOS y auxiliares dentro de otra aplicación: no se desinstalan por separado.
+    var isSystemOrInternal: Bool {
+        let systemRoots = ["/System/", "/Library/Apple/", "/usr/", "/bin/", "/sbin/", "/private/var/"]
+        if systemRoots.contains(where: path.hasPrefix) || path == "/Applications/Safari.app" { return true }
+        return (path as NSString).deletingLastPathComponent.split(separator: "/").contains { component in
+            [".app", ".framework", ".bundle", ".appex", ".xpc", ".prefpane"].contains { component.lowercased().hasSuffix($0) }
+        }
+    }
 }

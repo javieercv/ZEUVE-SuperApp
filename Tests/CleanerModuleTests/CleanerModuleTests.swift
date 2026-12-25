@@ -139,6 +139,42 @@ final class CleanerModuleTests: XCTestCase {
         let plan=CleanerPlanner.plan(candidates:[safe,data],selectSafeItems:true);XCTAssertTrue(plan.candidates[0].selected);XCTAssertFalse(plan.candidates[1].selected)
     }
 
+    func testPlanPlacesMarkedItemsFirstAndKeepsTheOrderAfterwards() throws {
+        let root = try tempDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+        func candidate(_ name: String, safe: Bool) throws -> CleanerCandidate {
+            let url = root.appendingPathComponent(name); try Data("x".utf8).write(to: url)
+            return CleanerCandidate(url: url, category: safe ? .cache : .applicationSupport, evidences: [.init(strength: .strong, explanation: "test")], confidence: .high, status: .probableResidue, risk: safe ? .low : .high, logicalSize: 1, containsPotentialUserData: !safe, consequence: "", fingerprint: CleanerFileInspection.fingerprint(at: url)!)
+        }
+        let candidates = try [candidate("datos-a", safe: false), candidate("cache-a", safe: true), candidate("datos-b", safe: false), candidate("cache-b", safe: true)]
+        let plan = CleanerPlanner.plan(candidates: candidates, selectSafeItems: true)
+        let names = ["cache-a", "cache-b", "datos-a", "datos-b"]
+        XCTAssertEqual(plan.candidates.map(\.url.lastPathComponent), names)
+        XCTAssertEqual(plan.candidates.map(\.selected), [true, true, false, false])
+        let changed = CleanerPlanner.settingSelection(false, candidateID: plan.candidates[0].id, in: plan)
+        XCTAssertEqual(changed.candidates.map(\.url.lastPathComponent), names)
+        XCTAssertEqual(CleanerPlanner.plan(candidates: candidates, selectSafeItems: false).candidates.map(\.url.lastPathComponent), ["datos-a", "cache-a", "datos-b", "cache-b"])
+    }
+
+    func testSystemAndNestedApplicationsAreSeparatedFromInstalledOnes() {
+        func isInternal(_ path: String) -> Bool { CleanerAppIdentity(bundleID: nil, name: "x", path: path).isSystemOrInternal }
+        for path in ["/System/Library/CoreServices/Finder.app", "/System/Applications/Mail.app", "/Library/Apple/System/X.app",
+                     "/Applications/A.app/Contents/Helpers/B.app", "/Library/Frameworks/P.framework/Versions/3/P.app", "/Applications/Safari.app"] {
+            XCTAssertTrue(isInternal(path), path)
+        }
+        for path in ["/Applications/A.app", "/Applications/Grupo/A.app", "/Users/x/Applications/A.app", "/Volumes/Disco/A.app", "/Library/Application Support/Marca/A.app"] {
+            XCTAssertFalse(isInternal(path), path)
+        }
+    }
+
+    func testApplicationWithBlankDeclaredNameUsesItsFileName() throws {
+        let root = try tempDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+        let app = root.appendingPathComponent("Sin nombre.app")
+        try FileManager.default.createDirectory(at: app.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+        let info: [String: Any] = ["CFBundleIdentifier": "test.blank", "CFBundleDisplayName": " ", "CFBundleName": ""]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: app.appendingPathComponent("Contents/Info.plist"))
+        XCTAssertEqual(SystemCleanerAppIdentityProvider().identity(for: app)?.name, "Sin nombre")
+    }
+
     func testSymlinkFingerprintDoesNotFollowTarget() throws {
         let root=try tempDirectory();defer{try? FileManager.default.removeItem(at:root)};let target=root.appendingPathComponent("target");try Data(repeating:1,count:4096).write(to:target);let link=root.appendingPathComponent("link");try FileManager.default.createSymbolicLink(at:link,withDestinationURL:target);let fp=CleanerFileInspection.fingerprint(at:link);XCTAssertEqual(fp?.isSymbolicLink,true);XCTAssertNotEqual(fp?.logicalSize,4096)
     }

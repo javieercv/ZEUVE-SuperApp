@@ -17,7 +17,7 @@ struct UniversalDownloadPresetsSettingsView: View {
                     Text("Presets de descarga")
                         .font(.title2.bold())
                     Text("Crea y administra configuraciones reutilizables. Dentro del Descargador solo se muestra el selector rápido para aplicarlas.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 }
 
                 GroupBox("Crear preset") {
@@ -47,6 +47,7 @@ struct UniversalDownloadPresetsSettingsView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .help(preset.isFavorite ? "Quitar de favoritos" : "Marcar como favorito")
+                                .accessibilityLabel(preset.isFavorite ? "Quitar \(preset.name) de favoritos" : "Marcar \(preset.name) como favorito")
 
                                 VStack(alignment: .leading, spacing: 4) {
                                     if renameID == preset.id {
@@ -60,7 +61,7 @@ struct UniversalDownloadPresetsSettingsView: View {
                                     }
                                     Text(presetSummary(preset))
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.zeuveSecondary)
                                 }
 
                                 Spacer()
@@ -79,6 +80,7 @@ struct UniversalDownloadPresetsSettingsView: View {
                                 } label: {
                                     Image(systemName: "ellipsis.circle")
                                 }
+                                .accessibilityLabel("Más acciones para \(preset.name)")
                             }
                             .padding(12)
                             .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))

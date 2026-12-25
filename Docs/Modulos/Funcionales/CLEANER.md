@@ -1,8 +1,8 @@
-# Limpiador 0.1.7 — ZEUVE 0.22.7.0
+# Limpiador 0.1.8 — ZEUVE 0.23.0.0
 
 ## Estado
 
-`CleanerModule` 0.1.7 forma parte de ZEUVE como módulo built-in, local y sin red. Su identificador estable es `com.zeuve.cleaner`, su ZEUVE mínimo declarado es `0.20.0` y su categoría visible es **Sistema**. El módulo se incorporó en ZEUVE 0.20.0.0.
+`CleanerModule` 0.1.8 forma parte de ZEUVE como módulo built-in, local y sin red. Su identificador estable es `com.zeuve.cleaner`, su ZEUVE mínimo declarado es `0.20.0` y su categoría visible es **Sistema**. El módulo se incorporó en ZEUVE 0.20.0.0.
 
 ## Objetivo
 
@@ -15,7 +15,7 @@ Pipeline: **Inventario → descubrimiento → evidencias → asociación → gua
 La pantalla principal tiene cinco áreas:
 
 - **Resumen**: cobertura, aplicaciones, candidatos, tamaño analizado, selección segura potencial y ubicaciones sin acceso. La selección segura potencial es una estimación del espacio asignado a elementos regenerables elegibles; no ejecuta ni autoriza limpieza.
-- **Aplicaciones**: inventario, búsqueda, ubicación, análisis de desinstalación y entrada por drag & drop de `.app`.
+- **Aplicaciones**: inventario (sin las de macOS ni las internas de otras, que se pueden mostrar pero no desinstalar), búsqueda, ubicación, análisis de desinstalación y entrada por drag & drop de `.app`.
 - **Residuos**: residuos probables, posibles, asociaciones inciertas, elementos conservados y aplicaciones no disponibles.
 - **Limpieza**: muestra todos los candidatos del plan, también preferencias y datos persistentes sin marcar; permite selección segura, revisión individual, Papelera o borrado permanente y Undo cuando procede.
 - **Espacio**: explorador jerárquico por tamaño sin seguir enlaces simbólicos.
@@ -41,6 +41,8 @@ Guardas relevantes: múltiples copias de la aplicación, proceso activo, volumen
 Tanto en el análisis general como al desinstalar se cuentan todas las aplicaciones conocidas y no ausentes que declaran un App Group. Si lo usa otra aplicación, la carpeta se muestra como compartida y no se puede seleccionar; varias copias con el mismo Bundle ID cuentan como una sola. Basta con que una esté en ejecución o en un volumen no disponible para proteger la carpeta.
 
 `Preferences`, `Application Support`, `Containers`, `Group Containers` y scripts/datos persistentes no se preseleccionan aunque la asociación sea alta.
+
+En Limpieza, lo preseleccionado aparece primero y se puede ver solo lo marcado. Marcar o desmarcar no reordena la lista.
 
 Un elemento de inicio cuyo programa está en un disco desconectado se muestra como aplicación no disponible, con confianza baja, y no se puede seleccionar.
 

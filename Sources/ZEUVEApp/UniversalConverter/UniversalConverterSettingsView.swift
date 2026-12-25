@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import UniversalConverterModule
 
 struct UniversalConverterSettingsView: View {
@@ -58,7 +59,7 @@ struct UniversalConverterSettingsView: View {
         } header: {
             HStack { Text("Valores predeterminados"); ContextualHelpButton(topic: ZEUVEHelpTopics.moduleDefaults) }
         } footer: {
-            Text("Se aplican únicamente a nuevas conversiones. No alteran una vista previa ni una operación en curso.")
+            Text("Se aplican únicamente a nuevas conversiones. No alteran una vista previa ni una operación en curso.").foregroundStyle(.zeuveSecondary)
         }
     }
 
@@ -83,7 +84,7 @@ struct UniversalConverterSettingsView: View {
             Toggle("Guardar rutas de salida en el historial", isOn: $model.defaultSettings.saveOutputPathsInHistory)
         } header: { Text("Salida y nombres") }
         footer: {
-            Text("Los originales nunca se sustituyen. Reemplazar solo afecta a un resultado anterior y se publica después de validarlo.")
+            Text("Los originales nunca se sustituyen. Reemplazar solo afecta a un resultado anterior y se publica después de validarlo.").foregroundStyle(.zeuveSecondary)
         }
     }
 
@@ -98,10 +99,10 @@ struct UniversalConverterSettingsView: View {
             HelpPickerRow("Codificación de vídeo", topic: ZEUVEHelpTopics.converterHardware, selection: $model.defaultSettings.accelerationMode) {
                 ForEach(ConverterAccelerationMode.allCases) { Text($0.displayName).tag($0) }
             }
-            Stepper("Limpiar temporales tras \(model.defaultSettings.cleanupTemporaryMaximumAgeDays) días", value: $model.defaultSettings.cleanupTemporaryMaximumAgeDays, in: 1...365)
+            Stepper("Limpiar temporales tras \(SpanishCount.text(model.defaultSettings.cleanupTemporaryMaximumAgeDays, "día", "días"))", value: $model.defaultSettings.cleanupTemporaryMaximumAgeDays, in: 1...365)
         } header: { Text("Rendimiento y temporales") }
         footer: {
-            Text("Automático limita las conversiones pesadas. La limpieza solo elimina temporales verificables que pertenecen al Conversor.")
+            Text("Automático limita las conversiones pesadas. La limpieza solo elimina temporales verificables que pertenecen al Conversor.").foregroundStyle(.zeuveSecondary)
         }
     }
 
@@ -120,7 +121,7 @@ struct UniversalConverterSettingsView: View {
         } header: {
             HStack { Text("ZIP"); ContextualHelpButton(topic: ZEUVEHelpTopics.converterZIPBomb) }
         } footer: {
-            Text("Estos límites son protecciones estructurales. La inspección lee metadatos y muestras mínimas antes de extraer contenido pesado.")
+            Text("Estos límites son protecciones estructurales. La inspección lee metadatos y muestras mínimas antes de extraer contenido pesado.").foregroundStyle(.zeuveSecondary)
         }
     }
 
@@ -141,12 +142,12 @@ struct UniversalConverterSettingsView: View {
                         set: { model.renamePreset(preset.id, to: $0) }
                     ))
                     if preset.isBuiltIn {
-                        Text("Oficial").font(.caption).foregroundStyle(.secondary)
+                        Text("Oficial").font(.caption).foregroundStyle(.zeuveSecondary)
                     }
                     Button { model.duplicatePreset(preset.id) } label: { Image(systemName: "plus.square.on.square") }
-                        .help("Duplicar preajuste")
+                        .help("Duplicar preajuste").accessibilityLabel("Duplicar el preajuste \(preset.name)")
                     Button(role: .destructive) { model.deletePreset(preset.id) } label: { Image(systemName: "trash") }
-                        .help("Eliminar preajuste")
+                        .help("Eliminar preajuste").accessibilityLabel("Eliminar el preajuste \(preset.name)")
                         .disabled(preset.isBuiltIn)
                 }
             }
@@ -159,7 +160,7 @@ struct UniversalConverterSettingsView: View {
         } header: {
             HStack { Text("Preajustes"); ContextualHelpButton(topic: ZEUVEHelpTopics.converterPresets) }
         } footer: {
-            Text("La creación, edición, importación y restauración se administran aquí. Dentro del módulo solo se seleccionan.")
+            Text("La creación, edición, importación y restauración se administran aquí. Dentro del módulo solo se seleccionan.").foregroundStyle(.zeuveSecondary)
         }
     }
 
@@ -174,7 +175,7 @@ struct UniversalConverterSettingsView: View {
                 .disabled(model.inputs.isEmpty)
             }
             if model.favorites.isEmpty {
-                Text("Todavía no hay favoritas.").foregroundStyle(.secondary)
+                Text("Todavía no hay favoritas.").foregroundStyle(.zeuveSecondary)
             }
             ForEach(model.favorites.sorted { ($0.isPinned ? 0 : 1, $0.name.localizedLowercase) < ($1.isPinned ? 0 : 1, $1.name.localizedLowercase) }) { favorite in
                 HStack {
@@ -183,16 +184,17 @@ struct UniversalConverterSettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .help(favorite.isPinned ? "Quitar de accesos rápidos" : "Fijar como acceso rápido")
+                    .accessibilityLabel(favorite.isPinned ? "Quitar \(favorite.name) de accesos rápidos" : "Fijar \(favorite.name) como acceso rápido")
                     TextField("Nombre", text: Binding(
                         get: { model.favorites.first(where: { $0.id == favorite.id })?.name ?? favorite.name },
                         set: { model.renameFavorite(favorite.id, to: $0) }
                     ))
                     Text(favorite.targetFormat?.displayName ?? "Sin formato")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.zeuveSecondary)
                     Button { model.duplicateFavorite(favorite.id) } label: { Image(systemName: "plus.square.on.square") }
-                        .help("Duplicar favorita")
+                        .help("Duplicar favorita").accessibilityLabel("Duplicar la favorita \(favorite.name)")
                     Button(role: .destructive) { model.deleteFavorite(favorite.id) } label: { Image(systemName: "trash") }
-                        .help("Eliminar favorita")
+                        .help("Eliminar favorita").accessibilityLabel("Eliminar la favorita \(favorite.name)")
                 }
             }
             HStack {
@@ -201,7 +203,7 @@ struct UniversalConverterSettingsView: View {
             }
         } header: { Text("Favoritas") }
         footer: {
-            Text("No guardan entradas, contraseñas ni imágenes privadas. La carpeta solo se conserva cuando se solicita expresamente al crearla.")
+            Text("No guardan entradas, contraseñas ni imágenes privadas. La carpeta solo se conserva cuando se solicita expresamente al crearla.").foregroundStyle(.zeuveSecondary)
         }
     }
 
@@ -305,7 +307,7 @@ struct UniversalConverterSettingsView: View {
                             Spacer()
                             Text(check.state)
                                 .font(.caption)
-                                .foregroundStyle(check.state == "Disponible" || check.state == "Correcta" ? .green : .secondary)
+                                .foregroundStyle(check.state == "Disponible" || check.state == "Correcta" ? Color.zeuveGreen : Color.zeuveSecondary)
                         }
                     }
                 }
@@ -314,7 +316,7 @@ struct UniversalConverterSettingsView: View {
                         HStack(alignment: .firstTextBaseline) {
                             Text("\(entry.inputFormat.displayName) → \(entry.outputFormat.displayName)")
                             Spacer()
-                            Text(entry.engine.displayName).font(.caption).foregroundStyle(.secondary)
+                            Text(entry.engine.displayName).font(.caption).foregroundStyle(.zeuveSecondary)
                         }
                     }
                 }
@@ -323,7 +325,7 @@ struct UniversalConverterSettingsView: View {
         } header: {
             HStack { Text("Diagnóstico"); ContextualHelpButton(topic: ZEUVEHelpTopics.converterDiagnostics) }
         } footer: {
-            Text("Las autocomprobaciones son locales y sintéticas. Un motor ausente oculta automáticamente sus conversiones.")
+            Text("Las autocomprobaciones son locales y sintéticas. Un motor ausente oculta automáticamente sus conversiones.").foregroundStyle(.zeuveSecondary)
         }
     }
 
@@ -377,7 +379,7 @@ struct UniversalConverterSettingsView: View {
             Text(title)
             Spacer()
             Text(ByteCountFormatter.string(fromByteCount: value.wrappedValue, countStyle: .file))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             TextField(title, value: value, format: .number)
                 .multilineTextAlignment(.trailing)
                 .frame(width: 165)

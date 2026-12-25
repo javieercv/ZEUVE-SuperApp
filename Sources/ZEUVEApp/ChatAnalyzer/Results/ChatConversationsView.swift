@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import Charts
 import ChatAnalyzerModule
 
@@ -28,7 +29,7 @@ struct ChatConversationsView: View {
                 )
                 HStack {
                     HelpLabel("Pausa que separa conversaciones", topic: ZEUVEHelpTopics.chatConversationThreshold)
-                    Picker("", selection: $model.operationSettings.conversationThresholdMinutes) {
+                    Picker("Pausa que separa conversaciones", selection: $model.operationSettings.conversationThresholdMinutes) {
                         Text("30 minutos").tag(30)
                         Text("1 hora").tag(60)
                         Text("3 horas").tag(180)
@@ -40,7 +41,7 @@ struct ChatConversationsView: View {
                     .frame(width: 180)
                     Spacer()
                     HelpLabel("Cálculo", topic: ZEUVEHelpTopics.chatConversationFilters)
-                    Picker("", selection: $model.operationSettings.conversationFilterStrategy) {
+                    Picker("Cálculo", selection: $model.operationSettings.conversationFilterStrategy) {
                         ForEach(ConversationFilterStrategy.allCases) { Text($0.displayName).tag($0) }
                     }
                     .labelsHidden()
@@ -86,11 +87,11 @@ struct ChatConversationsView: View {
                             HStack {
                                 Text(conversation.start.formatted(date: .abbreviated, time: .shortened)).fontWeight(.medium)
                                 Spacer()
-                                Text("\(conversation.messageCount) mensajes")
+                                Text("\(SpanishCount.text(conversation.messageCount, "mensaje", "mensajes"))")
                             }
-                            Text("\(conversation.initiator) → \(conversation.lastParticipant) · \(duration(conversation.duration)) · \(conversation.participants.count) participantes")
+                            Text("\(conversation.initiator) → \(conversation.lastParticipant) · \(duration(conversation.duration)) · \(SpanishCount.text(conversation.participants.count, "participante", "participantes"))")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                         }
                         .padding(.vertical, 5)
                     }
@@ -99,7 +100,7 @@ struct ChatConversationsView: View {
                     ForEach(model.conversationSnapshot.topConversationsByDuration) { conversation in
                         LabeledContent(
                             conversation.start.formatted(date: .abbreviated, time: .shortened),
-                            value: "\(duration(conversation.duration)) · \(conversation.messageCount) mensajes"
+                            value: "\(duration(conversation.duration)) · \(SpanishCount.text(conversation.messageCount, "mensaje", "mensajes"))"
                         )
                     }
                 }

@@ -38,7 +38,7 @@ struct ChatComparisonView: View {
                 if let first, let second, first.name != second.name {
                     if first.messages == 0 || second.messages == 0 {
                         Label("Uno de los participantes no tiene mensajes con los filtros actuales.", systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.zeuveOrange)
                     }
                     comparisonTable(first, second)
                     comparisonCharts(first.name, second.name)
@@ -115,7 +115,7 @@ struct ChatComparisonView: View {
                 }
                 if let hoveredComparisonDate {
                     RuleMark(x: .value("Fecha seleccionada", hoveredComparisonDate))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     ForEach(names, id: \.self) { name in
                         if let point = model.comparisonSnapshot.participants[name]?.series.first(where: { $0.date == hoveredComparisonDate }) {
@@ -155,7 +155,7 @@ struct ChatComparisonView: View {
                 }
                 if let hoveredComparisonHour {
                     RuleMark(x: .value("Hora seleccionada", hoveredComparisonHour))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 }
             }
@@ -191,7 +191,7 @@ struct ChatComparisonView: View {
                 }
                 if let hoveredComparisonWeekday {
                     RuleMark(x: .value("Día seleccionado", weekdayName(hoveredComparisonWeekday + 1)))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                 }
             }

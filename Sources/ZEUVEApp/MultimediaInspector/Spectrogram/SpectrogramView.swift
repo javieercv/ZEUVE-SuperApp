@@ -110,6 +110,7 @@ struct MultimediaSpectrogramView: View {
                         ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaDynamicRange)
                     }
                     Slider(value: $model.spectrogramDynamicMinimum, in: -160 ... -40, step: 5)
+                        .accessibilityLabel("Rango dinámico")
                 }
                 HStack(spacing: 8) {
                     HStack(spacing: 5) {
@@ -122,7 +123,7 @@ struct MultimediaSpectrogramView: View {
                     HStack(spacing: 5) {
                         Text(selectedStream?.sampleRateValue.map { "Nyquist: \(formatFrequency($0 / 2))" } ?? "Nyquist desconocido")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.zeuveSecondary)
                         ContextualHelpButton(topic: ZEUVEHelpTopics.multimediaNyquist)
                     }
                 }
@@ -145,7 +146,7 @@ struct MultimediaSpectrogramView: View {
                     Spacer()
                     if model.isAudioTimelineZoomed, let range = model.audioTimelineVisibleRange {
                         Text("\(formatTimePrecise(range.start)) – \(formatTimePrecise(range.end))")
-                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            .font(.caption.monospacedDigit()).foregroundStyle(.zeuveSecondary)
                     }
                 }
                 .buttonStyle(.borderless)
@@ -215,7 +216,7 @@ struct MultimediaSpectrogramView: View {
                 .font(.headline)
             Text("\(Int(model.spectrogramProgress * 100)) %")
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             Button("Cancelar") { model.cancelCurrentOperation() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
@@ -342,25 +343,25 @@ struct MultimediaSpectrogramView: View {
                     Text(analysis.indication.displayName).font(.subheadline.weight(.semibold))
                     Spacer()
                     Text("Confianza técnica: \(Int((analysis.confidence * 100).rounded())) %")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.caption.monospacedDigit()).foregroundStyle(.zeuveSecondary)
                 }
                 if let rolloff = analysis.spectralRolloffHz {
                     Text("Rolloff espectral (99,5 %): \(formatFrequency(rolloff))")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.zeuveSecondary)
                 }
                 if let bandwidth = analysis.effectiveBandwidthHz {
                     Text("Banda efectiva estimada: \(formatFrequency(bandwidth))")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.zeuveSecondary)
                 }
                 if let cutoff = analysis.persistentCutoffCandidateHz {
                     Text("Caída persistente candidata: \(formatFrequency(cutoff))")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.zeuveSecondary)
                 }
                 Text("Ventanas útiles: \(analysis.activeWindowCount) · descartadas: \(analysis.discardedWindowCount)")
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.caption2).foregroundStyle(.zeuveSecondary)
                 ForEach(analysis.evidence.prefix(3)) { item in
                     Text("• \(item.title): \(item.detail)")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.zeuveSecondary)
                 }
                 if analysis.totalAnomalyCount > 0 {
                     Text(analysis.anomaliesWereTruncated
@@ -369,7 +370,7 @@ struct MultimediaSpectrogramView: View {
                         .font(.caption).foregroundStyle(.purple)
                 }
                 Text("El resultado expresa indicios y puede verse afectado por el contenido, masterización o filtrado legítimo.")
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.caption2).foregroundStyle(.zeuveSecondary)
             }
             .padding(.top, 2)
         } label: {

@@ -34,6 +34,7 @@ struct SettingsView: View {
                         module.descriptor.settingsTitle ?? module.manifest.name,
                         systemImage: module.manifest.presentation.systemImage
                     )
+                    .lineLimit(2)
                     .tag(SettingsArea.module(module.id))
                     .padding(.vertical, 3)
                 }
@@ -69,6 +70,19 @@ private struct GeneralSettingsContent: View {
     @ObservedObject var app: AppModel
     @State private var confirmRestoreAll = false
 
+    /// Alternativa de teclado y VoiceOver al arrastre.
+    private func moveButton(_ name: String, targetID: String, offset: Int) -> some View {
+        let title = offset < 0 ? "Subir \(name)" : "Bajar \(name)"
+        return Button { app.shiftNavigationModule(targetID, by: offset) } label: {
+            Image(systemName: offset < 0 ? "chevron.up" : "chevron.down")
+                .frame(width: 24, height: 24).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .disabled(!app.canShiftNavigationModule(targetID, by: offset))
+        .accessibilityLabel(title)
+        .help(title)
+    }
+
     var body: some View {
         Form {
             Section {
@@ -80,7 +94,7 @@ private struct GeneralSettingsContent: View {
             } header: {
                 Text("Ajustes")
             } footer: {
-                Text("Las opciones de una descarga u organización concreta permanecen dentro de la herramienta. Los valores permanentes se administran únicamente aquí.")
+                Text("Las opciones de una descarga u organización concreta permanecen dentro de la herramienta. Los valores permanentes se administran únicamente aquí.").foregroundStyle(.zeuveSecondary)
             }
 
             Section("Apariencia") {
@@ -96,10 +110,12 @@ private struct GeneralSettingsContent: View {
                 ForEach(app.navigationPreferences.moduleOrder, id: \.self) { targetID in
                     if let descriptor = BuiltInModuleCatalog.descriptor(forIdentifier: targetID) {
                         HStack(spacing: 12) {
-                            Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
-                            Text(descriptor.registrationName)
+                            Image(systemName: "line.3.horizontal").foregroundStyle(.zeuveTertiary).accessibilityHidden(true)
+                            Text(descriptor.registrationName).lineLimit(2)
                             Spacer()
-                            ShortcutRecorderView(shortcut: app.shortcut(for: descriptor.id)) { shortcut in
+                            moveButton(descriptor.registrationName, targetID: targetID, offset: -1)
+                            moveButton(descriptor.registrationName, targetID: targetID, offset: 1)
+                            ShortcutRecorderView(name: descriptor.registrationName, shortcut: app.shortcut(for: descriptor.id)) { shortcut in
                                 app.setShortcut(shortcut, forTargetID: descriptor.primaryIdentifier)
                             }
                         }
@@ -113,10 +129,10 @@ private struct GeneralSettingsContent: View {
                     }
                 }
                 HStack {
-                    Image(systemName: "clock.arrow.circlepath").foregroundStyle(.secondary)
+                    Image(systemName: "clock.arrow.circlepath").foregroundStyle(.zeuveSecondary)
                     Text("Historial")
                     Spacer()
-                    ShortcutRecorderView(shortcut: app.historyShortcut) { shortcut in
+                    ShortcutRecorderView(name: "Historial", shortcut: app.historyShortcut) { shortcut in
                         app.setShortcut(shortcut, forTargetID: BuiltInModuleCatalog.historyTargetID)
                     }
                 }
@@ -124,7 +140,7 @@ private struct GeneralSettingsContent: View {
             } header: {
                 Text("Herramientas y atajos")
             } footer: {
-                Text("Arrastra los módulos para cambiar el orden compartido de la barra lateral, Inicio y el menú ZEUVE. Inicio y Ajustes conservan sus accesos estándar.")
+                Text("Usa las flechas o arrastra los módulos para cambiar el orden compartido de la barra lateral, Inicio y el menú ZEUVE. Inicio y Ajustes conservan sus accesos estándar.").foregroundStyle(.zeuveSecondary)
             }
 
             Section("Privacidad") {
@@ -167,20 +183,22 @@ private struct GeneralSettingsContent: View {
             } header: {
                 Text("Restablecer")
             } footer: {
-                Text("Restaura las preferencias generales y de todos los módulos. Conserva el historial, los preajustes, las favoritas, los perfiles personalizados, las carpetas recientes, los motores y tus archivos. También olvida la sesión de Instagram recordada y las carpetas de salida recordadas.")
+                Text("Restaura las preferencias generales y de todos los módulos. Conserva el historial, los preajustes, las favoritas, los perfiles personalizados, las carpetas recientes, los motores y tus archivos. También olvida la sesión de Instagram recordada y las carpetas de salida recordadas.").foregroundStyle(.zeuveSecondary)
             }
 
             Section("Versión") {
                 LabeledContent("ZEUVE", value: ZEUVEProductInfo.displayVersion)
-                LabeledContent {
-                    Text("1.0")
-                } label: {
-                    HelpLabel("API de módulos", topic: ZEUVEHelpTopics.moduleAPI)
-                }
-                LabeledContent {
-                    Text("Pendiente de prueba técnica")
-                } label: {
-                    HelpLabel("App Sandbox", topic: ZEUVEHelpTopics.appSandbox)
+                DisclosureGroup("Detalles técnicos") {
+                    LabeledContent {
+                        Text("1.0")
+                    } label: {
+                        HelpLabel("API de módulos", topic: ZEUVEHelpTopics.moduleAPI)
+                    }
+                    LabeledContent {
+                        Text("No se usa en esta versión")
+                    } label: {
+                        HelpLabel("Aislamiento de macOS (App Sandbox)", topic: ZEUVEHelpTopics.appSandbox)
+                    }
                 }
             }
         }
@@ -251,7 +269,7 @@ struct OrganizerModuleSettingsView: View {
                     ContextualHelpButton(topic: ZEUVEHelpTopics.moduleDefaults)
                 }
             } footer: {
-                Text("Se aplicarán al comenzar nuevas operaciones. No cambian automáticamente una vista previa o una operación ya preparada.")
+                Text("Se aplicarán al comenzar nuevas operaciones. No cambian automáticamente una vista previa o una operación ya preparada.").foregroundStyle(.zeuveSecondary)
             }
 
             Section {
@@ -276,7 +294,7 @@ struct OrganizerModuleSettingsView: View {
             } header: {
                 Text("Reglas personalizadas por extensión")
             } footer: {
-                Text("Una regla sustituye la clasificación de esa extensión. En modo Simple se usa la categoría; en Detallado también la carpeta de formato. Se aplica a nuevas operaciones o al pulsar Aplicar estos valores.")
+                Text("Una regla sustituye la clasificación de esa extensión. En modo Simple se usa la categoría; en Detallado también la carpeta de formato. Se aplica a nuevas operaciones o al pulsar Aplicar estos valores.").foregroundStyle(.zeuveSecondary)
             }
 
             Section("Operación actual") {
@@ -289,7 +307,7 @@ struct OrganizerModuleSettingsView: View {
             Section {
                 if model.recentFolders.isEmpty {
                     Text("No hay carpetas recientes guardadas.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 } else {
                     ForEach(model.recentFolders, id: \.path) { folder in
                         Label(folder.path, systemImage: "folder")
@@ -414,7 +432,7 @@ struct ChatAnalyzerModuleSettingsView: View {
             } header: {
                 HStack { Text("Análisis predeterminado"); ContextualHelpButton(topic: ZEUVEHelpTopics.moduleDefaults) }
             } footer: {
-                Text("Se copiarán al preparar un análisis nuevo. No modifican un análisis ya cargado ni una operación en curso.")
+                Text("Se copiarán al preparar un análisis nuevo. No modifican un análisis ya cargado ni una operación en curso.").foregroundStyle(.zeuveSecondary)
             }
 
             Section("Conversaciones y respuestas") {
@@ -448,13 +466,13 @@ struct ChatAnalyzerModuleSettingsView: View {
                         TextField("Máximo", value: conversationFileLimitMB, format: .number)
                             .multilineTextAlignment(.trailing)
                             .frame(width: 120)
-                        Text("MB").foregroundStyle(.secondary)
+                        Text("MB").foregroundStyle(.zeuveSecondary)
                     }
                 }
             } header: {
                 Text("Archivos de conversación")
             } footer: {
-                Text("Por defecto no hay límite. Si se activa, el TXT de WhatsApp o cada página HTML de Instagram que supere el valor se rechazará sin analizarse parcialmente.")
+                Text("Por defecto no hay límite. Si se activa, el TXT de WhatsApp o cada página HTML de Instagram que supere el valor se rechazará sin analizarse parcialmente.").foregroundStyle(.zeuveSecondary)
             }
 
             Section {
@@ -465,7 +483,7 @@ struct ChatAnalyzerModuleSettingsView: View {
             } header: {
                 HStack { Text("Límites de seguridad"); ContextualHelpButton(topic: ZEUVEHelpTopics.chatArchiveLimits) }
             } footer: {
-                Text("Los límites absolutos protegen frente a ZIP hostiles y no pueden desactivarse desde la operación.")
+                Text("Los límites absolutos protegen frente a ZIP hostiles y no pueden desactivarse desde la operación.").foregroundStyle(.zeuveSecondary)
             }
 
             Section("Operación actual") {

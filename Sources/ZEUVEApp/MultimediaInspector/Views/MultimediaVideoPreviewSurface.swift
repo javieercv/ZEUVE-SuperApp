@@ -22,7 +22,7 @@ struct MultimediaVideoPreviewSurface: View {
                     Text("Sin frame de vídeo")
                         .font(.caption)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             }
         }
         .aspectRatio(16.0 / 9.0, contentMode: .fit)

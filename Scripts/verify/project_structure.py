@@ -13,11 +13,11 @@ import json
 version = Path('VERSION').read_text().strip()
 parts = version.split('.')
 assert len(parts) == 4 and all(part.isdigit() for part in parts), 'VERSION debe usar MAJOR.MINOR.PATCH.REVISION'
-assert version == '0.22.7.0'
+assert version == '0.23.0.0'
 marketing_version = '.'.join(parts[:3])
 release_revision = parts[3]
 pbx = Path('ZEUVE.xcodeproj/project.pbxproj').read_text()
-for required in [f'MARKETING_VERSION = {marketing_version};', 'CURRENT_PROJECT_VERSION = 87;', f'INFOPLIST_KEY_ZEUVEReleaseRevision = {release_revision};', 'ENABLE_HARDENED_RUNTIME = YES;', 'ZEUVEEngines', 'UniversalDownloaderModule', 'ChatAnalyzerModule', 'UniversalConverterModule', 'InstagramFollowersModule', 'MultimediaInspectorModule', 'CleanerModule', 'Engines in Resources']:
+for required in [f'MARKETING_VERSION = {marketing_version};', 'CURRENT_PROJECT_VERSION = 88;', f'INFOPLIST_KEY_ZEUVEReleaseRevision = {release_revision};', 'ENABLE_HARDENED_RUNTIME = YES;', 'ZEUVEEngines', 'UniversalDownloaderModule', 'ChatAnalyzerModule', 'UniversalConverterModule', 'InstagramFollowersModule', 'MultimediaInspectorModule', 'CleanerModule', 'Engines in Resources']:
     if required not in pbx:
         raise SystemExit('El proyecto Xcode no contiene: ' + required)
 package = Path('Package.swift').read_text()
@@ -26,23 +26,23 @@ for required in ['ZEUVEEngines', 'UniversalDownloaderModule', 'ChatAnalyzerModul
         raise SystemExit('Package.swift no contiene: ' + required)
 manifest = json.loads(Path('Sources/UniversalDownloaderModule/Resources/manifest.json').read_text())
 assert manifest['identifier'] == 'com.zeuve.universal-downloader'
-assert manifest['version'] == '0.7.11'
+assert manifest['version'] == '0.7.12'
 assert manifest['minimumZEUVEVersion'] == '0.10.4'
 assert manifest['technology'] == 'mixed' and manifest['executionMode'] == 'builtIn'
 assert 'browserCookies' in manifest['permissions']
 organizer = json.loads(Path('Sources/OrganizerModule/Resources/manifest.json').read_text())
 assert 'openExternalApplications' in organizer['permissions']
-assert organizer['version'] == '0.1.10'
+assert organizer['version'] == '0.1.11'
 chat = json.loads(Path('Sources/ChatAnalyzerModule/Resources/manifest.json').read_text())
 assert chat['identifier'] == 'com.zeuve.chat-analyzer'
-assert chat['version'] == '0.1.10'
+assert chat['version'] == '0.1.11'
 assert chat['minimumZEUVEVersion'] == '0.5.0'
 assert chat['technology'] == 'swift' and chat['executionMode'] == 'builtIn'
 assert chat['permissions'] == ['readUserSelectedFiles']
 assert 'networkAccess' not in chat['permissions']
 converter = json.loads(Path('Sources/UniversalConverterModule/Resources/manifest.json').read_text())
 assert converter['identifier'] == 'com.zeuve.universal-converter'
-assert converter['version'] == '0.3.6'
+assert converter['version'] == '0.3.7'
 assert converter['minimumZEUVEVersion'] == '0.7.0'
 assert converter['technology'] == 'mixed' and converter['executionMode'] == 'builtIn'
 assert 'networkAccess' not in converter['permissions']
@@ -58,7 +58,7 @@ assert 'openExternalApplications' in instagram_followers['permissions']
 
 multimedia = json.loads(Path('Sources/MultimediaInspectorModule/Resources/manifest.json').read_text())
 assert multimedia['identifier'] == 'com.zeuve.multimedia-inspector'
-assert multimedia['version'] == '0.7.7'
+assert multimedia['version'] == '0.7.8'
 assert multimedia['minimumZEUVEVersion'] == '0.13.0'
 assert multimedia['technology'] == 'mixed' and multimedia['executionMode'] == 'builtIn'
 assert 'networkAccess' not in multimedia['permissions']

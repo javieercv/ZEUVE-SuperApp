@@ -172,7 +172,7 @@ public actor ChatAnalyzerService {
             let statistics = try await Task.detached(priority: .utility) { try store.statistics() }.value
             let removed = max(0, rawRecognizedMessages - statistics.messages)
             if removed > 0 {
-                summary.warnings.append(.init(code: "duplicates", message: "Se omitieron \(removed) mensajes duplicados exactos."))
+                summary.warnings.append(.init(code: "duplicates", message: "\(removed == 1 ? "Se omitió 1 mensaje duplicado exacto" : "Se omitieron \(removed.formatted()) mensajes duplicados exactos")."))
             }
             if statistics.messages > request.settings.archiveLimits.messageMaximumCount {
                 throw ChatAnalyzerError.archiveLimit("demasiados mensajes")

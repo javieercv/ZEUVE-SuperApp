@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import Charts
 import ChatAnalyzerModule
 
@@ -20,7 +21,7 @@ struct ChatSearchView: View {
                     TextField("Texto que quieres buscar", text: $model.searchOptions.query)
                         .textFieldStyle(.roundedBorder)
                     HelpLabel("Modo", topic: ZEUVEHelpTopics.chatSearchMode)
-                    Picker("", selection: $model.searchOptions.mode) {
+                    Picker("Modo", selection: $model.searchOptions.mode) {
                         ForEach(SearchMode.allCases) { Text($0.displayName).tag($0) }
                     }
                     .labelsHidden()
@@ -32,7 +33,7 @@ struct ChatSearchView: View {
                     HelpToggleRow("Palabras completas", topic: ZEUVEHelpTopics.chatWholeWords, isOn: $model.searchOptions.wholeWords)
                     HelpToggleRow("Ignorar tildes", topic: ZEUVEHelpTopics.chatIgnoreDiacritics, isOn: $model.searchOptions.ignoreDiacritics)
                     HelpLabel("Contexto", topic: ZEUVEHelpTopics.chatSearchContext)
-                    Picker("", selection: $model.searchOptions.contextMessages) {
+                    Picker("Contexto", selection: $model.searchOptions.contextMessages) {
                         Text("1 mensaje").tag(1)
                         Text("3 mensajes").tag(3)
                         Text("5 mensajes").tag(5)
@@ -40,7 +41,7 @@ struct ChatSearchView: View {
                     .labelsHidden()
                     .frame(width: 110)
                     HelpLabel("Por página", topic: ZEUVEHelpTopics.chatSearchPageSize)
-                    Picker("", selection: $model.searchOptions.pageSize) {
+                    Picker("Por página", selection: $model.searchOptions.pageSize) {
                         Text("25").tag(25)
                         Text("50").tag(50)
                         Text("100").tag(100)
@@ -50,7 +51,7 @@ struct ChatSearchView: View {
                 }
                 .font(.subheadline)
                 HStack {
-                    Text("\(model.searchResult.totalMessages) mensajes · \(model.searchResult.totalOccurrences) apariciones")
+                    Text("\(SpanishCount.text(model.searchResult.totalMessages, "mensaje", "mensajes")) · \(SpanishCount.text(model.searchResult.totalOccurrences, "aparición", "apariciones"))")
                         .font(.headline)
                     ContextualHelpButton(topic: ZEUVEHelpTopics.chatSearchCounts)
                     Spacer()
@@ -59,6 +60,7 @@ struct ChatSearchView: View {
                     } label: {
                         Image(systemName: "chevron.left")
                     }
+                    .accessibilityLabel("Página anterior").help("Página anterior")
                     .disabled(model.searchOptions.page <= 0)
                     Text("Página \(min(model.searchOptions.page + 1, pageCount)) de \(pageCount)").monospacedDigit()
                     Button {
@@ -66,6 +68,7 @@ struct ChatSearchView: View {
                     } label: {
                         Image(systemName: "chevron.right")
                     }
+                    .accessibilityLabel("Página siguiente").help("Página siguiente")
                     .disabled(model.searchOptions.page + 1 >= pageCount)
                 }
                 if !model.searchResult.participantCounts.isEmpty {
@@ -97,13 +100,13 @@ struct ChatSearchView: View {
                         ForEach(match.before) { context in ContextMessage(message: context) }
                         HStack {
                             Text(match.message.author).fontWeight(.semibold)
-                            Text(match.message.platform.displayName).font(.caption).foregroundStyle(.secondary)
+                            Text(match.message.platform.displayName).font(.caption).foregroundStyle(.zeuveSecondary)
                             Spacer()
-                            Text(match.message.timestamp.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                            Text(match.message.timestamp.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.zeuveSecondary)
                         }
                         Text(match.message.text.isEmpty ? "[\(match.message.contentType.displayName)]" : String(match.message.text.prefix(2_000)))
                             .textSelection(.enabled)
-                        Text("\(match.occurrenceCount) coincidencia(s)").font(.caption).foregroundStyle(.secondary)
+                        Text("\(match.occurrenceCount) coincidencia(s)").font(.caption).foregroundStyle(.zeuveSecondary)
                         ForEach(match.after) { context in ContextMessage(message: context) }
                     }
                     .padding(.vertical, 8)
@@ -121,7 +124,7 @@ struct ContextMessage: View {
     var body: some View {
         HStack(alignment: .top) {
             Rectangle().fill(.quaternary).frame(width: 3)
-            VStack(alignment: .leading) { Text("\(message.author) · \(message.timestamp.formatted(date: .omitted, time: .shortened))").font(.caption).foregroundStyle(.secondary); Text(String(message.text.prefix(300))).font(.caption).foregroundStyle(.secondary) }
+            VStack(alignment: .leading) { Text("\(message.author) · \(message.timestamp.formatted(date: .omitted, time: .shortened))").font(.caption).foregroundStyle(.zeuveSecondary); Text(String(message.text.prefix(300))).font(.caption).foregroundStyle(.zeuveSecondary) }
         }
     }
 }

@@ -34,7 +34,7 @@ struct ChatFilterPanel: View {
             Section("Horario") {
                 Picker("Desde", selection: optionalHour($model.filter.startHour)) { Text("Sin límite").tag(-1); ForEach(0..<24, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) } }
                 Picker("Hasta", selection: optionalHour($model.filter.endHour)) { Text("Sin límite").tag(-1); ForEach(0..<24, id: \.self) { Text(String(format: "%02d:59", $0)).tag($0) } }
-                Text("Si la hora inicial es posterior a la final, el intervalo atraviesa la medianoche.").font(.caption).foregroundStyle(.secondary)
+                Text("Si la hora inicial es posterior a la final, el intervalo atraviesa la medianoche.").font(.caption).foregroundStyle(.zeuveSecondary)
             }
             Section { Button("Restablecer todos los filtros") { model.filter = ChatFilter() }.disabled(model.filter.activeCount == 0) }
         }.formStyle(.grouped).padding(8)

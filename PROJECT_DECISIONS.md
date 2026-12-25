@@ -1,8 +1,20 @@
 # Decisiones aprobadas de ZEUVE
 
-Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.7.0 el 25 de diciembre de 2026.
+Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.23.0.0 el 25 de diciembre de 2026.
 
 > **Cómo leer este documento:** las secciones con número de versión conservan la decisión aprobada en el momento en que se tomó. Cuando una decisión histórica fue sustituida, manda la decisión posterior y la documentación viva de `Docs/Fundamentos/`, `Docs/Modulos/` o `Docs/Motores/`. Este archivo no debe usarse como descripción cronológica del estado actual sin contrastar esas fuentes.
+
+## Accesibilidad y diseño — 25/12/2026 — ZEUVE 0.23.0.0
+
+Fase autorizada dentro del plan completo:
+
+- **Contraste:** los textos usan `ZEUVEColors` (mínimo 4,5:1); los colores del sistema quedan para fondos, trazos y listas seleccionables.
+- **Nombres accesibles:** ningún control sin nombre; los botones de icono dicen sobre qué actúan.
+- **Orden de módulos:** botones Subir y Bajar además del arrastre.
+- **Limpiador:** la preselección no cambia; solo cambia el orden inicial y se añade el filtro de marcados. Las aplicaciones de macOS e internas se pueden mostrar, sin desinstalación.
+- **Descargador:** la vista previa reproduce las reglas de nombre del motor.
+
+Metadata Apple 0.23.0, revisión 0/build 88; Organizador 0.1.11, Descargador 0.7.12, Analizador 0.1.11, Conversor 0.3.7, Inspector 0.7.8 y Limpiador 0.1.8. Sin dependencias, motores, permisos ni servicios nuevos.
 
 ## Chats y análisis — 25/12/2026 — ZEUVE 0.22.7.0
 

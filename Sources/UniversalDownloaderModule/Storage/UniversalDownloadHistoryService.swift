@@ -98,7 +98,7 @@ public struct UniversalDownloadHistoryPresenter: ModuleHistoryPresenter {
         }
         return ModuleHistoryPresentation(
             title: payload.title,
-            subtitle: "\(payload.completed) correctos · \(payload.failed) fallidos · \(payload.skipped) omitidos"
+            subtitle: "\(SpanishCount.correct(payload.completed)) · \(SpanishCount.failed(payload.failed)) · \(SpanishCount.skipped(payload.skipped))"
                 + (payload.outcome.unprocessed > 0 ? " · \(payload.outcome.unprocessed) sin procesar" : ""),
             details: [payload.formatSummary] + payload.errorReferences.map { "Referencia: \($0)" },
             outputFolder: record.baseFolder.map { URL(fileURLWithPath: $0, isDirectory: true) },

@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import UniversalDownloaderModule
+import ZEUVECore
 
 struct UniversalDownloaderCompletionView: View {
     @EnvironmentObject private var model: UniversalDownloaderViewModel
@@ -14,17 +15,17 @@ struct UniversalDownloaderCompletionView: View {
                     "No se ha guardado ningún archivo. Consulta el detalle y la referencia técnica del elemento.",
                     systemImage: "exclamationmark.octagon.fill"
                 )
-                .foregroundStyle(.red)
+                .foregroundStyle(.zeuveRed)
             }
             HStack(spacing: 20) {
-                Label("\(result.completedCount) correctos", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                Label("\(result.skippedCount) omitidos", systemImage: "minus.circle.fill").foregroundStyle(.orange)
-                Label("\(result.failedCount) fallidos", systemImage: "xmark.circle.fill").foregroundStyle(.red)
+                Label("\(SpanishCount.correct(result.completedCount))", systemImage: "checkmark.circle.fill").foregroundStyle(.zeuveGreen)
+                Label("\(SpanishCount.skipped(result.skippedCount))", systemImage: "minus.circle.fill").foregroundStyle(.zeuveOrange)
+                Label("\(SpanishCount.failed(result.failedCount))", systemImage: "xmark.circle.fill").foregroundStyle(.zeuveRed)
             }
             if !result.warnings.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(result.warnings, id: \.self) { warning in
-                        Label(warning, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                        Label(warning, systemImage: "exclamationmark.triangle").foregroundStyle(.zeuveOrange)
                     }
                 }
             }
@@ -32,14 +33,20 @@ struct UniversalDownloaderCompletionView: View {
                 ForEach(result.items) { item in
                     VStack(alignment: .leading) {
                         Text(item.title).font(.headline)
-                        Text(item.userMessage ?? item.status.rawValue).font(.caption).foregroundStyle(.secondary)
+                        Text(item.userMessage ?? item.status.spanishName).font(.caption).foregroundStyle(.zeuveSecondary)
                         if let reference = item.errorReference {
                             Text("Referencia: \(reference)")
                                 .font(.caption2.monospaced())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                         }
                         if !item.outputFiles.isEmpty {
-                            Text("\(item.outputFiles.count) archivo(s) publicado(s)").font(.caption2).foregroundStyle(.secondary)
+                            ForEach(item.outputFiles.prefix(5), id: \.self) { file in
+                                Text(file.lastPathComponent).font(.caption2).foregroundStyle(.zeuveSecondary)
+                                    .lineLimit(2).textSelection(.enabled)
+                            }
+                            if item.outputFiles.count > 5 {
+                                Text("y \(item.outputFiles.count - 5) más").font(.caption2).foregroundStyle(.zeuveSecondary)
+                            }
                         }
                     }
                 }

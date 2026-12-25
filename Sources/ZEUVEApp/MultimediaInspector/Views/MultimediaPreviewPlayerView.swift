@@ -1,4 +1,5 @@
 import SwiftUI
+import ZEUVECore
 import MultimediaInspectorModule
 
 struct MultimediaPreviewPlayerView: View {
@@ -18,11 +19,11 @@ struct MultimediaPreviewPlayerView: View {
                         if let loudness = model.currentPreviewLoudness {
                             Text(loudnessSummary(loudness))
                                 .font(.caption.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                         }
                         Text("\(formatTime(model.previewPosition)) / \(formatTime(model.previewDuration ?? 0))")
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.zeuveSecondary)
                     }
 
                     if !model.videoTracks.isEmpty {
@@ -114,18 +115,18 @@ struct MultimediaPreviewPlayerView: View {
             Label("-\(model.previewSkipSeconds) s", systemImage: "gobackward")
         }
         .disabled(model.previewSourceID == nil && model.videoPreviewSourceID == nil)
-        .accessibilityLabel("Retroceder \(model.previewSkipSeconds) segundos")
+        .accessibilityLabel("Retroceder \(SpanishCount.text(model.previewSkipSeconds, "segundo", "segundos"))")
 
         Button { model.skipPreview(by: Double(model.previewSkipSeconds)) } label: {
             Label("+\(model.previewSkipSeconds) s", systemImage: "goforward")
         }
         .disabled(model.previewSourceID == nil && model.videoPreviewSourceID == nil)
-        .accessibilityLabel("Avanzar \(model.previewSkipSeconds) segundos")
+        .accessibilityLabel("Avanzar \(SpanishCount.text(model.previewSkipSeconds, "segundo", "segundos"))")
 
         if model.isAnalyzingLoudness, model.loudnessSourceID == model.previewSourceID {
             ProgressView(value: model.loudnessProgress)
                 .frame(maxWidth: 150)
-            Text("Sonoridad…").font(.caption).foregroundStyle(.secondary)
+            Text("Sonoridad…").font(.caption).foregroundStyle(.zeuveSecondary)
         } else if model.previewSourceID != nil, model.currentPreviewLoudness == nil {
             Button("Analizar sonoridad") { model.analyzeCurrentPreviewLoudness() }
                 .buttonStyle(.bordered)
@@ -159,7 +160,7 @@ struct MultimediaPreviewPlayerView: View {
 
         HStack(spacing: 6) {
             Image(systemName: model.previewVolume == 0 ? "speaker.slash" : "speaker.wave.2")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             Slider(value: $model.previewVolume, in: 0 ... 1)
                 .frame(width: 110)
                 .accessibilityLabel("Volumen")
@@ -174,7 +175,7 @@ struct MultimediaPreviewPlayerView: View {
         HStack(spacing: 7) {
             Text("Zoom")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
 
             Button { model.panAudioTimeline(-1) } label: { Image(systemName: "chevron.left") }
                 .disabled(!model.isAudioTimelineZoomed)
@@ -196,7 +197,7 @@ struct MultimediaPreviewPlayerView: View {
             if model.isAudioTimelineZoomed, let range = model.audioTimelineVisibleRange {
                 Text("\(formatTimePrecise(range.start)) – \(formatTimePrecise(range.end))")
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
             }
         }
         .buttonStyle(.borderless)

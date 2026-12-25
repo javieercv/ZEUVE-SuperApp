@@ -11,7 +11,7 @@ struct UniversalDownloaderSettingsCard: View {
                 if model.hasPageDiscoveredSelection {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "arrow.down.doc")
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(.zeuveBlue)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(model.onlyPageDiscoveredSelection ? "Descarga original" : "Configuración mixta")
                                 .font(.headline)
@@ -19,7 +19,7 @@ struct UniversalDownloaderSettingsCard: View {
                                  ? "Estos vídeos proceden del análisis de una página. Se descargarán en la mejor calidad original disponible, sin conversión ni formato forzado."
                                  : "Las opciones de formato se aplicarán solo a los enlaces directos. Los vídeos encontrados en páginas conservarán su descarga original.")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                         }
                         Spacer()
                         ContextualHelpButton(topic: ZEUVEHelpTopics.pageOriginalDownload)
@@ -44,7 +44,7 @@ struct UniversalDownloaderSettingsCard: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     HelpLabel("Modo", topic: ZEUVEHelpTopics.interfaceMode)
-                    Picker("", selection: $model.advancedMode) {
+                    Picker("Modo", selection: $model.advancedMode) {
                         Text("Simple").tag(false)
                         Text("Avanzado").tag(true)
                     }
@@ -54,7 +54,7 @@ struct UniversalDownloaderSettingsCard: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     HelpLabel("Contenido", topic: ZEUVEHelpTopics.downloadContent)
-                    Picker("", selection: $model.settings.mode) {
+                    Picker("Contenido", selection: $model.settings.mode) {
                         Text("Automático por plataforma").tag(DownloadMode.automatic)
                         Text("Original").tag(DownloadMode.original)
                         Text("Vídeo").tag(DownloadMode.video)
@@ -70,11 +70,11 @@ struct UniversalDownloaderSettingsCard: View {
                         systemImage: "wand.and.stars"
                     )
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.zeuveSecondary)
                 } else if model.settings.mode == .original {
                     Label("Se conservará el contenido original de máxima calidad sin conversión automática.", systemImage: "shippingbox")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 } else if model.settings.mode == .video {
                     HelpPickerRow(
                         "Resolución máxima",
@@ -133,7 +133,7 @@ struct UniversalDownloaderSettingsCard: View {
                     if model.settings.audioOutput.requiresTranscoding {
                         Label("La conversión puede ser con pérdida y no mejora la calidad de origen.", systemImage: "exclamationmark.triangle")
                             .font(.caption)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.zeuveOrange)
                     }
                 }
 
@@ -173,7 +173,7 @@ struct UniversalDownloaderSettingsCard: View {
                     if model.exactFormatAnalysis == nil {
                         Text("La selección exacta se habilita cuando hay un único vídeo seleccionado. Para lotes se utilizan reglas automáticas compatibles.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.zeuveSecondary)
                     }
                     Divider()
                 } else if model.settings.mode == .audio {
@@ -220,7 +220,7 @@ struct UniversalDownloaderSettingsCard: View {
                     }
                     Text("Los subtítulos manuales los aporta el servicio de origen. Los automáticos pueden contener errores.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.zeuveSecondary)
                 }
                 HelpToggleRow("Incluir subtítulos automáticos", topic: ZEUVEHelpTopics.subtitles, isOn: $model.settings.subtitles.includeAutomatic)
                 HelpToggleRow("Incrustar subtítulos", topic: ZEUVEHelpTopics.subtitles, isOn: $model.settings.subtitles.embed)
@@ -250,7 +250,7 @@ struct UniversalDownloaderSettingsCard: View {
         )
         Text("Desactivado por seguridad. Actívalo solo para páginas o servidores locales de confianza.")
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.zeuveSecondary)
         HelpToggleRow("Usar proxy solo en esta operación", topic: ZEUVEHelpTopics.proxy, isOn: $model.proxyEnabled)
         if model.proxyEnabled {
             TextField("https://proxy.ejemplo:8080", text: $model.proxyAddress)
@@ -281,7 +281,7 @@ struct UniversalDownloaderSettingsCard: View {
         HStack {
             HelpLabel("Cookies", topic: ZEUVEHelpTopics.cookies)
             Text(model.cookiesFile?.lastPathComponent ?? "No se utilizan")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
             Spacer()
             Button("Seleccionar cookies.txt") { model.chooseCookiesFile() }
             if model.cookiesFile != nil { Button("Quitar") { model.clearCookiesFile() } }
@@ -301,7 +301,7 @@ struct UniversalDownloaderSettingsCard: View {
             .frame(maxWidth: 220)
             Text("Solo se consulta al pulsar Analizar o Descargar. La sesión no se copia ni se guarda en ZEUVE; macOS puede solicitar permiso para acceder al navegador.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
         }
         Button("Abrir carpeta de registros", systemImage: "doc.text.magnifyingglass") { model.openLogsFolder() }
     }

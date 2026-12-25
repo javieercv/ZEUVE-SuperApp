@@ -140,7 +140,7 @@ public struct MultimediaInspectorHistoryPresenter: ModuleHistoryPresenter {
             let outcome = OperationOutcome(selected: total, succeeded: completed + warnings, skipped: skipped, failed: failed)
             return .init(
                 title: "Lote de análisis multimedia",
-                subtitle: "\(total) archivos · \(completed + warnings) correctos",
+                subtitle: "\(SpanishCount.files(total)) · \(SpanishCount.correct(completed + warnings))",
                 details: [
                     "Con avisos: \(warnings) · omitidos: \(skipped) · fallidos: \(failed) · sin procesar: \(outcome.unprocessed)",
                     "Informes: \(payload.reportsGenerated ?? 0) · espectrogramas: \(payload.spectrogramsGenerated ?? 0)",
@@ -150,7 +150,7 @@ public struct MultimediaInspectorHistoryPresenter: ModuleHistoryPresenter {
             )
         }
         var details = ["\(payload.convertedSubtitleTracks) subtítulos convertidos de forma auxiliar"]
-        if let chapterCount = payload.chapterCount { details.append("\(chapterCount) capítulos en el resultado") }
+        if let chapterCount = payload.chapterCount { details.append("\(SpanishCount.text(chapterCount, "capítulo", "capítulos")) en el resultado") }
         if let added = payload.attachmentsAdded, let removed = payload.attachmentsRemoved { details.append("Adjuntos: +\(added) / -\(removed)") }
         if let changed = payload.metadataFieldsChanged { details.append("\(changed) campos de metadatos editados") }
         details.append(String(format: "Duración: %.1f s", payload.durationSeconds))

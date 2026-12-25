@@ -1,5 +1,15 @@
 # Historial de cambios de ZEUVE
 
+## 0.23.0.0 — 2026-12-25
+
+- Accesibilidad: casillas, selectores y botones de solo icono tienen nombre para VoiceOver, con el archivo o elemento al que afectan. Los textos pequeños grises, verdes, naranjas, rojos y azules superan 4,5:1 en tema claro y oscuro. Los módulos se pueden reordenar con botones, además de arrastrando.
+- Ventana pequeña: los nombres de la barra lateral ocupan dos líneas en lugar de cortarse, «Quitar» no se parte y la cabecera del Limpiador no se desplaza.
+- Textos: singular y plural correctos en los recuentos; los códigos internos dejan de mostrarse y los datos técnicos de Ajustes quedan en «Detalles técnicos».
+- Descargador 0.7.12: vuelve a verse el porcentaje, que el motor ocultaba. El nombre previsto coincide con el que escribe el motor y el resultado enumera los archivos guardados.
+- Limpiador 0.1.8: las aplicaciones de macOS y las internas de otras se ocultan de la lista y no ofrecen desinstalación; lo marcado aparece primero y se puede ver solo lo marcado. Mientras analiza ya no dice «Sin elementos».
+- Conversor 0.3.7: un aviso que afecta a varios archivos se muestra una sola vez.
+- Metadata Apple 0.23.0, revisión 0/build 88. Sin dependencias, motores ni permisos nuevos. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.23.0.0.md).
+
 ## 0.22.7.0 — 2026-12-25
 
 - Analizador de chats 0.1.10: el orden día/mes de las fechas se deduce del propio archivo; el ajuste solo decide si no hay ninguna fecha clara, y se avisa. Una fecha imposible ya no salta a otro mes.

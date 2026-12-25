@@ -11,11 +11,11 @@ struct OrganizerRecoveryBanner: View {
                 HStack(spacing: 14) {
                     Image(systemName: "exclamationmark.arrow.triangle.2.circlepath")
                         .font(.title2)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.zeuveOrange)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Organización sin terminar en «\(entry.baseFolder.lastPathComponent)»").font(.headline)
-                        Text(entry.headline).font(.caption).foregroundStyle(.secondary)
+                        Text(entry.headline).font(.caption).foregroundStyle(.zeuveSecondary)
                     }
                     Spacer()
                     Button("Revisar…") { Task { await model.reviewRecovery(entry) } }
@@ -36,7 +36,7 @@ private struct OrganizerRecoverySheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Organización sin terminar").font(.title2.bold())
             Text("ZEUVE se cerró o no pudo terminar mientras organizaba «\(entry.baseFolder.lastPathComponent)». Nada se moverá sin tu permiso y nunca se sobrescribirá un archivo.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.zeuveSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(entry.headline).font(.headline)
             let issues = OrganizerIssue.list(from: entry.files)
@@ -78,7 +78,7 @@ private struct OrganizerIssueRows: View {
                 Text(issue.name).font(.body.weight(.medium))
                 if !issue.reason.isEmpty { Text(issue.reason).font(.caption) }
                 if !issue.location.isEmpty {
-                    Text(issue.location).font(.caption2).foregroundStyle(.secondary)
+                    Text(issue.location).font(.caption2).foregroundStyle(.zeuveSecondary)
                         .lineLimit(1).truncationMode(.middle).textSelection(.enabled).help(issue.location)
                 }
             }
@@ -95,7 +95,7 @@ private struct OrganizerIssuesSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(list.title).font(.title2.bold())
-            Text(ZEUVEPlural.files(list.issues.count)).foregroundStyle(.secondary)
+            Text(ZEUVEPlural.files(list.issues.count)).foregroundStyle(.zeuveSecondary)
             OrganizerIssueRows(issues: list.issues)
             HStack {
                 Spacer()

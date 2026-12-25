@@ -19,7 +19,7 @@ struct SectionTitle: View {
                 Text(title).font(.largeTitle.bold())
                 if let topic { ContextualHelpButton(topic: topic) }
             }
-            Text(subtitle).foregroundStyle(.secondary)
+            Text(subtitle).foregroundStyle(.zeuveSecondary)
         }
     }
 }
@@ -40,11 +40,11 @@ struct MetricCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 5) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.caption).foregroundStyle(.zeuveSecondary)
                 if let topic { ContextualHelpButton(topic: topic).controlSize(.small) }
             }
             Text(value).font(.title2.bold()).minimumScaleFactor(0.75)
-            Text(detail).font(.caption).foregroundStyle(.secondary)
+            Text(detail).font(.caption).foregroundStyle(.zeuveSecondary)
         }
         .frame(maxWidth: .infinity, minHeight: 86, alignment: .leading)
         .padding(14)
@@ -67,7 +67,7 @@ struct ChatCalculatingState: View {
     var body: some View {
         VStack(spacing: 12) {
             ProgressView()
-            Text("Calculando…").foregroundStyle(.secondary)
+            Text("Calculando…").foregroundStyle(.zeuveSecondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -170,15 +170,15 @@ struct FrequencyRows: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             if let title { Text(title).font(.headline) }
-            if items.isEmpty { Text(isUpdating ? "Calculando…" : "Sin datos suficientes.").foregroundStyle(.secondary) }
-            else { ForEach(items) { item in HStack { Text(item.value).lineLimit(1); Spacer(); Text(item.count.formatted()).monospacedDigit().foregroundStyle(.secondary) } } }
+            if items.isEmpty { Text(isUpdating ? "Calculando…" : "Sin datos suficientes.").foregroundStyle(.zeuveSecondary) }
+            else { ForEach(items) { item in HStack { Text(item.value).lineLimit(1); Spacer(); Text(item.count.formatted()).monospacedDigit().foregroundStyle(.zeuveSecondary) } } }
         }.padding(4)
     }
 }
 
 struct EmptyState: View {
     let icon: String; let title: String; let message: String
-    var body: some View { VStack(spacing: 10) { Image(systemName: icon).font(.system(size: 36)).foregroundStyle(.secondary); Text(title).font(.headline); Text(message).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 420) }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(30) }
+    var body: some View { VStack(spacing: 10) { Image(systemName: icon).font(.system(size: 36)).foregroundStyle(.zeuveSecondary); Text(title).font(.headline); Text(message).foregroundStyle(.zeuveSecondary).multilineTextAlignment(.center).frame(maxWidth: 420) }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(30) }
 }
 
 func weekdayName(_ weekday: Int?) -> String {

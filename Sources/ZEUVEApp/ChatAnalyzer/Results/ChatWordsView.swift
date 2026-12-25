@@ -21,7 +21,7 @@ struct ChatWordsView: View {
                     )
                     Spacer()
                     HelpLabel("Multimedia", topic: ZEUVEHelpTopics.chatMultimedia)
-                    Picker("", selection: $model.operationSettings.multimediaDefinition) {
+                    Picker("Multimedia", selection: $model.operationSettings.multimediaDefinition) {
                         ForEach(MultimediaDefinition.allCases) { Text($0.displayName).tag($0) }
                     }
                     .labelsHidden()
@@ -62,10 +62,10 @@ struct ChatWordsView: View {
                             Text(participant.name).font(.headline)
                             Text("Palabras: " + participant.words.map { "\($0.value) (\($0.count))" }.joined(separator: ", "))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                             Text("Emojis: " + participant.emojis.map { "\($0.value) (\($0.count))" }.joined(separator: ", "))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.zeuveSecondary)
                         }
                         .padding(.vertical, 4)
                     }

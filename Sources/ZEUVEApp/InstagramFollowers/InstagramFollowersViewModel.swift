@@ -255,7 +255,7 @@ final class InstagramFollowersViewModel: ObservableObject {
         guard let result else { return }
         let accounts = visibleOnly ? visibleAccounts : result.accounts(in: category).sorted()
         let panel = NSSavePanel()
-        panel.title = "Exportar \(accounts.count) cuentas"
+        panel.title = "Exportar \(SpanishCount.text(accounts.count, "cuenta", "cuentas"))"
         panel.prompt = "Exportar"
         panel.canCreateDirectories = true
         panel.allowedContentTypes = format == .csv ? [.commaSeparatedText] : [.plainText]
@@ -266,7 +266,7 @@ final class InstagramFollowersViewModel: ObservableObject {
         do {
             try exporter.export(accounts: accounts, category: category, format: format, destination: destination, overwrite: true)
             serviceMarkExported(resultID: result.id)
-            warningMessage = "Se han exportado \(accounts.count) cuentas en \(destination.lastPathComponent)."
+            warningMessage = "\(accounts.count == 1 ? "Se ha exportado 1 cuenta" : "Se han exportado \(accounts.count.formatted()) cuentas") en \(destination.lastPathComponent)."
         } catch {
             errorMessage = error.localizedDescription
         }

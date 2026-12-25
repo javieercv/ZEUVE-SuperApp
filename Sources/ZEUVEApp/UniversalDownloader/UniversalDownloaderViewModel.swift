@@ -648,7 +648,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
                     try Task.checkCancellation()
                     try await coordinator.update(
                         id: startedOperationID,
-                        progress: .init(completed: index, total: acceptedURLs.count, phase: "Analizando", currentItem: value.canonicalID)
+                        progress: .init(completed: index, total: acceptedURLs.count, phase: "Analizando", currentItem: value.host)
                     )
                     do {
                         let analysis = try await analysisService.analyze(
@@ -667,7 +667,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
                                     guard let self, self.currentOperationID == startedOperationID else { return }
                                     self.progress = .init(
                                         phase: .analyzing,
-                                        currentItem: "\(count) elementos encontrados",
+                                        currentItem: SpanishCount.text(count, "elemento encontrado", "elementos encontrados"),
                                         itemIndex: count,
                                         itemTotal: 0
                                     )
@@ -1304,30 +1304,26 @@ final class UniversalDownloaderViewModel: ObservableObject {
     func expectedFilenamePreview() -> String? {
         guard let item = selectedDownloadItems().first else { return nil }
         let effectiveSettings = resolvedSettings(for: item)
-        let index = effectiveSettings.numberPlaylistItems ? item.playlistIndex.map { String(format: "%04d - ", $0) } ?? "" : ""
-        let rawBase: String
-        switch effectiveSettings.filenamePreset {
-        case .title:
-            rawBase = index + item.title
-        case .titleAndID:
-            rawBase = index + item.title + " [" + item.canonicalID + "]"
-        case .dateAndTitle:
-            rawBase = index + "AAAA-MM-DD - " + item.title + " [" + item.canonicalID + "]"
-        case .channelAndTitle:
-            rawBase = index + "Canal - " + item.title + " [" + item.canonicalID + "]"
-        case .playlistIndexAndTitle, .playlistAndIndexAndTitle:
-            rawBase = index + item.title + " [" + item.canonicalID + "]"
+        let analysis = analyses.first { analysis in
+            analysis.canonicalID == item.canonicalID
+                || analysis.playlistEntries.contains { $0.canonicalID == item.canonicalID }
         }
-        let safe = (try? DownloadFilenamePolicy().sanitize(rawBase)) ?? "resultado"
+        let entry = analysis?.playlistEntries.first { $0.canonicalID == item.canonicalID }
+        let base = DownloadExpectedFilename().base(
+            for: item,
+            settings: effectiveSettings,
+            uploader: entry?.uploader ?? analysis?.uploader,
+            publicationDate: entry == nil ? analysis?.publicationDate : nil
+        )
         let extensionText: String
         if effectiveSettings.mode == .original {
             extensionText = item.expectedExtension ?? "formato original"
         } else if effectiveSettings.mode == .audio {
             extensionText = effectiveSettings.audioOutput == .original ? "formato original" : effectiveSettings.audioOutput.rawValue
         } else {
-            extensionText = effectiveSettings.container == .automatic ? "mp4 o mkv" : effectiveSettings.container.rawValue
+            extensionText = effectiveSettings.container == .automatic ? "MP4 o MKV" : effectiveSettings.container.rawValue
         }
-        return safe + "." + extensionText
+        return extensionText.contains(" ") ? "\(base) (\(extensionText))" : "\(base).\(extensionText)"
     }
 
     private func resolvedSettings(for item: UniversalDownloadItem) -> UniversalDownloadSettings {
@@ -1377,12 +1373,12 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 }
 
-private extension DownloadProgressPhase {
+extension DownloadProgressPhase {
     var spanishName: String {
         switch self {
         case .preparing: return "Preparando"
         case .analyzing: return "Analizando"
-        case .connecting: return "Conectando con el vídeo"
+        case .connecting: return "Conectando"
         case .downloading: return "Descargando"
         case .merging: return "Uniendo vídeo y audio"
         case .converting: return "Convirtiendo con FFmpeg"

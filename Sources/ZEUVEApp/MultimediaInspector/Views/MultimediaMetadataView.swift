@@ -26,7 +26,7 @@ struct MultimediaMetadataView: View {
                         .frame(maxWidth: 360)
                     if !query.isEmpty {
                         Text("\(matchCount) coincidencia\(matchCount == 1 ? "" : "s")")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(.zeuveSecondary)
                         Button("Limpiar") { query = "" }.buttonStyle(.link)
                     }
                     Spacer()
@@ -54,7 +54,7 @@ struct MultimediaMetadataView: View {
                 Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
                     ForEach(compatibility.editableContainerKeys, id: \.self) { key in
                         GridRow {
-                            Text(label(for: key)).foregroundStyle(.secondary)
+                            Text(label(for: key)).foregroundStyle(.zeuveSecondary)
                             TextField(label(for: key), text: Binding(
                                 get: { model.currentDraft?.metadata.containerValues[key] ?? originalContainerValue(key) },
                                 set: { model.updateContainerMetadata(key: key, value: $0) }
@@ -72,7 +72,7 @@ struct MultimediaMetadataView: View {
                 if let index = stream.index {
                     GroupBox("Vídeo · stream \(index)") {
                         HStack {
-                            Text("Título").foregroundStyle(.secondary).frame(width: 120, alignment: .leading)
+                            Text("Título").foregroundStyle(.zeuveSecondary).frame(width: 120, alignment: .leading)
                             TextField("Título", text: Binding(
                                 get: { model.currentDraft?.metadata.videoValuesByStream[index]?["title"] ?? stream.title ?? "" },
                                 set: { model.updateVideoMetadata(streamIndex: index, key: "title", value: $0) }
@@ -91,7 +91,7 @@ struct MultimediaMetadataView: View {
             }
 
             Text("Los tags no reconocidos permanecen visibles y se preservan cuando «Preservar metadatos» está activo, pero no se editan para evitar incompatibilidades entre contenedores.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(.zeuveSecondary)
         }
     }
 
@@ -99,11 +99,11 @@ struct MultimediaMetadataView: View {
         GroupBox("\(heading) · stream \(track.source.streamIndex)") {
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
                 GridRow {
-                    Text("Título").foregroundStyle(.secondary)
+                    Text("Título").foregroundStyle(.zeuveSecondary)
                     TextField("Título", text: trackBinding(track, keyPath: \.title)).textFieldStyle(.roundedBorder)
                 }
                 GridRow {
-                    Text("Idioma").foregroundStyle(.secondary)
+                    Text("Idioma").foregroundStyle(.zeuveSecondary)
                     TextField("Idioma", text: trackBinding(track, keyPath: \.language)).textFieldStyle(.roundedBorder)
                 }
             }
@@ -157,14 +157,14 @@ struct MultimediaMetadataView: View {
                     }
                 }
                 if tags.isEmpty {
-                    Text("Sin tags").foregroundStyle(.secondary)
+                    Text("Sin tags").foregroundStyle(.zeuveSecondary)
                 } else if filtered.isEmpty {
-                    Text("Sin coincidencias en este grupo").font(.caption).foregroundStyle(.tertiary)
+                    Text("Sin coincidencias en este grupo").font(.caption).foregroundStyle(.zeuveTertiary)
                 } else {
                     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 7) {
                         ForEach(filtered, id: \.key) { item in
                             GridRow {
-                                Text(item.key).font(.caption.monospaced()).foregroundStyle(.secondary)
+                                Text(item.key).font(.caption.monospaced()).foregroundStyle(.zeuveSecondary)
                                 Text(item.value).textSelection(.enabled)
                                 Button { MultimediaClipboard.copy(item.value) } label: { Image(systemName: "doc.on.doc") }
                                     .buttonStyle(.borderless)
