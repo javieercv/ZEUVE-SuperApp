@@ -23,6 +23,18 @@ struct OrganizerPlanView: View {
                 Button("Ninguno") { model.selectNone() }
             }
 
+            let unreadable = plan.ignored.filter { $0.reason == OrganizerPlanner.unreadableFolderReason }
+            if !unreadable.isEmpty {
+                Label(
+                    unreadable.count == 1
+                        ? "No se ha podido leer la carpeta «\(unreadable[0].url.lastPathComponent)». El resto puede organizarse con normalidad."
+                        : "No se han podido leer \(unreadable.count) carpetas. El resto puede organizarse con normalidad; están en «Elementos omitidos».",
+                    systemImage: "exclamationmark.triangle"
+                )
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+
             TextField("Buscar por nombre, destino, categoría o formato", text: $model.searchText)
                 .textFieldStyle(.roundedBorder)
 

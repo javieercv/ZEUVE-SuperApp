@@ -15,6 +15,8 @@ public struct OrganizerPlanner {
     private static let temporarySuffixes: Set<String> = ["tmp", "temp", "part", "crdownload", "download"]
     private static let criticalPaths = ["/", "/System", "/Library", "/Applications", "/usr", "/bin", "/sbin", "/private"]
 
+    public static let unreadableFolderReason = "Carpeta sin permiso de lectura"
+
     public init(fileManager: FileManager = .default, homeDirectory: URL? = nil) {
         self.caseSensitiveNames = nil
         self.fileManager = fileManager
@@ -216,11 +218,20 @@ public struct OrganizerPlanner {
 
         while let current = stack.popLast() {
             try Task.checkCancellation()
-            let entries = try fileManager.contentsOfDirectory(
-                at: current,
-                includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isPackageKey],
-                options: []
-            ).sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
+            let contents: [URL]
+            do {
+                contents = try fileManager.contentsOfDirectory(
+                    at: current,
+                    includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isPackageKey],
+                    options: []
+                )
+            } catch {
+                // Una subcarpeta ilegible no impide organizar el resto; la carpeta elegida sí debe poder leerse.
+                guard current.path != baseFolder.path else { throw error }
+                ignored.append(.init(url: current, reason: Self.unreadableFolderReason))
+                continue
+            }
+            let entries = contents.sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
 
             for entry in entries {
                 try Task.checkCancellation()

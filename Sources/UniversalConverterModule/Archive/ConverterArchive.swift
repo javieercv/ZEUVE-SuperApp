@@ -114,11 +114,33 @@ public enum ConverterSafePath {
         return components.contains("__MACOSX") || name == ".DS_Store" || name.hasPrefix("._")
     }
 
+    /// Compara rutas reales. La carpeta raíz puede pasar por un enlace simbólico elegido por el usuario;
+    /// un enlace situado dentro de ella no puede sacar el resultado fuera.
     public static func isInside(_ child: URL, root: URL) -> Bool {
-        let normalizedRoot = root.resolvingSymlinksInPath().standardizedFileURL
-        let normalizedChild = child.resolvingSymlinksInPath().standardizedFileURL
-        let prefix = normalizedRoot.path.hasSuffix("/") ? normalizedRoot.path : normalizedRoot.path + "/"
-        return normalizedChild.path == normalizedRoot.path || normalizedChild.path.hasPrefix(prefix)
+        guard let realRoot = realPath(root), let realChild = realPath(child) else { return false }
+        let prefix = realRoot.hasSuffix("/") ? realRoot : realRoot + "/"
+        return realChild == realRoot || realChild.hasPrefix(prefix)
+    }
+
+    /// `resolvingSymlinksInPath` deja la ruta intacta si el archivo final aún no existe, que es lo normal en
+    /// una salida. Aquí se resuelve la parte existente y se añade el resto. Un enlace roto no es seguro.
+    private static func realPath(_ url: URL) -> String? {
+        var existing = url.standardizedFileURL.path
+        var missing: [String] = []
+        while true {
+            if let resolved = realpath(existing, nil) {
+                defer { free(resolved) }
+                let base = String(cString: resolved)
+                guard !missing.isEmpty else { return base }
+                return (base == "/" ? "" : base) + "/" + missing.reversed().joined(separator: "/")
+            }
+            var information = stat()
+            guard errno == ENOENT, lstat(existing, &information) != 0, existing != "/" else { return nil }
+            let path = existing as NSString
+            missing.append(path.lastPathComponent)
+            existing = path.deletingLastPathComponent
+            if existing.isEmpty { return nil }
+        }
     }
 }
 

@@ -45,7 +45,7 @@ struct ChatParticipantsView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-            } else if model.isUpdatingSection {
+            } else if model.isUpdatingStatistics {
                 VStack(spacing: 12) {
                     ProgressView()
                     Text("Calculando participantes…")

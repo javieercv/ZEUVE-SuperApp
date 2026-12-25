@@ -2,7 +2,7 @@
 
 ## Estado
 
-`OrganizerModule` 0.1.9 forma parte de ZEUVE como módulo built-in para macOS. Su identificador estable es `com.zeuve.organizer`, su versión mínima de ZEUVE es `0.1.0`, pertenece a la categoría visible **Archivos** y su atajo de fábrica es `⌘1`. El usuario puede personalizar o desactivar ese atajo desde la navegación central.
+`OrganizerModule` 0.1.10 forma parte de ZEUVE como módulo built-in para macOS. Su identificador estable es `com.zeuve.organizer`, su versión mínima de ZEUVE es `0.1.0`, pertenece a la categoría visible **Archivos** y su atajo de fábrica es `⌘1`. El usuario puede personalizar o desactivar ese atajo desde la navegación central.
 
 El módulo trabaja sobre una carpeta elegida explícitamente por el usuario. Genera primero una vista previa completa y solo mueve los elementos seleccionados después de una confirmación.
 
@@ -124,6 +124,7 @@ El Organizador:
 - evita volver a procesar sus propias carpetas de categorías cuando trabaja recursivamente desde la raíz seleccionada;
 - puede omitir archivos y carpetas ocultos;
 - ignora determinados archivos de sistema y temporales;
+- omite las subcarpetas que no puede leer, lo avisa sobre la vista previa y organiza el resto; si la carpeta elegida no puede leerse, no continúa;
 - señala elementos sin permisos de lectura u otros elementos incompatibles cuando corresponde.
 
 Las ubicaciones críticas del sistema, como `/`, `/System`, `/Library`, `/Applications`, `/usr`, `/bin`, `/sbin` y `/private`, no se aceptan como carpetas organizables.

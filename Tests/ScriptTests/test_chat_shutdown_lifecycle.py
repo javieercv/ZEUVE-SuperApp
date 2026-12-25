@@ -49,6 +49,12 @@ struct ShutdownRegression {
             try await Task.sleep(for: .milliseconds(1))
         }
         guard let session = model.session else { fatalError("No se abrió la sesión: \(model.errorMessage ?? "sin error")") }
+        // Hasta tener cifras, la vista debe saber que se está calculando y no mostrar «Sin datos».
+        for _ in 0..<5_000 where model.messageCount == 0 {
+            precondition(model.isUpdatingStatistics, "Resultados vacíos sin indicar que se calculan")
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        precondition(model.messageCount == 1)
         let workspace = session.temporaryDirectory
         precondition(fileManager.fileExists(atPath: workspace.path))
         // Cancelar una operación ya terminada conserva los resultados.

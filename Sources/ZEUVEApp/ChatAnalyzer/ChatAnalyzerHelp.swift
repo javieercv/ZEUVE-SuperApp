@@ -6,7 +6,7 @@ extension ZEUVEHelpTopics {
     )
     static let chatNumericDates = ContextualHelpTopic(
         "Fechas numéricas ambiguas",
-        explanation: "Una fecha como 07/02 puede significar 7 de febrero o 2 de julio. Esta opción define el orden utilizado cuando ambos números podrían ser un mes.",
+        explanation: "Una fecha como 07/02 puede significar 7 de febrero o 2 de julio. Si el archivo contiene fechas claras, ZEUVE usa su orden. Esta opción solo se aplica cuando el archivo no permite saberlo.",
         recommendation: "Día / mes / año es el formato habitual en España."
     )
     static let chatMultimedia = ContextualHelpTopic(

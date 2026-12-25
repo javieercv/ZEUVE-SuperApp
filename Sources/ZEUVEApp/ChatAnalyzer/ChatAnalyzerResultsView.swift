@@ -57,6 +57,14 @@ struct ChatAnalyzerResultsView: View {
     }
 
     @ViewBuilder private var sectionContent: some View {
+        if model.isUpdatingCore && model.messageCount == 0 {
+            ChatCalculatingState()
+        } else {
+            section.environment(\.isUpdatingChatStatistics, model.isUpdatingStatistics)
+        }
+    }
+
+    @ViewBuilder private var section: some View {
         switch model.selectedSection {
         case .summary: ChatSummaryView(model: model)
         case .activity: ChatActivityView(model: model)

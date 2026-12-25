@@ -1,10 +1,10 @@
-# Analizador de chats 0.1.9 — ZEUVE 0.22.6.0
+# Analizador de chats 0.1.10 — ZEUVE 0.22.7.0
 
 ## Identidad
 
 - Nombre visible: `Analizador de chats`.
 - Identificador: `com.zeuve.chat-analyzer`.
-- Versión del módulo: `0.1.9`.
+- Versión del módulo: `0.1.10`.
 - ZEUVE mínimo declarado: `0.5.0`.
 - Tecnología: Swift 6 y SwiftUI.
 - Modo: módulo oficial `builtIn`.
@@ -47,7 +47,7 @@ El parser admite:
 - BOM y caracteres invisibles necesarios para reconocer la cabecera;
 - mensajes multilínea;
 - nombres con espacios y texto con dos puntos;
-- mensajes del sistema;
+- mensajes del sistema, incluidos los que contienen dos puntos y los que iOS escribe detrás del nombre del grupo: no cuentan como participantes;
 - marcadores de multimedia, llamadas, ubicaciones, contactos, eliminados y enlaces.
 
 Las referencias a adjuntos se contrastan con el catálogo del ZIP. Se registran adjuntos existentes, faltantes y no referenciados sin abrir imágenes, vídeos, audios o documentos. Si se aporta únicamente el TXT, los adjuntos se indican como **no comprobados**, porque no es posible saber si existen; no se presentan como faltantes. Los nombres de sticker exportados por WhatsApp se reconocen antes de aplicar la clasificación general de imágenes WEBP.
@@ -79,7 +79,15 @@ Las páginas se ordenan inicialmente por número y los mensajes se ordenan final
 
 ## Fechas y zona horaria
 
-Instagram admite meses españoles e ingleses, formatos numéricos, 12 o 24 horas y segundos opcionales. Las fechas numéricas ambiguas se marcan y se interpretan según el orden elegido.
+Instagram admite meses españoles e ingleses, formatos numéricos, 12 o 24 horas y segundos opcionales.
+
+El orden de las fechas numéricas (día/mes o mes/día) lo decide el propio archivo, tanto en WhatsApp como en cada página de Instagram:
+
+- si contiene alguna fecha que solo admite una lectura, como 25/02 o 02/25, se aplica ese orden a todas y ya no se marcan como dudosas; si difiere del ajuste, un aviso lo indica;
+- si no contiene ninguna, se usa el orden elegido en Ajustes, las fechas ambiguas se marcan y se avisa;
+- si mezcla los dos órdenes, las fechas claras se respetan, las dudosas siguen el orden mayoritario y se avisa.
+
+Una fecha que no existe en ningún orden no inicia un mensaje: nunca se desborda a otro mes.
 
 Estrategias disponibles:
 
@@ -106,7 +114,9 @@ Ambos importadores producen `NormalizedMessage`, con:
 - indicadores de sistema y fecha dudosa;
 - referencia relativa mínima de adjunto.
 
-La deduplicación es conservadora. Dos mensajes idénticos enviados en el mismo segundo se conservan cuando sus posiciones de origen son distintas.
+Si dos fuentes de WhatsApp, o dos páginas HTML de Instagram, tienen exactamente el mismo contenido aunque cambie el nombre, se cuentan una sola vez y se avisa. Entre un ZIP y su TXT se conserva el ZIP, que permite comprobar los adjuntos. Dos exportaciones parecidas pero no idénticas se conservan ambas. Una misma conversación de Instagram añadida como ZIP y como carpeta no se reconoce como repetida.
+
+La deduplicación de mensajes es conservadora. Dos mensajes idénticos enviados en el mismo segundo se conservan cuando sus posiciones de origen son distintas.
 
 ## Resultados
 
@@ -151,7 +161,7 @@ El almacenamiento temporal SQLite es la fuente principal de los mensajes durante
 - La cancelación se propaga a la tarea de trabajo y se comprueba tanto en los recorridos del store como durante la lectura prolongada de libarchive.
 - El resultado válido anterior permanece visible mientras se calcula el siguiente. La barra superior puede mostrar `Actualizando estadísticas…` o `Buscando…` sin bloquear la navegación.
 
-Los filtros esperan 120 ms para agrupar cambios rápidos y la búsqueda espera 200 ms desde la última edición. Las analíticas usan bases SQLite auxiliares temporales cuando una frecuencia, conversación o distribución podría crecer de forma proporcional al chat. La API `allMessages()` se conserva únicamente como compatibilidad controlada para pruebas y utilidades pequeñas; la ruta normal de sesión y el ViewModel no la utilizan.
+Mientras se calcula, los bloques sin resultados muestran «Calculando…»; «Sin datos» solo aparece cuando el cálculo ha terminado. Los filtros esperan 120 ms para agrupar cambios rápidos y la búsqueda espera 200 ms desde la última edición. Las analíticas usan bases SQLite auxiliares temporales cuando una frecuencia, conversación o distribución podría crecer de forma proporcional al chat. La API `allMessages()` se conserva únicamente como compatibilidad controlada para pruebas y utilidades pequeñas; la ruta normal de sesión y el ViewModel no la utilizan.
 
 ## Búsqueda
 

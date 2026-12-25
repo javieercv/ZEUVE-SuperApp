@@ -1,4 +1,4 @@
-# Arquitectura de ZEUVE 0.22.6.0
+# Arquitectura de ZEUVE 0.22.7.0
 
 Este documento describe la arquitectura vigente. La evolución por versiones se conserva en `CHANGELOG.md` y `Docs/Historico/`.
 
@@ -61,10 +61,10 @@ Contrato, recursos, permisos y límites reales: [Utilidades rápidas](../Utilida
 
 | Módulo | Target | Versión | Ajustes |
 | --- | --- | ---: | ---: |
-| Organizador | `OrganizerModule` | 0.1.9 | orden 10 |
+| Organizador | `OrganizerModule` | 0.1.10 | orden 10 |
 | Descargador universal | `UniversalDownloaderModule` | 0.7.11 | orden 20 |
-| Analizador de chats | `ChatAnalyzerModule` | 0.1.9 | orden 30 |
-| Conversor universal | `UniversalConverterModule` | 0.3.5 | orden 40 |
+| Analizador de chats | `ChatAnalyzerModule` | 0.1.10 | orden 30 |
+| Conversor universal | `UniversalConverterModule` | 0.3.6 | orden 40 |
 | Comparador de seguidores de Instagram | `InstagramFollowersModule` | 0.1.0 | sin sección propia |
 | Inspector multimedia | `MultimediaInspectorModule` | 0.7.7 | orden 50 |
 | Limpiador | `CleanerModule` | 0.1.7 | orden 60 |

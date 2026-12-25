@@ -1,4 +1,8 @@
-# Pruebas y validación — ZEUVE 0.22.6.0
+# Pruebas y validación — ZEUVE 0.22.7.0
+
+## Chats y análisis 0.22.7.0
+
+Cobertura automática nueva: orden de fechas deducido, ambiguo, mezclado e imposible en TXT, ZIP e Instagram; avisos de WhatsApp en español e inglés frente a mensajes parecidos; fuentes idénticas y solo parecidas; carpetas de salida enlazadas y enlaces interiores que intentan salir; y subcarpeta sin permiso. Evidencia y límites: [TEST_RESULTS_0.22.7.0](../Historico/Pruebas/TEST_RESULTS_0.22.7.0.md).
 
 ## Resultados veraces 0.22.6.0
 

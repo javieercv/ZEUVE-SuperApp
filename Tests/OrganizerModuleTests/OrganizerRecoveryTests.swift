@@ -110,7 +110,10 @@ final class OrganizerRecoveryTests: OrganizerTestCase {
         var info = stat()
         lstat(item.destination.path, &info)
         let value = Int64(((Double(info.st_mtimespec.tv_sec) + Double(info.st_mtimespec.tv_nsec) / 1e9) * 1e9).rounded())
-        XCTAssertEqual(value, item.destinationFingerprint.modificationTimeNanoseconds)
+        // El criterio original era la igualdad exacta. Esta fórmula suma desde 1970 y `Date` desde 2001: a veces
+        // redondean al `Double` contiguo, separado 256 ns. La app siempre usa la segunda y compara con exactitud.
+        XCTAssertLessThanOrEqual(abs(value - item.destinationFingerprint.modificationTimeNanoseconds), 256)
+        XCTAssertEqual(try FileFingerprint.read(from: item.destination), item.destinationFingerprint)
     }
 
     func testRealSIGKILLAtEveryExecutionBoundary() async throws {

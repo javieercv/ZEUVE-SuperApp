@@ -29,6 +29,7 @@ final class UniversalConverterViewModel: ObservableObject {
     @Published var plan: ConversionPlan?
     @Published var result: UniversalConverterResult?
     @Published var progress: ConverterProgressSnapshot?
+    @Published private(set) var planError: String?
     @Published var errorMessage: String?
     @Published var warningMessage: String?
     @Published var isDropTargeted = false
@@ -190,6 +191,16 @@ final class UniversalConverterViewModel: ObservableObject {
         }
     }
 
+    /// Motivo por el que no puede prepararse la vista previa; sustituye a la espera sin fin.
+    var planBlockReason: String? {
+        if let planError { return planError }
+        guard plan == nil, !inputs.isEmpty, outputFolder != nil, options.targetFormat == nil else { return nil }
+        if Set(inputs.map(\.category)).count > 1 {
+            return "No pueden mezclarse categorías diferentes en una misma operación. Retira los archivos incompatibles antes de continuar."
+        }
+        guard engineSummary != "Sin comprobar" else { return nil }
+        return "No hay ningún formato de salida disponible para estos archivos."
+    }
     var canPrepare: Bool { !inputs.isEmpty && outputFolder != nil && options.targetFormat != nil && state != .running }
     var canExecute: Bool { plan != nil && state == .preview }
     var isBusy: Bool { state == .scanning || state == .running }
@@ -317,7 +328,7 @@ final class UniversalConverterViewModel: ObservableObject {
         Task { await inputScanner.clearCache() }
         sourceURLs.removeAll(); inputs.removeAll(); scanWarnings.removeAll(); rejectedInputs.removeAll()
         archivePassword = ""
-        plan = nil; result = nil; progress = nil; state = .idle
+        plan = nil; planError = nil; result = nil; progress = nil; state = .idle
     }
 
     func operationChanged() {
@@ -541,7 +552,7 @@ final class UniversalConverterViewModel: ObservableObject {
     }
 
     private func rescan() {
-        scanTask?.cancel(); planTask?.cancel(); plan = nil; result = nil
+        scanTask?.cancel(); planTask?.cancel(); plan = nil; planError = nil; result = nil
         guard !sourceURLs.isEmpty else { state = .idle; return }
         state = .scanning; errorMessage = nil
         let urls = sourceURLs
@@ -589,7 +600,7 @@ final class UniversalConverterViewModel: ObservableObject {
 
     private func schedulePlan(delayNanoseconds: UInt64 = 180_000_000) {
         let previous = planTask
-        previous?.cancel(); plan = nil
+        previous?.cancel(); plan = nil; planError = nil
         guard canPrepare, let outputFolder else { return }
         planRevision &+= 1
         let revision = planRevision
@@ -611,7 +622,7 @@ final class UniversalConverterViewModel: ObservableObject {
             } catch is CancellationError { }
             catch {
                 guard !Task.isCancelled, revision == self.planRevision else { return }
-                self.errorMessage = error.localizedDescription
+                self.planError = error.localizedDescription
             }
         }
     }

@@ -53,12 +53,33 @@ struct MetricCard: View {
     }
 }
 
+private struct ChatStatisticsUpdatingKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Mientras se calcula, un bloque vacío no significa que no haya mensajes.
+    var isUpdatingChatStatistics: Bool {
+        get { self[ChatStatisticsUpdatingKey.self] }
+        set { self[ChatStatisticsUpdatingKey.self] = newValue }
+    }
+}
+
+struct ChatCalculatingState: View {
+    var body: some View {
+        VStack(spacing: 12) {
+            ProgressView()
+            Text("Calculando…").foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
 struct ChartCard<Content: View, Alternative: View>: View {
     let title: String
     let topic: ContextualHelpTopic?
     let empty: Bool
     @ViewBuilder let content: () -> Content
     @ViewBuilder let alternative: () -> Alternative
+    @Environment(\.isUpdatingChatStatistics) private var isUpdating
 
     init(
         title: String,
@@ -76,7 +97,9 @@ struct ChartCard<Content: View, Alternative: View>: View {
 
     var body: some View {
         GroupBox {
-            if empty {
+            if empty && isUpdating {
+                ChatCalculatingState().frame(height: 230)
+            } else if empty {
                 EmptyState(icon: "chart.bar", title: "Sin datos", message: "No hay mensajes para representar con los filtros actuales.").frame(height: 230)
             } else {
                 content().frame(height: 260).accessibilityRepresentation { ScrollView { alternative().font(.caption) } }
@@ -143,10 +166,11 @@ struct HelpTableHeader: View {
 
 struct FrequencyRows: View {
     let title: String?; let items: [FrequencyItem]
+    @Environment(\.isUpdatingChatStatistics) private var isUpdating
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             if let title { Text(title).font(.headline) }
-            if items.isEmpty { Text("Sin datos suficientes.").foregroundStyle(.secondary) }
+            if items.isEmpty { Text(isUpdating ? "Calculando…" : "Sin datos suficientes.").foregroundStyle(.secondary) }
             else { ForEach(items) { item in HStack { Text(item.value).lineLimit(1); Spacer(); Text(item.count.formatted()).monospacedDigit().foregroundStyle(.secondary) } } }
         }.padding(4)
     }

@@ -1,4 +1,4 @@
-# Inspector multimedia 0.7.7 — ZEUVE 0.22.6.0
+# Inspector multimedia 0.7.7 — ZEUVE 0.22.7.0
 
 ## Identidad y alcance
 

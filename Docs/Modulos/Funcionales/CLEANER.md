@@ -1,4 +1,4 @@
-# Limpiador 0.1.7 — ZEUVE 0.22.6.0
+# Limpiador 0.1.7 — ZEUVE 0.22.7.0
 
 ## Estado
 

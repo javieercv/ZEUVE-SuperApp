@@ -93,6 +93,26 @@ final class OrganizerPlannerTests: OrganizerTestCase {
         XCTAssertThrowsError(try planner.validate(libraryLink))
     }
 
+    func testUnreadableSubfolderIsSkippedAndTheRestIsPlanned() throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent("organizer-unreadable-\(UUID())")
+        let locked = root.appendingPathComponent("privada")
+        try manager.createDirectory(at: locked, withIntermediateDirectories: true)
+        try Data("a".utf8).write(to: root.appendingPathComponent("foto.jpg"))
+        try manager.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked.path)
+        defer {
+            try? manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path)
+            try? manager.removeItem(at: root)
+        }
+        var options = OrganizerOptions()
+        options.recursive = true
+        let plan = try OrganizerPlanner().buildPlan(folder: root, options: options)
+        XCTAssertEqual(plan.operations.map { $0.source.lastPathComponent }, ["foto.jpg"])
+        XCTAssertEqual(plan.ignored.map(\.reason), [OrganizerPlanner.unreadableFolderReason])
+        XCTAssertEqual(plan.ignored.first?.url.lastPathComponent, "privada")
+        XCTAssertThrowsError(try OrganizerPlanner().buildPlan(folder: locked, options: options))
+    }
+
     func testDetailedClassification() throws {
         try write("foto.png")
         try write("retrato.jpg")

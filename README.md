@@ -8,7 +8,7 @@ Herramientas distintas, una sola aplicación, con especial cuidado por la privac
 
 <br>
 
-![Versión](https://img.shields.io/badge/ZEUVE-0.22.6.0-2f81f7?style=flat-square)
+![Versión](https://img.shields.io/badge/ZEUVE-0.22.7.0-2f81f7?style=flat-square)
 ![macOS](https://img.shields.io/badge/macOS-14%2B-000000?style=flat-square&logo=apple&logoColor=white)
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-nativo-000000?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white)
@@ -143,7 +143,11 @@ Para consultar la evolución del proyecto:
 
 <div align="center">
 
-### ZEUVE 0.22.6.0 — resultados veraces
+### ZEUVE 0.22.7.0 — chats y análisis
+
+El Analizador de chats deduce del archivo el orden de las fechas, no cuenta dos veces la misma conversación ni confunde los avisos de WhatsApp con personas. El Conversor admite carpetas enlazadas y explica por qué no puede preparar una conversión, y el Organizador sigue adelante aunque una subcarpeta no se pueda leer. Metadata Apple 0.22.7, revisión 0/build 87. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.7.0.md) y [entrega](Docs/Historico/Entregas/DELIVERY_0.22.7.0.md).
+
+### Entrega anterior — ZEUVE 0.22.6.0 — resultados veraces
 
 Todos los módulos cuentan igual lo que ha pasado: qué salió bien, qué falló y qué quedó sin procesar al cancelar. El Limpiador analiza desinstalaciones sin bloquear la ventana, el Conversor protege la carpeta anterior al sustituirla y el proxy se aplica a todas las conexiones del Descargador. Metadata Apple 0.22.6, revisión 0/build 86. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.6.0.md) y [entrega](Docs/Historico/Entregas/DELIVERY_0.22.6.0.md).
 

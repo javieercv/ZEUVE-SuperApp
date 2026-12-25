@@ -77,8 +77,18 @@ public actor ChatAnalyzerService {
                 throw ChatAnalyzerError.sourceChanged(input.url.lastPathComponent)
             }
 
-            let htmlInputs = request.inputs.filter { $0.kind == .instagramHTML }
-            let regularInputs = request.inputs.filter { $0.kind != .instagramHTML }
+            let copies = try await Task.detached(priority: .userInitiated) {
+                try Self.identicalCopies(in: request, cancellation: { token.isCancelled })
+            }.value
+            for (copy, original) in copies.sorted(by: { $0.key.path < $1.key.path }) {
+                summary.warnings.append(.init(
+                    code: "identical-source",
+                    message: "«\(copy.lastPathComponent)» contiene la misma conversación que «\(original.lastPathComponent)» y no se ha contado dos veces."
+                ))
+            }
+            let uniqueInputs = request.inputs.filter { copies[$0.url] == nil }
+            let htmlInputs = uniqueInputs.filter { $0.kind == .instagramHTML }
+            let regularInputs = uniqueInputs.filter { $0.kind != .instagramHTML }
             for (index, input) in regularInputs.enumerated() {
                 if token.isCancelled || Task.isCancelled { throw ChatAnalyzerError.cancelled }
                 try await update(
@@ -246,6 +256,40 @@ public actor ChatAnalyzerService {
             )
             throw error
         }
+    }
+
+    /// Fuentes con un contenido idéntico a otra ya elegida: `[copia: original]`.
+    /// Un chat parecido pero no idéntico (por ejemplo, exportado otro día) nunca se descarta.
+    private static func identicalCopies(
+        in request: ChatAnalysisRequest,
+        cancellation: @Sendable () -> Bool
+    ) throws -> [URL: URL] {
+        let importer = WhatsAppImporter(settings: request.settings)
+        func isWhatsApp(_ input: ChatInput) -> Bool {
+            input.kind == .whatsappText || (input.kind == .zip && input.estimatedPlatform != .instagram
+                && request.instagramConversationSelections[input.url] == nil)
+        }
+        // El ZIP va primero: permite comprobar los adjuntos y por eso es el que se conserva.
+        let whatsApp = request.inputs.filter { isWhatsApp($0) && $0.kind == .zip }
+            + request.inputs.filter { isWhatsApp($0) && $0.kind != .zip }
+        let html = request.inputs.filter { $0.kind == .instagramHTML }
+        var copies: [URL: URL] = [:]
+        for group in [whatsApp, html] where group.count > 1 {
+            var originals: [String: URL] = [:]
+            for input in group {
+                if cancellation() || Task.isCancelled { throw ChatAnalyzerError.cancelled }
+                let digest: String?
+                do {
+                    digest = try importer.contentDigest(
+                        of: input, selectedTextPath: request.whatsappTextSelections[input.url], cancellation: cancellation
+                    )
+                } catch ChatAnalyzerError.cancelled { throw ChatAnalyzerError.cancelled }
+                catch { continue } // La importación mostrará el error concreto de esta fuente.
+                guard let digest else { continue }
+                if let original = originals[digest] { copies[input.url] = original } else { originals[digest] = input.url }
+            }
+        }
+        return copies
     }
 
     public func cancel() async {

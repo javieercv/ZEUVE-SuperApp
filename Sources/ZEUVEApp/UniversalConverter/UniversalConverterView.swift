@@ -455,6 +455,10 @@ struct UniversalConverterView: View {
                     }
                 } else if model.outputFolder == nil {
                     Text("Selecciona la carpeta de salida para preparar la vista previa.").foregroundStyle(.secondary)
+                } else if let reason = model.planBlockReason {
+                    Label(reason, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     ProgressView("Preparando vista previa…").controlSize(.small)
                 }

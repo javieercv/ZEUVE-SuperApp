@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 public struct WhatsAppInspection: Sendable, Equatable {
@@ -224,6 +225,25 @@ public struct WhatsAppImporter: Sendable {
         return result.summary
     }
 
+    /// Huella del texto de la conversación, para reconocer la misma exportación añadida dos veces.
+    func contentDigest(of input: ChatInput, selectedTextPath: String?, cancellation: @Sendable () -> Bool) throws -> String? {
+        var hasher = SHA256()
+        if input.kind == .zip {
+            let inspection = try inspectArchive(at: input.url, cancellation: cancellation)
+            guard let selected = selectedTextPath ?? (inspection.validTextCandidates.count == 1 ? inspection.validTextCandidates[0] : nil) else { return nil }
+            try ChatArchiveReader(url: input.url, limits: settings.archiveLimits)
+                .stream(path: selected, maximumBytesPerEntry: settings.conversationFileMaximumBytes, cancellation: cancellation) { hasher.update(data: $0) }
+        } else {
+            let handle = try FileHandle(forReadingFrom: input.url)
+            defer { try? handle.close() }
+            while let chunk = try handle.read(upToCount: 1_048_576), !chunk.isEmpty {
+                if cancellation() { throw ChatAnalyzerError.cancelled }
+                hasher.update(data: chunk)
+            }
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
     private func validateConversationFileSize(_ size: Int64, name: String) throws {
         guard let maximum = settings.conversationFileMaximumBytes, size > maximum else { return }
         throw ChatAnalyzerError.conversationFileLimit(name: name, size: size, maximum: maximum)
@@ -289,11 +309,13 @@ public struct WhatsAppImporter: Sendable {
         }
 
         if cancellation() { throw ChatAnalyzerError.cancelled }
+        let dateOrder = try Self.dateOrder(fallback: settings.numericDateOrder, produceLines: produceLines)
+        if cancellation() { throw ChatAnalyzerError.cancelled }
         try withoutActuallyEscaping(cancellation) { cancellation in
             try produceLines { rawLine in
                 if cancellation() { throw ChatAnalyzerError.cancelled }
                 let line = rawLine.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
-                if let header = parseHeader(line) {
+                if let header = Self.parseHeader(line, dateOrder: dateOrder) {
                     try flush()
                     current = ParsedMessage(
                         date: header.date,
@@ -333,9 +355,11 @@ public struct WhatsAppImporter: Sendable {
         if unreferenced > 0 {
             warnings.append(.init(code: "unreferenced-attachments", message: "Hay \(unreferenced) archivos adjuntos no vinculados a un mensaje reconocido."))
         }
-        if hasUncertainDate {
-            warnings.append(.init(code: "ambiguous-dates", message: "Algunas fechas numéricas eran ambiguas y se interpretaron según el orden configurado."))
-        }
+        if let warning = dateOrder.warning(
+            name: URL(fileURLWithPath: sourceFile).lastPathComponent,
+            settings: settings.numericDateOrder,
+            hasUncertainDates: hasUncertainDate
+        ) { warnings.append(warning) }
 
         var summary = ChatImportSummary()
         summary.sourceCount = 1
@@ -367,9 +391,32 @@ public struct WhatsAppImporter: Sendable {
         let text: String
     }
 
-    private func parseHeader(_ line: String) -> Header? { Self.parseHeader(line, settings: settings) }
+    private struct DateOrderDecided: Error {}
 
-    private static func parseHeader(_ line: String, settings: ChatAnalyzerSettings = .init()) -> Header? {
+    /// Recorre antes el archivo hasta saber en qué orden escribe las fechas; no guarda ningún mensaje.
+    private static func dateOrder(
+        fallback: AmbiguousNumericDateOrder,
+        produceLines: (_ consume: (String) throws -> Void) throws -> Void
+    ) throws -> ChatNumericDateOrder {
+        var evidence = ChatNumericDateEvidence()
+        var seen = Set<String>()
+        do {
+            try produceLines { line in
+                guard let date = WhatsAppDateParser.leadingNumericDate(line), !seen.contains(date.text),
+                      parseHeader(line, dateOrder: .init(order: fallback, source: .settings)) != nil else { return }
+                seen.insert(date.text)
+                evidence.add(first: date.first, second: date.second, year: date.year)
+                if evidence.isDecisive { throw DateOrderDecided() }
+            }
+        } catch is DateOrderDecided {}
+        return evidence.resolved(fallback: fallback)
+    }
+
+    private func parseHeader(_ line: String) -> Header? {
+        Self.parseHeader(line, dateOrder: .init(order: settings.numericDateOrder, source: .settings))
+    }
+
+    private static func parseHeader(_ line: String, dateOrder: ChatNumericDateOrder) -> Header? {
         let cleaned = directionRegex.value.stringByReplacingMatches(
             in: line, range: NSRange(line.startIndex..., in: line), withTemplate: ""
         )
@@ -385,20 +432,32 @@ public struct WhatsAppImporter: Sendable {
                   let restRange = Range(match.range(at: 2), in: cleaned) else { return nil }
             dateText = String(cleaned[dateRange]); remainder = String(cleaned[restRange])
         }
-        guard let parsed = WhatsAppDateParser.parse(dateText, settings: settings) else { return nil }
+        guard let parsed = WhatsAppDateParser.parse(dateText, order: dateOrder) else { return nil }
         if let colon = remainder.firstIndex(of: ":") {
             let candidate = String(remainder[..<colon]).trimmingCharacters(in: .whitespacesAndNewlines)
-            if !candidate.isEmpty && candidate.count <= 200 {
+            if !candidate.isEmpty && candidate.count <= 200 && !WhatsAppSystemNotice.isNoticeInsteadOfAuthor(candidate) {
+                let text = String(remainder[remainder.index(after: colon)...]).trimmingCharacters(in: .whitespaces)
+                let isNotice = WhatsAppSystemNotice.isMarkedNotice(rawText: rawText(in: line), text: text)
                 return Header(
                     date: parsed.date,
                     dateText: dateText,
                     uncertainDate: parsed.uncertain,
-                    author: candidate,
-                    text: String(remainder[remainder.index(after: colon)...]).trimmingCharacters(in: .whitespaces)
+                    author: isNotice ? nil : candidate,
+                    text: text
                 )
             }
         }
         return Header(date: parsed.date, dateText: dateText, uncertainDate: parsed.uncertain, author: nil, text: remainder)
+    }
+
+    /// Texto tras «autor:» en la línea original, con las marcas invisibles que el resto del análisis retira.
+    private static func rawText(in line: String) -> String {
+        let rest: Substring
+        if let close = line.firstIndex(of: "]") { rest = line[line.index(after: close)...] }
+        else if let dash = line.range(of: " - ") { rest = line[dash.upperBound...] }
+        else { return "" }
+        guard let colon = rest.firstIndex(of: ":") else { return "" }
+        return String(rest[rest.index(after: colon)...])
     }
 
     private static func attachmentName(in text: String) -> String? {
@@ -490,7 +549,29 @@ private enum WhatsAppDateParser {
         return calendar
     }()
 
-    static func parse(_ raw: String, settings: ChatAnalyzerSettings) -> (date: Date, uncertain: Bool)? {
+    /// Lectura rápida del día al principio de una línea, sin expresiones regulares, para la pasada previa.
+    static func leadingNumericDate(_ line: String) -> (text: String, first: Int, second: Int, year: Int)? {
+        var text = ""
+        for scalar in line.unicodeScalars {
+            switch scalar {
+            case "0"..."9", ".", "/", "-": text.unicodeScalars.append(scalar)
+            case "[", " ", "\u{200E}", "\u{200F}", "\u{202A}"..."\u{202E}", "\u{2066}"..."\u{2069}", "\u{FEFF}":
+                if text.isEmpty { continue }
+                return components(text)
+            default: return components(text)
+            }
+            if text.utf8.count > 10 { return nil }
+        }
+        return nil
+    }
+
+    private static func components(_ text: String) -> (text: String, first: Int, second: Int, year: Int)? {
+        let parts = text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return (text, parts[0], parts[1], ChatNumericDate.fullYear(parts[2]))
+    }
+
+    static func parse(_ raw: String, order: ChatNumericDateOrder) -> (date: Date, uncertain: Bool)? {
         let spaced = raw.replacingOccurrences(of: "\u{00A0}", with: " ")
         let normalized = markerRegex.value.stringByReplacingMatches(
             in: spaced, range: NSRange(spaced.startIndex..., in: spaced), withTemplate: "$1m"
@@ -501,25 +582,25 @@ private enum WhatsAppDateParser {
         func number(_ index: Int) -> Int? {
             match.range(at: index).location == NSNotFound ? nil : Int(ns.substring(with: match.range(at: index)))
         }
-        guard var first = number(1), var second = number(2), var year = number(3), var hour = number(4), let minute = number(5) else { return nil }
+        guard let first = number(1), let second = number(2), let shortYear = number(3), var hour = number(4), let minute = number(5) else { return nil }
         let secondValue = number(6) ?? 0
         let marker = match.range(at: 7).location == NSNotFound ? nil : ns.substring(with: match.range(at: 7)).lowercased()
-        let uncertain = first <= 12 && second <= 12 && first != second
-        if settings.numericDateOrder == .monthDayYear { swap(&first, &second) }
-        if year < 100 { year += year >= 70 ? 1900 : 2000 }
+        let year = ChatNumericDate.fullYear(shortYear)
+        guard let resolved = ChatNumericDate.resolve(first: first, second: second, year: year, using: order) else { return nil }
         if marker == "pm" && hour < 12 { hour += 12 }
         if marker == "am" && hour == 12 { hour = 0 }
+        guard hour < 24, minute < 60, secondValue < 60 else { return nil }
         let components = DateComponents(
             calendar: calendar,
             timeZone: calendar.timeZone,
             year: year,
-            month: second,
-            day: first,
+            month: resolved.month,
+            day: resolved.day,
             hour: hour,
             minute: minute,
             second: secondValue
         )
         guard let date = calendar.date(from: components) else { return nil }
-        return (date, uncertain)
+        return (date, resolved.uncertain)
     }
 }

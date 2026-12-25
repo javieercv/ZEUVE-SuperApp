@@ -1,8 +1,20 @@
 # Decisiones aprobadas de ZEUVE
 
-Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.6.0 el 25 de diciembre de 2026.
+Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.22.7.0 el 25 de diciembre de 2026.
 
 > **Cómo leer este documento:** las secciones con número de versión conservan la decisión aprobada en el momento en que se tomó. Cuando una decisión histórica fue sustituida, manda la decisión posterior y la documentación viva de `Docs/Fundamentos/`, `Docs/Modulos/` o `Docs/Motores/`. Este archivo no debe usarse como descripción cronológica del estado actual sin contrastar esas fuentes.
+
+## Chats y análisis — 25/12/2026 — ZEUVE 0.22.7.0
+
+Fase autorizada dentro del plan completo, con los criterios ya aprobados:
+
+- **Fechas de los chats:** manda el archivo; si no permite saber el orden, el ajuste, con aviso.
+- **Chat repetido:** solo se descarta si el contenido es idéntico.
+- **Avisos de WhatsApp:** no son participantes. En caso de duda se conserva el autor.
+- **Conversor:** se admite una carpeta de salida enlazada, pero ningún enlace interior puede sacar resultados de ella.
+- **Organizador:** una subcarpeta ilegible se omite y se avisa; la carpeta elegida debe poder leerse.
+
+Metadata Apple 0.22.7, revisión 0/build 87; Organizador 0.1.10, Analizador 0.1.10 y Conversor 0.3.6. Sin dependencias, motores, permisos ni servicios nuevos.
 
 ## Resultados veraces — 25/12/2026 — ZEUVE 0.22.6.0
 

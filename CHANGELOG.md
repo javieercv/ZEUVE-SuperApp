@@ -1,5 +1,13 @@
 # Historial de cambios de ZEUVE
 
+## 0.22.7.0 — 2026-12-25
+
+- Analizador de chats 0.1.10: el orden día/mes de las fechas se deduce del propio archivo; el ajuste solo decide si no hay ninguna fecha clara, y se avisa. Una fecha imposible ya no salta a otro mes.
+- Analizador de chats 0.1.10: el mismo chat añadido dos veces con distinto nombre se cuenta una sola vez; los avisos de WhatsApp no aparecen como participantes, y mientras calcula muestra «Calculando…» en lugar de «Sin datos».
+- Conversor 0.3.6: la carpeta de salida puede pasar por un enlace simbólico, y un enlace interior no puede sacar archivos de ella. Al mezclar archivos incompatibles se explica el motivo en lugar de esperar sin fin.
+- Organizador 0.1.10: una subcarpeta sin permiso se omite con un aviso y el resto se organiza.
+- Metadata Apple 0.22.7, revisión 0/build 87. Sin dependencias, motores ni permisos nuevos. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.22.7.0.md).
+
 ## 0.22.6.0 — 2026-12-25
 
 - Resultados: todos los módulos y el Historial usan la misma regla. Una operación con fallos dice cuántos hubo, y una cancelada, cuánto quedó sin procesar.

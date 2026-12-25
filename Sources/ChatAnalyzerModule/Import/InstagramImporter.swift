@@ -473,9 +473,17 @@ public struct InstagramImporter: Sendable {
     private func parseMessages(html: String, pagePath: String, pageNumber: Int, conversation: InstagramConversationDescriptor, archivePaths: Set<String>) -> (messages: [NormalizedMessage], warnings: [ChatImportWarning], discarded: Int, attachments: Int, missingAttachments: Int) {
         let document = ChatHTMLDocument.parse(html)
         let nodes = [document.root] + document.root.descendants(where: { _ in true })
-        let dateNodes = nodes.compactMap { node -> (ChatHTMLNode, Date, Bool)? in
-            guard node.children.isEmpty || node.classNames.contains("_a6-o") || node.classNames.contains("timestamp") || node.classNames.contains("date") else { return nil }
-            return InstagramDateParser.parse(node.textContent, strategy: settings.instagramTimeZone, numericOrder: settings.numericDateOrder).map { (node, $0.date, $0.uncertain) }
+        let dateCandidates = nodes.filter { node in
+            node.children.isEmpty || node.classNames.contains("_a6-o") || node.classNames.contains("timestamp") || node.classNames.contains("date")
+        }
+        var evidence = ChatNumericDateEvidence()
+        for node in dateCandidates {
+            guard let date = InstagramDateParser.numericDate(node.textContent) else { continue }
+            evidence.add(first: date.first, second: date.second, year: date.year)
+        }
+        let dateOrder = evidence.resolved(fallback: settings.numericDateOrder)
+        let dateNodes = dateCandidates.compactMap { node -> (ChatHTMLNode, Date, Bool)? in
+            InstagramDateParser.parse(node.textContent, strategy: settings.instagramTimeZone, order: dateOrder).map { (node, $0.date, $0.uncertain) }
         }
         var seenContainers = Set<ObjectIdentifier>()
         var result: [NormalizedMessage] = []
@@ -524,9 +532,11 @@ public struct InstagramImporter: Sendable {
         if dateNodes.isEmpty && !html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             warnings.append(.init(code: "instagram-structure", message: "No se reconoció la estructura de \(URL(fileURLWithPath: pagePath).lastPathComponent)."))
         }
-        if result.contains(where: \.hasUncertainDate) {
-            warnings.append(.init(code: "ambiguous-dates", message: "Algunas fechas numéricas eran ambiguas y se interpretaron según el orden configurado."))
-        }
+        if let warning = dateOrder.warning(
+            name: URL(fileURLWithPath: pagePath).lastPathComponent,
+            settings: settings.numericDateOrder,
+            hasUncertainDates: result.contains(where: \.hasUncertainDate)
+        ) { warnings.append(warning) }
         return (result, warnings, max(0, dateNodes.count - result.count), attachmentCount, missingCount)
     }
 
@@ -657,9 +667,17 @@ private enum InstagramDateParser {
         "dic": 12, "diciembre": 12, "dec": 12, "december": 12
     ]
 
-    static func looksLikeDate(_ text: String) -> Bool { parse(text, strategy: .noConversion, numericOrder: .dayMonthYear) != nil }
+    static func looksLikeDate(_ text: String) -> Bool { parse(text, strategy: .noConversion, order: .init(order: .dayMonthYear, source: .settings)) != nil }
 
-    static func parse(_ raw: String, strategy: InstagramTimeZoneStrategy, numericOrder: AmbiguousNumericDateOrder) -> (date: Date, uncertain: Bool)? {
+    static func numericDate(_ text: String) -> (first: Int, second: Int, year: Int)? {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard value.first?.isNumber == true, value.count <= 40, looksLikeDate(value) else { return nil }
+        let parts = value.split(maxSplits: 3, whereSeparator: { !$0.isNumber }).prefix(3).compactMap { Int($0) }
+        guard parts.count == 3, parts[2] >= 1_000 else { return nil }
+        return (parts[0], parts[1], parts[2])
+    }
+
+    static func parse(_ raw: String, strategy: InstagramTimeZoneStrategy, order: ChatNumericDateOrder) -> (date: Date, uncertain: Bool)? {
         let value = raw.replacingOccurrences(of: "\u{00A0}", with: " ")
             .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_ES"))
             .replacingOccurrences(of: ".", with: "")
@@ -675,11 +693,11 @@ private enum InstagramDateParser {
         } else if let values = captures(dayFirst, value), let month = months[values[1]] {
             components = (Int(values[0])!, month, Int(values[2])!, Int(values[3])!, Int(values[4])!, Int(values[5]) ?? 0, values[6].isEmpty ? nil : values[6])
         } else if let values = captures(numeric, value) {
-            var first = Int(values[0])!
-            var second = Int(values[1])!
-            uncertain = first <= 12 && second <= 12 && first != second
-            if numericOrder == .monthDayYear { swap(&first, &second) }
-            components = (first, second, Int(values[2])!, Int(values[3])!, Int(values[4])!, Int(values[5]) ?? 0, values[6].isEmpty ? nil : values[6])
+            guard let resolved = ChatNumericDate.resolve(
+                first: Int(values[0])!, second: Int(values[1])!, year: Int(values[2])!, using: order
+            ) else { return nil }
+            uncertain = resolved.uncertain
+            components = (resolved.day, resolved.month, Int(values[2])!, Int(values[3])!, Int(values[4])!, Int(values[5]) ?? 0, values[6].isEmpty ? nil : values[6])
         }
         guard var c = components else { return nil }
         if c.6 == "pm" && c.3 < 12 { c.3 += 12 }
