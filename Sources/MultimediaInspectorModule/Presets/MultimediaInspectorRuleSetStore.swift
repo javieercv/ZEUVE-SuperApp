@@ -1,7 +1,7 @@
 import Foundation
 import ZEUVEStorage
 
-public final class MultimediaInspectorRuleSetStore: @unchecked Sendable {
+public final class MultimediaInspectorRuleSetStore: Sendable {
     public static let currentSchemaVersion = 1
     private let repository: SettingsRepository?
     public init(repository: SettingsRepository?) { self.repository = repository }

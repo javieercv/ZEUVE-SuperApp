@@ -78,6 +78,9 @@ final class UniversalDownloaderViewModel: ObservableObject {
     private let analysisService: UniversalDownloadAnalysisService?
     private let downloadService: UniversalDownloadService?
     private let bookmarkStore: DownloadOutputFolderBookmarkStore?
+    /// Aviso de la carga inicial; lo muestra la app al abrir, cuando esta pantalla aún no existe.
+    private(set) var startupNotice: String?
+    private var presetsReadFailed = false
     private let presetService: UniversalDownloadPresetService?
     private let historyService: UniversalDownloadHistoryService?
     private var currentOperationID: UUID?
@@ -171,7 +174,16 @@ final class UniversalDownloaderViewModel: ObservableObject {
         if let bookmarkStore, let restored = try? bookmarkStore.resolve() {
             setOutputFolder(restored, persist: false)
         }
-        presets = (try? presetService?.load()) ?? UniversalDownloadPresetService.defaultPresets()
+        do {
+            let loaded = try presetService?.loadWithWarning()
+            presets = loaded?.presets ?? UniversalDownloadPresetService.defaultPresets()
+            presetsReadFailed = false
+            startupNotice = loaded?.warning
+        } catch {
+            presets = UniversalDownloadPresetService.defaultPresets()
+            presetsReadFailed = true
+            startupNotice = "No se han podido leer los presets guardados. Se muestran los de fábrica, pero no se guardarán cambios hasta que una lectura funcione o restaures los presets de fábrica."
+        }
         selectedPresetID = nil
         downloadedCanonicalIDs = (try? historyService?.downloadedCanonicalIDs()) ?? []
         if rememberInstagramSession, let stored = instagramKeychain.load() { instagramSessionText = stored }
@@ -412,14 +424,15 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     func toggleFavorite(_ preset: UniversalDownloadPreset) {
+        guard canEditPresets() else { return }
         guard let index = presets.firstIndex(where: { $0.id == preset.id }) else { return }
         presets[index].isFavorite.toggle()
         presets[index].modifiedAt = Date()
-        do { try presetService?.save(presets) }
-        catch { errorMessage = error.localizedDescription }
+        persistPresets()
     }
 
     func saveDefaultSettingsAsPreset(named rawName: String) {
+        guard canEditPresets() else { return }
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {
             errorMessage = "Escribe un nombre para el preset."
@@ -435,6 +448,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     func updatePresetFromDefaultSettings(_ preset: UniversalDownloadPreset) {
+        guard canEditPresets() else { return }
         guard let index = presets.firstIndex(where: { $0.id == preset.id }) else { return }
         presets[index].settings = UniversalDownloaderSettingsStore.normalizedDefaults(defaultSettings)
         presets[index].modifiedAt = Date()
@@ -447,6 +461,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     func saveCurrentSettingsAsPreset(named rawName: String) {
+        guard canEditPresets() else { return }
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else {
             errorMessage = "Escribe un nombre para el preset."
@@ -463,6 +478,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     func renamePreset(_ preset: UniversalDownloadPreset, to rawName: String) {
+        guard canEditPresets() else { return }
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, let index = presets.firstIndex(where: { $0.id == preset.id }) else { return }
         presets[index].name = name
@@ -471,6 +487,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     func updatePresetFromCurrentSettings(_ preset: UniversalDownloadPreset) {
+        guard canEditPresets() else { return }
         guard let index = presets.firstIndex(where: { $0.id == preset.id }) else { return }
         presets[index].settings = settings
         presets[index].modifiedAt = Date()
@@ -478,6 +495,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     func duplicatePreset(_ preset: UniversalDownloadPreset) {
+        guard canEditPresets() else { return }
         let copy = UniversalDownloadPreset(
             schemaVersion: UniversalDownloadPresetService.currentSchemaVersion,
             name: preset.name + " (copia)",
@@ -489,6 +507,7 @@ final class UniversalDownloaderViewModel: ObservableObject {
     }
 
     func deletePreset(_ preset: UniversalDownloadPreset) {
+        guard canEditPresets() else { return }
         presets.removeAll { $0.id == preset.id }
         if selectedPresetID == preset.id { selectedPresetID = nil }
         persistPresets()
@@ -497,13 +516,24 @@ final class UniversalDownloaderViewModel: ObservableObject {
     func restoreDefaultPresets() {
         do {
             presets = try presetService?.restoreDefaults() ?? UniversalDownloadPresetService.defaultPresets()
+            presetsReadFailed = false
+            errorMessage = nil
             selectedPresetID = nil
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
+    private func canEditPresets() -> Bool {
+        guard !presetsReadFailed else {
+            errorMessage = "No se pueden guardar los presets porque falló su lectura. Vuelve a cargar los ajustes o restaura los presets de fábrica."
+            return false
+        }
+        return true
+    }
+
     private func persistPresets() {
+        guard canEditPresets() else { return }
         do { try presetService?.save(presets) }
         catch { errorMessage = error.localizedDescription }
     }

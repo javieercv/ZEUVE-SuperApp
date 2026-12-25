@@ -54,3 +54,28 @@ int main(int argc, char **argv) {
     await service.stop()
     #expect(await service.snapshot(position: 0).state == .idle)
 }
+
+/// El decodificador entrega los fotogramas de golpe: en pausa debe quedar siempre el pedido.
+@Test func pausedSeekKeepsTheRequestedFrameWhenManyArriveTogether() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("zeuve-video-burst-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let executable = root.appendingPathComponent("decoder.sh")
+    // 40 fotogramas de 2 × 2 en una sola escritura.
+    try "#!/bin/sh\nhead -c 640 /dev/zero\nsleep 5\n".write(to: executable, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: executable.path)
+    let file = root.appendingPathComponent("synthetic.mkv"); try Data([1, 2, 3]).write(to: file)
+    let source = MultimediaVideoPreviewSource(url: file, fingerprint: try .read(from: file), streamIndex: 0, codec: "h264", width: 2, height: 2, frameRate: 30, duration: 100, title: "Synthetic")
+    let service = MultimediaVideoPreviewService()
+    for position in stride(from: 1.0, through: 10, by: 1) {
+        try await service.start(ffmpeg: executable, source: source, from: position, limits: .init(), decoder: .software, shouldPlay: false)
+        var frame: MultimediaVideoPreviewFrame?
+        for _ in 0..<300 {
+            let snapshot = await service.snapshot(position: position)
+            if snapshot.state == .paused, let current = snapshot.frame { frame = current; break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(frame?.timestamp == position)
+    }
+    await service.stop()
+}

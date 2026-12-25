@@ -2,7 +2,7 @@ import Foundation
 import ZEUVEStorage
 import ZEUVECore
 
-public final class DownloadOutputFolderBookmarkStore: @unchecked Sendable {
+public final class DownloadOutputFolderBookmarkStore: Sendable {
     private let settings: SettingsRepository
     private let codec: any FolderBookmarkCodec
 

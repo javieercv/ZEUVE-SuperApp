@@ -1,4 +1,8 @@
-# Pruebas y validación — ZEUVE 0.23.0.0
+# Pruebas y validación — ZEUVE 0.24.0.0
+
+## Mantenimiento 0.24.0.0
+
+`DownloaderMaintenanceRegressionTests` cubre presets ilegibles, de esquema futuro y con la base de datos sin lectura; nueve fallos simulados al incrustar la procedencia, con un único resultado por vídeo; y la limpieza de temporales antiguos propios. `pausedSeekKeepsTheRequestedFrameWhenManyArriveTogether` exige el fotograma pedido aunque lleguen muchos juntos. `ExternalProcessConcurrencyTests` comprueba que muchos procesos externos no paran el resto del trabajo.
 
 ## Accesibilidad y diseño 0.23.0.0
 

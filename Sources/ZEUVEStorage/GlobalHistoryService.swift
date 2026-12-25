@@ -9,7 +9,7 @@ public struct GlobalHistoryEntry: Sendable, Equatable, Identifiable {
     public var id: UUID { record.id }
 }
 
-public final class GlobalHistoryService: @unchecked Sendable {
+public final class GlobalHistoryService: Sendable {
     private let repository: HistoryRepository
     public init(repository: HistoryRepository) { self.repository = repository }
 

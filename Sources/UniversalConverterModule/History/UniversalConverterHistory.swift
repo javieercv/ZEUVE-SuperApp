@@ -57,7 +57,7 @@ public struct UniversalConverterHistoryPayload: Codable, Sendable, Equatable {
     }
 }
 
-public final class UniversalConverterHistoryService: @unchecked Sendable {
+public final class UniversalConverterHistoryService: Sendable {
     private let repository: HistoryRepository
     public init(repository: HistoryRepository) { self.repository = repository }
 

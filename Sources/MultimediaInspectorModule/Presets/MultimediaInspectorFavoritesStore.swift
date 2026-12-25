@@ -17,7 +17,7 @@ public struct MultimediaInspectorFavorite: Codable, Sendable, Equatable, Identif
     }
 }
 
-public final class MultimediaInspectorFavoritesStore: @unchecked Sendable {
+public final class MultimediaInspectorFavoritesStore: Sendable {
     public static let currentSchemaVersion = 1
     private struct Payload: Codable { var schemaVersion: Int; var items: [MultimediaInspectorFavorite] }
     private let repository: SettingsRepository?

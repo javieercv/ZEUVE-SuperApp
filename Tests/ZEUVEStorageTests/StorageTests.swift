@@ -28,6 +28,25 @@ final class StorageTests: XCTestCase {
         )
     }
 
+    func testRawSettingsCopyPreservesInvalidStorageAndExistingBackup() throws {
+        let database = try SQLiteDatabase(url: directory.appendingPathComponent("respaldo.sqlite"))
+        let settings = try SettingsRepository(database: database)
+        for value: SQLiteValue in [.blob(Data("ilegible".utf8)), .text("texto ficticio"), .integer(42)] {
+            try database.execute("INSERT OR REPLACE INTO settings(key, value, updated_at) VALUES(?, ?, ?)",
+                                 bindings: [.text("origen"), value, .text("fecha ficticia")])
+            try settings.copyRawValueIfAbsent(fromKey: "origen", toKey: "respaldo")
+            let copied = try database.query("SELECT value, updated_at FROM settings WHERE key = 'respaldo'")
+            XCTAssertEqual(copied.first?["value"], value)
+            XCTAssertEqual(copied.first?["updated_at"], .text("fecha ficticia"))
+            try settings.set("nuevo", forKey: "origen")
+            try settings.copyRawValueIfAbsent(fromKey: "origen", toKey: "respaldo")
+            XCTAssertEqual(try database.query("SELECT value FROM settings WHERE key = 'respaldo'").first?["value"], value)
+            try settings.removeValue(forKey: "respaldo")
+        }
+        try settings.copyRawValueIfAbsent(fromKey: "ausente", toKey: "respaldo")
+        XCTAssertFalse(try settings.containsValue(forKey: "respaldo"))
+    }
+
     func testRecoverableSettingsPreserveUnreadableValuesAndOtherKeys() throws {
         let database = try SQLiteDatabase(url: directory.appendingPathComponent("recoverable.sqlite"))
         let settings = try SettingsRepository(database: database)

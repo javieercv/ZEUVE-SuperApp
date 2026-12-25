@@ -1,16 +1,16 @@
-# Compilación y entrega — ZEUVE 0.23.0.0
+# Compilación y entrega — ZEUVE 0.24.0.0
 
 ## Estado de versión
 
-- ZEUVE: `0.23.0.0` (`VERSION`).
-- Versión visible de desarrollo y marketing: `0.23.0.0`.
-- `MARKETING_VERSION`/`CFBundleShortVersionString` internos Apple: `0.23.0`.
+- ZEUVE: `0.24.0.0` (`VERSION`).
+- Versión visible de desarrollo y marketing: `0.24.0.0`.
+- `MARKETING_VERSION`/`CFBundleShortVersionString` internos Apple: `0.24.0`.
 - Revisión bundle: `0`.
-- Build: `88`.
+- Build: `89`.
 - Plataforma objetivo: macOS 14+ Apple Silicon.
 - Swift 6, SwiftUI/AppKit, Hardened Runtime, sin App Sandbox en esta fase.
 
-Versiones de módulos: Organizador 0.1.11, Descargador 0.7.12, Analizador de chats 0.1.11, Conversor 0.3.7, Comparador 0.1.0, Inspector 0.7.8 y Limpiador 0.1.8.
+Versiones de módulos: Organizador 0.1.11, Descargador 0.7.13, Analizador de chats 0.1.11, Conversor 0.3.7, Comparador 0.1.0, Inspector 0.7.9 y Limpiador 0.1.8.
 
 ## Requisitos
 
@@ -93,4 +93,4 @@ SwiftPM y el proyecto Xcode generado enlazan once bibliotecas: cuatro capas comp
 
 `Resources/ZEUVE-Info.plist` conserva la revisión expandida y declara la explicación de captura de audio y los Servicios de creación/texto. La firma efectiva debe incluir Hardened Runtime y `com.apple.security.device.audio-input`, sin App Sandbox. `build_macos.sh` comprueba estos valores extraídos de la firma final; no habilitan TCC por sí solos. El generador conserva `--options runtime` también con firma ad hoc, que no sustituye una identidad Developer ID ni notarización. La verificación nativa usa `build/VerificationDerivedData` para preservar compilaciones abiertas desde DerivedData del usuario. Los Servicios deben registrarse y verificarse en aplicaciones host reales después de instalar/abrir la app. El inicio de sesión necesita comprobar el estado efectivo de `SMAppService`, nunca basta guardar una preferencia.
 
-La versión de desarrollo y marketing que se muestra al usuario es siempre `0.21.0.0`; el triple interno Apple no representa otra entrega. Las validaciones y limitaciones se registran en [TEST_RESULTS_0.21.0.0](../Historico/Pruebas/TEST_RESULTS_0.21.0.0.md).
+La versión de desarrollo y marketing que se muestra al usuario es la de la entrega en curso; el triple interno Apple no representa otra entrega. Las validaciones y limitaciones se registran en [TEST_RESULTS_0.21.0.0](../Historico/Pruebas/TEST_RESULTS_0.21.0.0.md).

@@ -54,7 +54,7 @@ public struct InstagramFollowersHistoryPayload: Codable, Sendable, Equatable {
     }
 }
 
-public final class InstagramFollowersHistoryService: @unchecked Sendable {
+public final class InstagramFollowersHistoryService: Sendable {
     private let repository: HistoryRepository?
 
     public init(repository: HistoryRepository?) {

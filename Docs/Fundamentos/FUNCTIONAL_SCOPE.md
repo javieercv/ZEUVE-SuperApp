@@ -1,4 +1,4 @@
-# Alcance funcional vigente — ZEUVE 0.23.0.0
+# Alcance funcional vigente — ZEUVE 0.24.0.0
 
 Este documento resume qué ofrece hoy la aplicación. Los detalles y límites de cada módulo viven en `Docs/Modulos/Funcionales/`.
 
@@ -39,7 +39,7 @@ ZEUVE conserva los siete módulos, Inicio, Historial y Ajustes. Las microutilida
 
 No modifica rutas críticas del sistema, no sigue symlinks como archivos ordinarios y no usa red.
 
-## Descargador universal 0.7.12
+## Descargador universal 0.7.13
 
 - Análisis y descarga desde URLs compatibles mediante rutas públicas y motores aprobados.
 - YouTube, Instagram/social y descubrimiento web según las capacidades documentadas.
@@ -72,7 +72,7 @@ Calibre, Ghostscript y LibreOffice no forman parte del producto actual. Ebook/EP
 - Compara seguidores y seguidos localmente, tolera variantes previstas del formato y permite exportar resultados.
 - Sin red, sesión de Instagram ni scraping.
 
-## Inspector multimedia 0.7.8
+## Inspector multimedia 0.7.9
 
 - Inspección FFprobe de contenedores/streams, vídeo, audio, subtítulos, capítulos, metadata, attachments y carátulas.
 - Preview local de audio y vídeo con transporte compartido, waveform, espectrograma y subtítulos cuando son viables.

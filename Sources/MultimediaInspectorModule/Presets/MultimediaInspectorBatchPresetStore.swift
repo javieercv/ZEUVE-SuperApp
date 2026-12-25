@@ -1,7 +1,7 @@
 import Foundation
 import ZEUVEStorage
 
-public final class MultimediaInspectorBatchPresetStore: @unchecked Sendable {
+public final class MultimediaInspectorBatchPresetStore: Sendable {
     public static let currentSchemaVersion = 1
     private let repository: SettingsRepository?
 

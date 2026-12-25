@@ -3,7 +3,7 @@ import Foundation
 import ZEUVECore
 #endif
 
-public final class SettingsRepository: @unchecked Sendable {
+public final class SettingsRepository: Sendable {
     private let database: SQLiteDatabase
 
     public init(database: SQLiteDatabase) throws {
@@ -35,6 +35,18 @@ public final class SettingsRepository: @unchecked Sendable {
 
     public func containsValue(forKey key: String) throws -> Bool {
         !((try database.query("SELECT key FROM settings WHERE key = ?", bindings: [.text(key)])).isEmpty)
+    }
+
+    /// Copia el valor sin decodificarlo y sin sustituir un respaldo ya existente.
+    public func copyRawValueIfAbsent(fromKey source: String, toKey destination: String) throws {
+        try database.execute(
+            """
+            INSERT INTO settings(key, value, updated_at)
+            SELECT ?, value, updated_at FROM settings WHERE key = ?
+            ON CONFLICT(key) DO NOTHING
+            """,
+            bindings: [.text(destination), .text(source)]
+        )
     }
 
     public func recoverableValue<T: Decodable & Sendable>(forKey key: String, as type: T.Type) throws -> T? {

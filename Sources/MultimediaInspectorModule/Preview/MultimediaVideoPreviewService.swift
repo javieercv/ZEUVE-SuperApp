@@ -12,9 +12,11 @@ private final class VideoFrameAssembler: @unchecked Sendable {
     private var frameIndex: Int64 = 0
     private let maximumResidualBytes: Int
     private let maximumBufferedFrames: Int
+    private let firstFrameOnly: Bool
+    private var delivered = false
     private let onFrame: @Sendable (MultimediaVideoPreviewFrame) -> Void
 
-    init(width: Int, height: Int, fps: Double, start: TimeInterval, maximumBufferedFrames: Int, onFrame: @escaping @Sendable (MultimediaVideoPreviewFrame) -> Void) {
+    init(width: Int, height: Int, fps: Double, start: TimeInterval, maximumBufferedFrames: Int, firstFrameOnly: Bool, onFrame: @escaping @Sendable (MultimediaVideoPreviewFrame) -> Void) {
         self.width = width
         self.height = height
         self.fps = max(1, fps)
@@ -22,11 +24,17 @@ private final class VideoFrameAssembler: @unchecked Sendable {
         self.frameSize = width * height * 4
         self.maximumBufferedFrames = min(max(maximumBufferedFrames, 1), 8)
         self.maximumResidualBytes = max(self.frameSize * (self.maximumBufferedFrames + 1), 1_048_576)
+        self.firstFrameOnly = firstFrameOnly
         self.onFrame = onFrame
     }
 
     func append(_ data: Data) {
         lock.lock()
+        // En pausa solo interesa el fotograma pedido; el resto se descarta.
+        if firstFrameOnly, delivered {
+            lock.unlock()
+            return
+        }
         residual.append(data)
         if residual.count > maximumResidualBytes + frameSize {
             residual.removeAll(keepingCapacity: true)
@@ -40,6 +48,11 @@ private final class VideoFrameAssembler: @unchecked Sendable {
             let timestamp = start + Double(frameIndex) / fps
             frameIndex += 1
             frames.append(.init(pixelsBGRA: Data(pixels), width: width, height: height, timestamp: timestamp))
+            if firstFrameOnly {
+                delivered = true
+                residual.removeAll()
+                break
+            }
             if frames.count > maximumBufferedFrames { frames.removeFirst(frames.count - maximumBufferedFrames) }
         }
         lock.unlock()
@@ -59,6 +72,7 @@ public actor MultimediaVideoPreviewService {
     private var state: MultimediaPreviewPlaybackState = .idle
     private var terminalError: String?
     private var pauseAfterFirstFrame = false
+    private var latestTimestamp: TimeInterval?
 
     public init(runner: ExternalProcessRunner = ExternalProcessRunner(), builder: FFmpegVideoPreviewCommandBuilder = .init()) {
         self.runner = runner
@@ -90,13 +104,14 @@ public actor MultimediaVideoPreviewService {
         guard ticket == generation, await replacementGate.isCurrent(replacement) else { throw CancellationError() }
         currentSource = source
         currentFrame = nil
+        latestTimestamp = nil
         terminalError = nil
         pauseAfterFirstFrame = !shouldPlay
         state = .loading
         let prepared = try builder.prepare(source: source, from: position, limits: limits, decoder: decoder, playbackRate: playbackRate)
         var normalizedLimits = limits
         normalizedLimits.normalize()
-        let assembler = VideoFrameAssembler(width: prepared.outputWidth, height: prepared.outputHeight, fps: prepared.outputFPS, start: prepared.startPosition, maximumBufferedFrames: normalizedLimits.maximumBufferedFrames) { [weak self] frame in
+        let assembler = VideoFrameAssembler(width: prepared.outputWidth, height: prepared.outputHeight, fps: prepared.outputFPS, start: prepared.startPosition, maximumBufferedFrames: normalizedLimits.maximumBufferedFrames, firstFrameOnly: !shouldPlay) { [weak self] frame in
             Task { await self?.accept(frame: frame, generation: ticket) }
         }
         decodeTask = Task { [weak self] in
@@ -109,8 +124,9 @@ public actor MultimediaVideoPreviewService {
                     cancellationGracePeriod: Self.cancellationGracePeriod
                 )
                 if !result.succeeded, decoder != .software, !Task.isCancelled {
+                    await self.restartFrameOrder(generation: ticket)
                     let fallback = try builder.prepare(source: source, from: position, limits: limits, decoder: .software, playbackRate: playbackRate)
-                    let fallbackAssembler = VideoFrameAssembler(width: fallback.outputWidth, height: fallback.outputHeight, fps: fallback.outputFPS, start: fallback.startPosition, maximumBufferedFrames: normalizedLimits.maximumBufferedFrames) { [weak self] frame in
+                    let fallbackAssembler = VideoFrameAssembler(width: fallback.outputWidth, height: fallback.outputHeight, fps: fallback.outputFPS, start: fallback.startPosition, maximumBufferedFrames: normalizedLimits.maximumBufferedFrames, firstFrameOnly: !shouldPlay) { [weak self] frame in
                         Task { await self?.accept(frame: frame, generation: ticket) }
                     }
                     let fallbackResult = try await runner.run(
@@ -176,6 +192,9 @@ public actor MultimediaVideoPreviewService {
 
     private func accept(frame: MultimediaVideoPreviewFrame, generation ticket: UInt64) async {
         guard ticket == generation else { return }
+        // Cada frame llega en su propia tarea, sin orden garantizado: uno anterior no sustituye a otro posterior.
+        if let latestTimestamp, frame.timestamp < latestTimestamp { return }
+        latestTimestamp = frame.timestamp
         // Mantener solo el frame más reciente acota la memoria y aplica backpressure por descarte.
         currentFrame = frame
         if pauseAfterFirstFrame {
@@ -184,6 +203,12 @@ public actor MultimediaVideoPreviewService {
         } else {
             state = .playing
         }
+    }
+
+    /// El segundo intento vuelve a empezar desde la posición pedida.
+    private func restartFrameOrder(generation ticket: UInt64) {
+        guard ticket == generation else { return }
+        latestTimestamp = nil
     }
 
     private func finish(generation ticket: UInt64, succeeded: Bool, message: String?) {

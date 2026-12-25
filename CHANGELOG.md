@@ -1,5 +1,15 @@
 # Historial de cambios de ZEUVE
 
+## 0.24.0.0 — 2026-12-25
+
+- Descargador 0.7.13: si los presets guardados están dañados, son de una versión más nueva o no se pueden leer, ZEUVE avisa, conserva una copia y no los sustituye por los de fábrica sin que lo pidas.
+- Descargador 0.7.13: un vídeo ya guardado no figura además como fallido si después no se pueden borrar los temporales. Si falla la incrustación de la procedencia, el resultado dice la verdad sobre el vídeo.
+- Descargador 0.7.13: las descargas temporales que deja un cierre inesperado se borran al abrir, pasadas 24 horas.
+- Inspector 0.7.9: al saltar a otro punto con el vídeo en pausa se muestra siempre el fotograma pedido; antes podía quedar uno posterior.
+- Motores: esperar a los programas externos y leer su salida ya no ocupa los hilos compartidos de la app. Con muchos procesos a la vez, otras tareas quedaban paradas hasta que terminaban.
+- Mantenimiento interno: 22 clases dejan de eludir la comprobación de concurrencia del compilador.
+- README reducido a lo vigente. Metadata Apple 0.24.0, revisión 0/build 89. Sin dependencias, motores ni permisos nuevos. [Pruebas y límites](Docs/Historico/Pruebas/TEST_RESULTS_0.24.0.0.md).
+
 ## 0.23.0.0 — 2026-12-25
 
 - Accesibilidad: casillas, selectores y botones de solo icono tienen nombre para VoiceOver, con el archivo o elemento al que afectan. Los textos pequeños grises, verdes, naranjas, rojos y azules superan 4,5:1 en tema claro y oscuro. Los módulos se pueden reordenar con botones, además de arrastrando.

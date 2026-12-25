@@ -3,7 +3,7 @@ import Foundation
 import ZEUVECore
 #endif
 
-public final class HistoryRepository: @unchecked Sendable {
+public final class HistoryRepository: Sendable {
     private let database: SQLiteDatabase
 
     public convenience init(database: SQLiteDatabase) throws {

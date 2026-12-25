@@ -1,4 +1,4 @@
-# Analizador de chats 0.1.11 — ZEUVE 0.23.0.0
+# Analizador de chats 0.1.11 — ZEUVE 0.24.0.0
 
 ## Identidad
 
@@ -251,7 +251,7 @@ Los valores se copian a una operación nueva. Cambiar los predeterminados no mod
 - La interfaz macOS, VoiceOver y el objetivo Xcode deben comprobarse en un Mac Apple Silicon.
 - La arquitectura evita conservar de forma obligatoria una segunda colección completa de mensajes en memoria, pero la interfaz real con cientos de miles o millones de mensajes todavía debe medirse en un Mac Apple Silicon para cuantificar memoria, latencia, I/O y experiencia visual bajo carga extrema.
 
-## Búsqueda paginada respaldada por SQLite — 0.12.4
+## Búsqueda paginada respaldada por SQLite
 
 La búsqueda conserva las opciones aprobadas de frase, palabras, mayúsculas, diacríticos, palabra completa, contexto y tamaño de página, pero ya no necesita una representación textual global de toda la sesión. Recorre `TemporaryChatStore` por lotes, conserva únicamente las coincidencias de la página solicitada y obtiene el contexto desde la cronología paginada. Las consultas y extractos siguen excluidos de historial y registros.
 

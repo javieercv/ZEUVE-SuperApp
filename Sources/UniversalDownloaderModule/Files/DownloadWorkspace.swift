@@ -90,5 +90,21 @@ public struct DownloadWorkspace: Sendable, Equatable {
         }
     }
 
+    /// Borra las descargas temporales que dejó un cierre inesperado hace más de un día.
+    public static func cleanAbandoned(baseDirectory: URL? = nil, now: Date = Date(), fileManager: FileManager = .default) {
+        guard let base = baseDirectory ?? (try? AppPaths.applicationSupport(fileManager: fileManager)
+            .appendingPathComponent("Temporary/YouTube", isDirectory: true)) else { return }
+        for root in abandoned(baseDirectory: base, olderThan: now.addingTimeInterval(-86_400), fileManager: fileManager) {
+            // Solo carpetas propias: el marcador debe coincidir con el nombre y no puede ser un enlace.
+            guard let id = UUID(uuidString: root.lastPathComponent),
+                  let values = try? root.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+                  values.isDirectory == true, values.isSymbolicLink != true,
+                  let data = try? Data(contentsOf: root.appendingPathComponent("operation.json")),
+                  let marker = try? JSONDecoder().decode(Marker.self, from: data),
+                  marker.operationID == id else { continue }
+            try? fileManager.removeItem(at: root)
+        }
+    }
+
     private struct Marker: Codable { let operationID: UUID; let createdAt: Date }
 }

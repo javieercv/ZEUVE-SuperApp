@@ -1,6 +1,6 @@
 import Foundation
 
-final class ChatRegularExpression: @unchecked Sendable {
+final class ChatRegularExpression: Sendable {
     let value: NSRegularExpression
 
     init(_ pattern: String) {

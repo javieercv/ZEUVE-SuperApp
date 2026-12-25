@@ -440,7 +440,7 @@ public actor MultimediaAudioPreviewService {
 }
 
 #if canImport(AVFoundation)
-private final class DetachedPreviewPlaybackResources: @unchecked Sendable {
+private final class DetachedPreviewPlaybackResources: Sendable {
     private let decodeTask: Task<Void, Never>?
     private let scheduler: PreviewPCMBufferScheduler?
     private let player: AVAudioPlayerNode?

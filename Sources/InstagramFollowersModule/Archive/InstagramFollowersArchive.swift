@@ -74,7 +74,7 @@ private struct ArchiveRelevantMatch {
     let kind: Kind
 }
 
-public final class InstagramFollowersArchiveReader: @unchecked Sendable {
+public final class InstagramFollowersArchiveReader: Sendable {
     private let url: URL
     private let limits: InstagramFollowersArchiveLimits
 

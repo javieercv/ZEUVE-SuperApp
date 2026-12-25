@@ -227,8 +227,12 @@ final class AppModel: ObservableObject {
         }
         // Antes del diagnóstico de motores, que puede tardar varios segundos.
         await organizer.loadRecoveries(prompt: true)
-        await Task.detached(priority: .utility) { PublicationTemporaryRegistry.shared.cleanAbandoned() }.value
+        await Task.detached(priority: .utility) {
+            PublicationTemporaryRegistry.shared.cleanAbandoned()
+            DownloadWorkspace.cleanAbandoned()
+        }.value
         await universalDownloader.start()
+        if let notice = universalDownloader.startupNotice { appendStartupIssue("Descargador universal: " + notice) }
         guard !Task.isCancelled else { return }
         universalConverter.start()
         globalHistory.load(manifests: modules)

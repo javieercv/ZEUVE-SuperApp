@@ -50,7 +50,7 @@ public struct ChatAnalyzerHistoryPayload: Codable, Sendable, Equatable {
     }
 }
 
-public final class ChatAnalyzerHistoryService: @unchecked Sendable {
+public final class ChatAnalyzerHistoryService: Sendable {
     private let repository: HistoryRepository?
     public init(repository: HistoryRepository?) { self.repository = repository }
 

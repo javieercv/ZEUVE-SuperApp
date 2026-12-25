@@ -177,15 +177,15 @@ public actor ExternalProcessRunner {
         let stderrTask = Self.readTask(fd: stderrFD, handler: onStderr)
 
         let waitResult = await withTaskCancellationHandler {
-            await Task.detached(priority: .userInitiated) { () -> (Int32, Int32, Int32) in
+            await Self.onOwnThread(quality: .userInitiated) { () -> (Int32, Int32, Int32) in
                 var exitStatus: Int32 = -1
                 var signal: Int32 = 0
                 let code = Int32(zeuve_wait_process(waitedPID, -1, &exitStatus, &signal))
                 return (code, exitStatus, signal)
-            }.value
+            }
         } onCancel: {
             Task { [weak self] in
-                await self?.cancelBecauseParentTaskWasCancelled(gracePeriod: cancellationGracePeriod)
+                await self?.cancelBecauseParentTaskWasCancelled(processID: processID, gracePeriod: cancellationGracePeriod)
             }
         }
 
@@ -206,7 +206,9 @@ public actor ExternalProcessRunner {
         return result
     }
 
-    private func cancelBecauseParentTaskWasCancelled(gracePeriod: Duration) async {
+    private func cancelBecauseParentTaskWasCancelled(processID: Int32, gracePeriod: Duration) async {
+        // Puede llegar tarde, cuando el ejecutor ya atiende a otro proceso que nadie ha cancelado.
+        guard activePID == processID else { return }
         do {
             try await cancel(gracePeriod: gracePeriod)
         } catch {
@@ -244,24 +246,40 @@ public actor ExternalProcessRunner {
 
     public func activeProcessID() -> Int32? { activePID }
 
+    /// Esperar a un proceso y leer sus tuberías bloquea el hilo. En los hilos compartidos de
+    /// Swift, unos pocos procesos simultáneos dejarían parada al resto de la app.
+    private static func onOwnThread<T: Sendable>(
+        quality: QualityOfService,
+        _ work: @escaping @Sendable () -> T
+    ) async -> T {
+        await withCheckedContinuation { continuation in
+            let thread = Thread { continuation.resume(returning: work()) }
+            thread.name = "com.zeuve.proceso-externo"
+            thread.qualityOfService = quality
+            thread.start()
+        }
+    }
+
     private static func readTask(fd: Int32, handler: @escaping OutputHandler) -> Task<Void, Never> {
         Task.detached(priority: .utility) {
-            defer { close(fd) }
-            var buffer = [UInt8](repeating: 0, count: 16_384)
-            while true {
-                let count = read(fd, &buffer, buffer.count)
-                if count > 0 {
-                    #if canImport(Darwin)
-                    // Las tareas detached no drenan un run loop: liberar NSData por bloque
-                    // impide retener todo el PCM de una película como temporales autoreleased.
-                    autoreleasepool { handler(Data(buffer[0..<count])) }
-                    #else
-                    handler(Data(buffer[0..<count]))
-                    #endif
-                } else if count == 0 {
-                    return
-                } else if errno != EINTR {
-                    return
+            await onOwnThread(quality: .utility) {
+                defer { close(fd) }
+                var buffer = [UInt8](repeating: 0, count: 16_384)
+                while true {
+                    let count = read(fd, &buffer, buffer.count)
+                    if count > 0 {
+                        #if canImport(Darwin)
+                        // Las tareas detached no drenan un run loop: liberar NSData por bloque
+                        // impide retener todo el PCM de una película como temporales autoreleased.
+                        autoreleasepool { handler(Data(buffer[0..<count])) }
+                        #else
+                        handler(Data(buffer[0..<count]))
+                        #endif
+                    } else if count == 0 {
+                        return
+                    } else if errno != EINTR {
+                        return
+                    }
                 }
             }
         }

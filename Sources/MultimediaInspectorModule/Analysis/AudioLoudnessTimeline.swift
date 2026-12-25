@@ -92,7 +92,7 @@ public struct AudioLoudnessTimeline: Sendable, Equatable, Codable {
 
 /// Acumulador acotado: cuando alcanza el límite fusiona pares adyacentes. La media
 /// conserva la tendencia y cada muestra agregada retiene mínimos/máximos del intervalo.
-final class AudioLoudnessTimelineAccumulator: @unchecked Sendable {
+final class AudioLoudnessTimelineAccumulator {
     private let maximumSamples: Int
     private var samples: [AudioLoudnessTimelineSample] = []
 

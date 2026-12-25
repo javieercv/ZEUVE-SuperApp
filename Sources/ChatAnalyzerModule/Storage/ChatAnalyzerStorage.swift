@@ -413,7 +413,7 @@ public final class ChatAnalysisSession: @unchecked Sendable, Identifiable {
 }
 
 /// El repositorio subyacente ya serializa sus accesos; el servicio no mantiene estado mutable.
-public final class ChatAnalyzerSettingsService: @unchecked Sendable {
+public final class ChatAnalyzerSettingsService: Sendable {
     private let repository: SettingsRepository?
     public static let key = "chatAnalyzer.defaultSettings"
     public init(repository: SettingsRepository?) { self.repository = repository }

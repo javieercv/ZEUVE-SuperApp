@@ -1,8 +1,19 @@
 # Decisiones aprobadas de ZEUVE
 
-Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.23.0.0 el 25 de diciembre de 2026.
+Fecha de consolidación inicial: 6 de agosto de 2026. Actualizado para ZEUVE 0.24.0.0 el 25 de diciembre de 2026.
 
 > **Cómo leer este documento:** las secciones con número de versión conservan la decisión aprobada en el momento en que se tomó. Cuando una decisión histórica fue sustituida, manda la decisión posterior y la documentación viva de `Docs/Fundamentos/`, `Docs/Modulos/` o `Docs/Motores/`. Este archivo no debe usarse como descripción cronológica del estado actual sin contrastar esas fuentes.
+
+## Mantenimiento acotado — 25/12/2026 — ZEUVE 0.24.0.0
+
+Fase autorizada dentro del plan completo:
+
+- **Presets del Descargador:** antes de sustituir un valor ilegible o de un esquema más nuevo se copia en bruto a una clave `.backup`, que nunca se pisa. Si la lectura falla, no se guarda nada hasta que funcione o el usuario restaure los de fábrica.
+- **Carpeta temporal del Descargador:** solo contiene la descarga en curso. No se conserva tras un fallo; los restos propios de más de 24 horas se borran al abrir.
+- **Chats:** se acepta leer antes el archivo completo cuando ninguna fecha es clara. Cuesta un 13 % más en ese caso.
+- **`@unchecked Sendable`:** solo se admite con cerrojo o cuando se guarda un `FileManager`.
+
+Metadata Apple 0.24.0, revisión 0/build 89; Descargador 0.7.13 e Inspector 0.7.9. El resto de módulos conserva su versión. Sin dependencias, motores, permisos ni servicios nuevos.
 
 ## Accesibilidad y diseño — 25/12/2026 — ZEUVE 0.23.0.0
 

@@ -50,7 +50,7 @@ public enum SafeArchivePath {
 }
 
 /// Seguro para concurrencia porque sus únicas propiedades son inmutables y cada lectura crea su propio manejador de libarchive.
-public final class ChatArchiveReader: @unchecked Sendable {
+public final class ChatArchiveReader: Sendable {
     private let url: URL
     private let limits: ChatArchiveLimits
 

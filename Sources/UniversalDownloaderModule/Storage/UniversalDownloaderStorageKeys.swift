@@ -36,7 +36,7 @@ public struct UniversalDownloaderStoredConfiguration: Sendable, Equatable {
     }
 }
 
-public final class UniversalDownloaderSettingsStore: @unchecked Sendable {
+public final class UniversalDownloaderSettingsStore: Sendable {
     private let settings: SettingsRepository
 
     public init(settings: SettingsRepository) {

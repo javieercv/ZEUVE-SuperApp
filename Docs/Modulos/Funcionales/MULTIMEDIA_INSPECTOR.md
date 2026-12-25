@@ -1,10 +1,10 @@
-# Inspector multimedia 0.7.8 — ZEUVE 0.23.0.0
+# Inspector multimedia 0.7.9 — ZEUVE 0.24.0.0
 
 ## Identidad y alcance
 
 - ID: `com.zeuve.multimedia-inspector`.
 - Target: `MultimediaInspectorModule`.
-- Versión: `0.7.8`.
+- Versión: `0.7.9`.
 - ZEUVE mínimo: `0.13.0`.
 - Categoría: Multimedia.
 - Atajo por defecto: ⌘6.

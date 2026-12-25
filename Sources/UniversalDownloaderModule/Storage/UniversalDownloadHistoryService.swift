@@ -45,7 +45,7 @@ public struct UniversalDownloadHistoryPayload: Codable, Sendable, Equatable {
     }
 }
 
-public final class UniversalDownloadHistoryService: @unchecked Sendable {
+public final class UniversalDownloadHistoryService: Sendable {
     private let repository: HistoryRepository
     public init(repository: HistoryRepository) { self.repository = repository }
 

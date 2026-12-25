@@ -211,7 +211,9 @@ public actor UniversalDownloadService {
                     guard published.contains(where: DownloadOutputValidator.isMediaFile) else { throw UniversalDownloaderError.noPublishedFiles }
                     itemResults.append(.init(canonicalID: item.canonicalID, title: item.title, status: .completed, outputFiles: published))
                 }
-                try workspace.clean(fileManager: fileManager)
+                // El resultado ya está registrado: un fallo al limpiar no lo convierte en fallido.
+                do { try workspace.clean(fileManager: fileManager) }
+                catch { warnings.append("\(item.title): no se han podido borrar los archivos temporales de la descarga.") }
                 progressCoalescer.cancel()
             } catch is CancellationError {
                 progressCoalescer.cancel()
@@ -720,20 +722,11 @@ public actor UniversalDownloadService {
                         userInfo: [NSLocalizedDescriptionKey: "No se ha podido verificar la procedencia dentro del archivo."]
                     )
                 }
-                let backup = file.deletingLastPathComponent().appendingPathComponent(".zeuve-origin-backup-\(UUID().uuidString)")
-                try fileManager.moveItem(at: file, to: backup)
-                do {
-                    try fileManager.moveItem(at: temporary, to: file)
-                    try fileManager.removeItem(at: backup)
-                    verifiedFiles.insert(file.standardizedFileURL)
-                } catch {
-                    try? fileManager.removeItem(at: file)
-                    try? fileManager.moveItem(at: backup, to: file)
-                    throw error
-                }
+                try DownloadOriginFileReplacement(fileManager: fileManager).replace(file, with: temporary)
+                verifiedFiles.insert(file.standardizedFileURL)
             } catch {
                 try? fileManager.removeItem(at: temporary)
-                if DownloadErrorClassifier.isDiskFull(error) || error is CancellationError { throw error }
+                if DownloadErrorClassifier.isDiskFull(error) || error is CancellationError || error is DownloadOriginRestorationError { throw error }
                 warnings.append("\(file.lastPathComponent): el vídeo se conserva sin cambios porque no se ha podido incrustar la procedencia: \(error.localizedDescription)")
             }
         }

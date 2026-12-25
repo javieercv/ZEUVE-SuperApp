@@ -1,4 +1,4 @@
-# Descargador universal 0.7.12 — ZEUVE 0.23.0.0
+# Descargador universal 0.7.13 — ZEUVE 0.24.0.0
 
 ## Identidad
 
@@ -59,9 +59,9 @@ Si un intento falla, queda vacío o produce un conjunto incompleto, sus temporal
 
 ## Motores de Instagram
 
-`gallery-dl` e `instaloader-zeuve` son obligatorios en una aplicación compilada 0.12.4. La compilación se detiene si faltan, son obsoletos o no coinciden con el manifiesto. Su preparación sigue siendo una acción explícita del desarrollador y nunca ocurre en segundo plano.
+`gallery-dl` e `instaloader-zeuve` son obligatorios en la aplicación compilada. La compilación se detiene si faltan, son obsoletos o no coinciden con el manifiesto. Su preparación sigue siendo una acción explícita del desarrollador y nunca ocurre en segundo plano.
 
-## Robustecimiento del ciclo de operación — ZEUVE 0.12.4
+## Robustecimiento del ciclo de operación
 
 El ViewModel conserva una tarea propietaria para análisis/descarga y otra independiente para la importación expresa de sesión de Instagram. Una importación de sesión no puede sustituir la referencia de una operación activa. La descarga normal y la descarga tras confirmar un reemplazo convergen en el mismo ejecutor, por lo que comparten progreso, errores, cancelación, publicación e historial.
 
@@ -293,3 +293,7 @@ Ese resultado se identifica como `instagram-public-embed` y se declara parcial, 
 Las destacadas conservan sus elementos GraphQL cuando la metadata móvil auxiliar omite precisamente esa colección, sin repetir tras un rechazo HTTP. Los recursos mantienen títulos de colección para las carpetas. Stories y destacadas se acotan a la ventana solicitada más un elemento para decidir «Cargar más».
 
 Threads usa la inserción pública del mismo código únicamente tras HTML ordinario sin recursos. La inserción se consulta anónimamente, valida el enlace del post y limita el análisis al primer contenedor de publicación y su región multimedia. Avatares, respuestas y enlaces adjuntos quedan fuera. Se conserva el orden de imágenes y vídeos, su extensión y las validaciones de descarga existentes. Los bloqueos y la cancelación no se convierten en éxito.
+
+## Protección de presets y temporales
+
+Un conjunto de presets ilegible o de un esquema más nuevo se copia a un respaldo de los ajustes antes de sustituirlo, con aviso. Si la lectura falla, los cambios de presets quedan bloqueados hasta que funcione o se restauren los de fábrica. Al abrir se borran las carpetas temporales de descarga propias con más de 24 horas; las ajenas o sin marcador válido no se tocan.

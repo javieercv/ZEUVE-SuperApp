@@ -8,7 +8,7 @@ import Glibc
 /// Recuerda los elementos ocultos que ZEUVE crea junto al resultado mientras lo publica.
 /// Cada uno se anota antes de existir. Tras un cierre brusco solo se limpian los anotados:
 /// nunca se busca por nombre en las carpetas del usuario.
-public final class PublicationTemporaryRegistry: @unchecked Sendable {
+public final class PublicationTemporaryRegistry: Sendable {
     public static let publishPrefix = ".zeuve-publish-"
     public static let backupPrefix = ".zeuve-backup-"
     public static let shared = PublicationTemporaryRegistry()

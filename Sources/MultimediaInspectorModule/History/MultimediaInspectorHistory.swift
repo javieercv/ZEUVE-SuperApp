@@ -63,7 +63,7 @@ public struct MultimediaInspectorHistoryPayload: Codable, Sendable, Equatable {
     }
 }
 
-public final class MultimediaInspectorHistoryService: @unchecked Sendable {
+public final class MultimediaInspectorHistoryService: Sendable {
     private let repository: HistoryRepository?
     public init(repository: HistoryRepository?) { self.repository = repository }
 

@@ -2,7 +2,7 @@ import Foundation
 import ZEUVEStorage
 import ZEUVECore
 
-public final class ConverterOutputBookmarkStore: @unchecked Sendable {
+public final class ConverterOutputBookmarkStore: Sendable {
     private let settings: SettingsRepository
     private let codec: any FolderBookmarkCodec
     private let key: String

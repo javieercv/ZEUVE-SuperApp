@@ -8,7 +8,7 @@ public enum MultimediaInspectorStorageKeys {
     public static let favorites = "multimediaInspector.favorites.v1"
 }
 
-public final class MultimediaInspectorSettingsStore: @unchecked Sendable {
+public final class MultimediaInspectorSettingsStore: Sendable {
     private let repository: SettingsRepository?
 
     public init(repository: SettingsRepository?) {

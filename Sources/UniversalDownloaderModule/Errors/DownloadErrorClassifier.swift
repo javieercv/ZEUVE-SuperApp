@@ -22,6 +22,7 @@ public struct DownloadErrorClassifier: Sendable {
 
     public static func safeMessage(for error: Error) -> String {
         if isDiskFull(error) { return DownloadDiskFullError.message }
+        if error is DownloadOriginRestorationError { return error.localizedDescription }
         if let known = error as? UniversalDownloaderError {
             switch known {
             case .noPublishedFiles, .invalidTemporaryWorkspace, .unsafeOutputName, .overwriteNotConfirmed,
